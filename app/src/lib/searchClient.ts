@@ -22,7 +22,10 @@ function call<T>(op: string, args?: unknown): Promise<T> {
   });
 }
 
-export const datasetReady = call<{ count: number }>("init", { url: `${import.meta.env.BASE_URL}data/wines.json` });
+export const datasetReady = call<{ count: number }>("init", {
+  // absolute: inside the worker a relative address would resolve against the worker's own folder
+  url: new URL(`${import.meta.env.BASE_URL}data/wines.json`, document.baseURI).href,
+});
 
 export const search = {
   setPrivate: (entries: WineEntry[]) => call<boolean>("setPrivate", { entries }),
