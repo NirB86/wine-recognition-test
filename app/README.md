@@ -18,7 +18,7 @@ A phone web app (PWA) that answers "Have I tasted it?" from a label photo or a t
 - **Map ("wine passport"):** your countries and regions on OpenStreetMap.
 - **Offline and backup:** search and your collection work offline. Settings has export and import of everything, photos included, as one JSON file.
 
-Your data lives on the phone, in the browser's IndexedDB. There is no account yet; see *Not done yet*.
+Your data lives on the phone, in the browser's IndexedDB, so the app works offline. With an account (optional, see *Sync with Supabase*), it is also kept in your own Supabase project and is the same on every phone.
 
 ## Deploy (Vercel, free plan)
 
@@ -34,14 +34,43 @@ Your data lives on the phone, in the browser's IndexedDB. There is no account ye
 
 Each label photo is one Claude request, roughly 1–4 cents. Search, the collection and the map cost nothing.
 
+## Sync with Supabase (optional, free plan)
+
+1. On supabase.com, create a new project. Any name and region will do.
+2. Open **SQL Editor**, paste all of [`supabase/schema.sql`](supabase/schema.sql), and choose **Run**. This creates one table and a private photo folder, and only your account can read either.
+3. Open **Authentication → URL Configuration** and set **Site URL** to your Vercel address. The confirmation email links there.
+4. Open **Project Settings → API** and copy the **Project URL** and the **anon public** key. The anon key is meant for apps; on its own, it can read nothing of yours.
+5. Choose one way to give the app the URL and key:
+   - In Vercel, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, then redeploy. Every phone is then connected already.
+   - Or in the app, open ⚙ Settings → *Account and sync* and paste them on each phone.
+6. In ⚙ Settings, choose **Create account** with your email and a password, and confirm the email.
+7. On your other phones, choose **Sign in**.
+8. Keep it to yourself: in Supabase, turn off **Authentication → Sign In / Providers → Allow new users to sign up**.
+
+How it works:
+
+- **When it syncs:** a few seconds after each change, when the app opens or comes back online, and every 5 minutes. You can also choose *Sync now*.
+- **Offline:** everything keeps working; changes go up later.
+- **Conflicts:** if the same tasting is edited on two phones, the later edit wins.
+- **First sign-in:** wines already on a phone go up then.
+- **Signing out:** keeps the wines on the phone.
+- **Inactive projects:** a free Supabase project pauses after a week without use. The data is kept, and *Restore* in the Supabase dashboard brings it back. Until then, the app keeps working on the phone.
+
 ## Develop
 
 ```bash
 npm install
 npm run dev          # http://localhost:5173; /api/claude works too if the two env vars are set
-npm test             # search engine (compared with the Python test's 1,014 queries) and the server function
+npm test             # search engine (vs. the Python test's 1,014 queries), server function, sync change tracking
 npm run build && npx vite preview --port 4173 &
 node tests/e2e.cjs   # walks every screen at 390×844 in Chromium, with /api/claude stubbed
+```
+
+Sync test: two phones against a local Supabase (needs Docker).
+
+```bash
+npx supabase start   # then run supabase/schema.sql in its database
+SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=<anon key it prints> node tests/sync-e2e.cjs
 ```
 
 `public/data/wines.json` is the X-Wines Full list in a compact form (19 MB, 2.4 MB compressed). The phone downloads it once and keeps it. To rebuild it, run `python ../get_data.py`, then `npm run build-data`.
@@ -54,12 +83,12 @@ node tests/e2e.cjs   # walks every screen at 390×844 in Chromium, with /api/cla
 | `src/lib/matcher.ts`, `normalize.ts` | The search, ported from `../xwines_match.py` |
 | `src/lib/search.worker.ts` | Holds the 100K wines in a background thread |
 | `src/lib/db.ts`, `types.ts` | Collection, vintages, tastings, photos (Dexie / IndexedDB) |
+| `src/lib/sync.ts`, `supabase/schema.sql` | Account and sync |
 | `src/lib/regions.ts`, `components/RegionHero.tsx` | Region colours, landscape drawings and flags |
 | `src/lib/wiki.ts`, `geo.ts` | Wikipedia stories; region positions (OpenStreetMap Nominatim, cached) |
 | `src/screens/*` | One file per screen |
 
 ## Not done yet
 
-- **Sync and account (Supabase):** the spec plans it. Until then, use Export / Import in Settings to back up or move to another phone.
 - **Label reading against the real API:** it isn't tested with real photos yet, because the build environment had no Claude key. Run `python ../recognition_test.py photos data/XWines_Test_100_labels --limit 20` with a key to measure it.
 - **Israeli wines:** X-Wines has only 246 of them. Missing ones go in as private wines.

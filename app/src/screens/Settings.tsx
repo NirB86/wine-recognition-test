@@ -1,6 +1,7 @@
 // Passcode for label reading, export/import, storage.
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { AccountSync } from "../components/AccountSync";
 import { BackIcon } from "../components/Icons";
 import { getSetting, setSetting, today } from "../lib/db";
 import { download, exportAll, importAll } from "../lib/exportData";
@@ -52,9 +53,11 @@ export function Settings() {
           <button className="btn primary" onClick={saveAi}>{saved ? "Saved" : "Save"}</button>
         </section>
 
+        <AccountSync />
+
         <section className="stack gap-12">
           <span className="eyebrow">Your data</span>
-          <p className="small muted">Everything is stored on this device. Export a backup now and then, or to move to another phone.</p>
+          <p className="small muted">Everything is kept on this device (and in your account, if you sync). Export a file as an extra backup, or to move without an account.</p>
           <button className="btn" onClick={async () => download(await exportAll(), `wine-memory-${today()}.json`)}>Export everything</button>
           <button className="btn" onClick={() => fileRef.current?.click()}>Import a backup</button>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden

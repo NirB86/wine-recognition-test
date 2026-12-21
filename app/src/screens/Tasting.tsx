@@ -6,7 +6,7 @@ import { Flag } from "../components/RegionHero";
 import { CameraIcon } from "../components/Icons";
 import { Photo, Spinner } from "../components/bits";
 import { VintagePicker } from "./Scan";
-import { db, ensureVintage, ensureWine, now, savePhoto, today, uid } from "../lib/db";
+import { db, deleteTasting, ensureVintage, ensureWine, now, savePhoto, today, uid } from "../lib/db";
 import { useWine } from "../lib/hooks";
 import { regionTheme } from "../lib/regions";
 import { vintageLabel, type Palate, type Tasting } from "../lib/types";
@@ -106,7 +106,7 @@ export function TastingForm() {
 
   async function remove() {
     if (!t || !confirm("Delete this tasting?")) return;
-    await db.tastings.delete(t.id);
+    await deleteTasting(t.id);
     nav(`/wine/${encodeURIComponent(key)}/details`, { replace: true });
   }
 

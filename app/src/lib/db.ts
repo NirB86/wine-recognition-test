@@ -1,5 +1,5 @@
 // The personal wine memory, stored on the device (IndexedDB). Export/import in exportData.ts.
-import Dexie, { type Table } from "dexie";
+import Dexie, { type Table, type Transaction } from "dexie";
 import type { WineEntry } from "./matcher";
 import type { Photo, StoredWine, Tasting, Vintage } from "./types";
 
@@ -19,10 +19,60 @@ class WineDB extends Dexie {
       photos: "id",
       kv: "key",
     });
+    // v2: syncAt = when the record last changed on this device, set automatically (see hooks below).
+    this.version(2).stores({
+      wines: "key, source, country, region, type, createdAt, syncAt",
+      vintages: "id, wineKey, updatedAt, syncAt",
+      tastings: "id, wineKey, [wineKey+year], date, rating, updatedAt, syncAt",
+      photos: "id, syncAt",
+    }).upgrade(async (tx) => {
+      const at = now();
+      for (const t of SYNCED) await tx.table(t).toCollection().modify((r: Synced) => void (r.syncAt ??= at));
+    });
   }
 }
 
+/** Tables that sync to the account (kv holds only device settings and caches). */
+export const SYNCED = ["wines", "vintages", "tastings", "photos"] as const;
+export type SyncedTable = (typeof SYNCED)[number];
+type Synced = { syncAt?: string };
+
 export const db = new WineDB();
+
+/** Writes made inside db.transaction(...) with this tag come from the account: keep their syncAt. */
+export const REMOTE = Symbol("remote");
+const isRemote = (tx?: Transaction) => !!(tx && (tx as unknown as Record<symbol, boolean>)[REMOTE]);
+export function markRemote(tx: Transaction) {
+  (tx as unknown as Record<symbol, boolean>)[REMOTE] = true;
+}
+
+let onLocalChange: () => void = () => {};
+/** Called after any local change to synced data (the sync module uses it to push soon). */
+export function setLocalChangeListener(f: () => void) {
+  onLocalChange = f;
+}
+for (const name of SYNCED) {
+  const t = db.table<Synced, string>(name);
+  t.hook("creating", (_pk, obj, tx) => {
+    if (isRemote(tx)) return;
+    obj.syncAt = now();
+    onLocalChange();
+  });
+  t.hook("updating", (mods, _pk, _obj, tx) => {
+    if (isRemote(tx) || "syncAt" in mods) return;
+    onLocalChange();
+    return { syncAt: now() };
+  });
+}
+
+/** Delete a tasting, leaving a marker so the deletion reaches the account too. */
+export async function deleteTasting(id: string) {
+  await db.transaction("rw", db.tastings, db.kv, async () => {
+    await db.tastings.delete(id);
+    await db.kv.put({ key: `deleted:tastings|${id}`, value: now() });
+  });
+  onLocalChange();
+}
 
 export const uid = () =>
   (crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
