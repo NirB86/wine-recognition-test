@@ -1,0 +1,174 @@
+// End-to-end walk through the built app in a phone-sized browser (Playwright).
+// /api/claude is stubbed with a fixed label reading, so no API key is needed.
+//   npm run build && npx vite preview --port 4173 &   then   node tests/e2e.cjs [screenshot-dir]
+const { chromium } = require('playwright');
+const path = require('path');
+const S = (process.argv[2] || path.join(__dirname, '..', 'e2e-shots')) + '/';
+require('fs').mkdirSync(S, { recursive: true });
+const BASE = process.env.BASE_URL || 'http://localhost:4173/';
+const LABEL = path.join(__dirname, '..', '..', 'data', 'XWines_Test_100_labels', '100062.jpeg');
+const errors = [];
+const step = async (name, fn) => { try { await fn(); console.log('ok  ', name); } catch (e) { console.log('FAIL', name, e.message.split('\n')[0]); errors.push(name); } };
+
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, serviceWorkers: 'allow' });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => console.log('pageerror:', e.message));
+  page.on('console', (m) => m.type() === 'error' && !/tile|wikipedia|nominatim|ERR_|Failed to load/i.test(m.text()) && console.log('console:', m.text()));
+  let apiCalls = 0;
+  await page.route('**/api/claude', async (r) => {
+    apiCalls++;
+    const body = JSON.parse(r.request().postData() || '{}');
+    if (r.request().headers()['x-app-passcode'] !== 'test') return r.fulfill({ status: 401, json: { error: 'bad passcode' } });
+    if (body.task === 'label') return r.fulfill({ json: { producer: 'Casa Valduga', wine_name: 'Origem Merlot', vintage: null, country: 'Brazil', region: 'Vale dos Vinhedos', wine_type: 'Red', grapes: ['Merlot'], visible_text: ['CASA VALDUGA', 'ORIGEM', 'MERLOT'], confidence: 'high' } });
+    return r.fulfill({ json: { text: 'Test summary text.' } });
+  });
+
+  await step('home loads', async () => {
+    await page.goto(BASE);
+    await page.getByText('Have I tasted it?').waitFor();
+    await page.screenshot({ path: S + '01-home.png' });
+  });
+
+  await step('typed search finds Origem Merlot', async () => {
+    await page.fill('#q', 'origem merl');
+    await page.locator('.list-row', { hasText: 'Origem Merlot' }).first().waitFor({ timeout: 30000 });
+    await page.screenshot({ path: S + '02-search.png' });
+  });
+
+  await step('result asks for vintage, shows new', async () => {
+    await page.locator('.list-row', { hasText: 'Origem Merlot' }).first().click();
+    await page.getByText('Which vintage is it?').waitFor();
+    await page.getByRole('button', { name: '2019' }).first().click();
+    await page.getByText('New to you').waitFor();
+    await page.screenshot({ path: S + '03-result-new.png' });
+  });
+
+  await step('tasting requires rating, saves', async () => {
+    await page.getByRole('link', { name: /Tasting it now/ }).click();
+    await page.getByRole('button', { name: '4 stars' }).click();
+    await page.getByRole('button', { name: /½/ }).first().click().catch(() => {});
+    await page.locator('button.chip', { hasText: 'Cherry' }).first().click().catch(() => {});
+    await page.screenshot({ path: S + '04-tasting.png', fullPage: true });
+    await page.getByRole('button', { name: 'Save tasting' }).click();
+    await page.waitForURL(/details/);
+    await page.screenshot({ path: S + '05-winecard.png' });
+    await page.screenshot({ path: S + '05b-winecard-full.png', fullPage: true });
+  });
+
+  await step('same vintage → tasted this vintage', async () => {
+    await page.goto(BASE + '#/');
+    await page.fill('#q', 'casa valduga origem merlot');
+    await page.locator('.list-row', { hasText: 'Origem Merlot' }).first().click();
+    await page.getByRole('button', { name: '2019' }).first().click();
+    await page.getByText("You've tasted this vintage").waitFor();
+    await page.screenshot({ path: S + '06-result-tasted.png' });
+  });
+
+  await step('other vintage → tasted another vintage', async () => {
+    await page.getByRole('button', { name: 'Change vintage' }).click();
+    await page.getByRole('button', { name: '2018' }).first().click();
+    await page.getByText(/another vintage/i).first().waitFor();
+    await page.screenshot({ path: S + '07-result-other.png' });
+  });
+
+  await step('scan without passcode shows setup message', async () => {
+    await page.goto(BASE + '#/');
+    await page.setInputFiles('input[type=file]', LABEL);
+    await page.getByText(/passcode/i).first().waitFor();
+    await page.screenshot({ path: S + '08-scan-nopass.png' });
+  });
+
+  await step('settings saves passcode', async () => {
+    await page.goto(BASE + '#/settings');
+    await page.getByLabel('Passcode').fill('test');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await page.getByRole('button', { name: 'Saved' }).waitFor();
+    await page.screenshot({ path: S + '09-settings.png' });
+  });
+
+  await step('scan reads label, matches, asks vintage', async () => {
+    await page.goto(BASE + '#/');
+    await page.setInputFiles('input[type=file]', LABEL);
+    await page.getByText('Origem Merlot').first().waitFor({ timeout: 30000 });
+    await page.getByText(/not on this label/).waitFor();
+    await page.screenshot({ path: S + '10-scan.png', fullPage: true });
+    await page.getByRole('button', { name: '2019' }).first().click();
+    await page.getByRole('button', { name: 'Yes, this one' }).click();
+    await page.getByText("You've tasted this vintage").waitFor();
+  });
+
+  await step('want to try + private wine', async () => {
+    await page.goto(BASE + '#/');
+    await page.fill('#q', 'Domaine Imaginaire Cuvee Zzyzx');
+    await page.getByText(/private wine/).click();
+    await page.getByLabel('Producer *').fill('Domaine Imaginaire');
+    await page.getByRole('button', { name: 'Red' }).click();
+    await page.getByLabel('Country').fill('France');
+    await page.getByRole('button', { name: /No vintage/ }).click();
+    await page.screenshot({ path: S + '11-private.png', fullPage: true });
+    await page.getByRole('button', { name: 'Save wine' }).click();
+    await page.getByText('Private wine (added by you)').waitFor();
+    await page.getByRole('button', { name: /Want to try/ }).click();
+    await page.screenshot({ path: S + '12-private-result.png' });
+  });
+
+  await step('private wine found by typing', async () => {
+    await page.goto(BASE + '#/');
+    await page.fill('#q', 'imaginaire zzyzx');
+    await page.locator('.list-row', { hasText: 'Zzyzx' }).first().waitFor();
+  });
+
+  await step('collection', async () => {
+    await page.goto(BASE + '#/collection');
+    await page.getByText('My collection').waitFor();
+    await page.getByText('Origem Merlot').first().waitFor();
+    await page.screenshot({ path: S + '13-collection.png' });
+  });
+
+  await step('find by criteria', async () => {
+    await page.goto(BASE + '#/find');
+    await page.getByRole('button', { name: 'Red', exact: true }).click();
+    await page.getByText(/Add another criterion/).waitFor({ timeout: 30000 });
+    await page.getByLabel('Country').selectOption('Brazil');
+    await page.getByLabel('Grape').fill('Merlot');
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: S + '14-find.png', fullPage: true });
+  });
+
+  await step('map', async () => {
+    await page.goto(BASE + '#/map');
+    await page.getByText('Wine passport').waitFor();
+    await page.locator('path.leaflet-interactive').first().waitFor({ timeout: 15000 });
+    await page.locator('path.leaflet-interactive').first().click({ force: true });
+    await page.getByRole('link', { name: 'Show these wines' }).waitFor();
+    await page.waitForTimeout(2500);
+    await page.screenshot({ path: S + '15-map.png' });
+    await page.getByRole('link', { name: 'Show these wines' }).click();
+    await page.getByText('My collection').waitFor();
+  });
+
+  await step('export', async () => {
+    await page.goto(BASE + '#/settings');
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export everything' }).click()]);
+    const p = await dl.path();
+    const j = JSON.parse(require('fs').readFileSync(p, 'utf8'));
+    console.log('     export:', j.wines.length, 'wines', j.tastings.length, 'tastings', j.photos.length, 'photos');
+  });
+
+  await step('offline: app and search still work', async () => {
+    await page.goto(BASE);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.waitForTimeout(1500);
+    await ctx.setOffline(true);
+    await page.reload();
+    await page.fill('#q', 'sandeman fine ruby');
+    await page.locator('.list-row', { hasText: 'Ruby' }).first().waitFor({ timeout: 30000 });
+    await ctx.setOffline(false);
+  });
+
+  console.log('api calls', apiCalls, '| failures:', errors.length ? errors.join(', ') : 'none');
+  await b.close();
+  process.exit(errors.length ? 1 : 0);
+})();

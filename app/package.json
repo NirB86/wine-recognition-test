@@ -1,0 +1,37 @@
+{
+  "name": "wine-memory",
+  "version": "1.0.0",
+  "description": "Have I tasted it? A personal wine memory (PWA).",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc -p . && vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run",
+    "build-data": "python3 scripts/build_dataset.py ../data/XWines_Full_100K_wines.csv"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.24.0",
+    "@fontsource/bodoni-moda": "^5.3.1",
+    "@fontsource/inter": "^5.3.2",
+    "dexie": "^4.4.7",
+    "dexie-react-hooks": "^4.4.0",
+    "leaflet": "1.9",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9.23",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "fake-indexeddb": "^6.2.9",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  },
+  "private": true,
+  "type": "module"
+}

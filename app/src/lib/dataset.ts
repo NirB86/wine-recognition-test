@@ -1,0 +1,28 @@
+// The compact wines.json format written by scripts/build_dataset.py.
+import type { WineEntry } from "./matcher";
+
+export interface Dataset {
+  count: number;
+  tables: Record<"winery" | "region" | "country" | "type" | "grape" | "food" | "body" | "acidity" | "elaborate", string[]>;
+  cols: {
+    id: number[]; name: string[]; winery: number[]; region: number[]; country: number[]; type: number[];
+    grapes: number[][]; food: number[][]; abv: (number | null)[]; body: number[]; acidity: number[];
+    elaborate: number[]; vintages: number[][];
+  };
+}
+
+export function expand(d: Dataset): WineEntry[] {
+  const t = d.tables, c = d.cols;
+  const out: WineEntry[] = new Array(d.count);
+  for (let i = 0; i < d.count; i++) {
+    out[i] = {
+      key: `x:${c.id[i]}`, source: "xwines", xid: c.id[i], name: c.name[i], winery: t.winery[c.winery[i]],
+      country: t.country[c.country[i]], region: t.region[c.region[i]], type: t.type[c.type[i]],
+      grapes: c.grapes[i].map((g) => t.grape[g]), vintages: c.vintages[i], abv: c.abv[i],
+      body: t.body[c.body[i]], acidity: t.acidity[c.acidity[i]], food: c.food[i].map((f) => t.food[f]),
+      elaborate: t.elaborate[c.elaborate[i]],
+    };
+  }
+  return out;
+}
+

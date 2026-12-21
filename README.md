@@ -1,5 +1,7 @@
 # Wine recognition test
 
+> The app itself is in [`app/`](app/README.md). This README covers the recognition test that came first.
+
 A test that runs before the app exists. It checks how well we can identify a wine in X-Wines from:
 
 1. **A label photo:** a Claude vision model reads producer, wine name and vintage, then a fuzzy search finds the wine in X-Wines.

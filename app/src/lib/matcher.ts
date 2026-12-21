@@ -1,0 +1,201 @@
+// Fuzzy wine search: a TypeScript port of xwines_match.py (tuned in the recognition test).
+// No ML: words are matched exactly, by prefix ("tillu" -> "tilleuls") or with small typos,
+// weighted by how rare each word is, with penalties for sibling-wine conflicts.
+
+import { COLOURS, GRAPE_EXCLUDE, colourOf, conflicts, norm, ratio, tokens, wordSim } from "./normalize";
+
+export interface WineEntry {
+  key: string; // "x:<WineID>" for X-Wines, "p:<id>" for private wines
+  source: "xwines" | "private";
+  xid?: number;
+  name: string;
+  winery: string;
+  country: string;
+  region: string;
+  type: string;
+  grapes: string[];
+  vintages: number[];
+  abv?: number | null;
+  body?: string;
+  acidity?: string;
+  food?: string[];
+  elaborate?: string;
+}
+
+export interface SearchOptions {
+  limit?: number;
+  /** Share of the score for finding every query word in the wine (high for typing, lower for labels). */
+  coverageWeight?: number;
+  country?: string | null;
+  type?: string | null;
+  grapes?: string[];
+  excludeKeys?: Set<string>;
+}
+
+export interface Hit {
+  index: number;
+  score: number;
+  recall: number;
+}
+
+const MAX_SET = 20000; // ignore words this common when picking candidates (e.g. "red")
+
+export class Matcher {
+  readonly entries: WineEntry[];
+  private full: string[][];
+  private wordIndex = new Map<string, number[]>();
+  private sortedWords: string[];
+  private grapes = new Map<string, string[][]>();
+  private nameGrapes = new Map<number, Set<string>>();
+
+  constructor(entries: WineEntry[], grapeNames?: string[]) {
+    this.entries = entries;
+    this.full = entries.map((e) => tokens(`${e.winery} ${e.name}`));
+    this.full.forEach((toks, i) => {
+      for (const t of new Set(toks)) {
+        const list = this.wordIndex.get(t);
+        if (list) list.push(i);
+        else this.wordIndex.set(t, [i]);
+      }
+    });
+    this.sortedWords = [...this.wordIndex.keys()].sort();
+    const names = grapeNames ?? [...new Set(entries.flatMap((e) => e.grapes))];
+    for (const g of names) {
+      for (const alias of g.split("/")) {
+        const t = tokens(alias);
+        if (t.length && t.join(" ").length > 4 && !(t.length === 1 && GRAPE_EXCLUDE.has(t[0]))) {
+          const list = this.grapes.get(t[0]) ?? [];
+          if (!list.some((x) => x.join(" ") === t.join(" "))) list.push(t);
+          this.grapes.set(t[0], list);
+        }
+      }
+    }
+  }
+
+  get size() {
+    return this.entries.length;
+  }
+
+  rarity(word: string): number {
+    const n = this.wordIndex.get(word)?.length ?? 0;
+    return Math.log((this.entries.length + 1) / (n + 1));
+  }
+
+  grapesIn(toks: string[]): Set<string> {
+    const found = new Set<string>();
+    toks.forEach((t, i) => {
+      for (const g of this.grapes.get(t) ?? []) {
+        if (g.every((w, k) => toks[i + k] === w)) found.add(g.join(" "));
+      }
+    });
+    return found;
+  }
+
+  private wineGrapes(i: number): Set<string> {
+    let g = this.nameGrapes.get(i);
+    if (!g) {
+      g = this.grapesIn(tokens(this.entries[i].name));
+      this.nameGrapes.set(i, g);
+    }
+    return g;
+  }
+
+  private prefixWords(word: string): string[] {
+    const out: string[] = [];
+    if (word.length < 3) return out;
+    let lo = 0, hi = this.sortedWords.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (this.sortedWords[mid] < word) lo = mid + 1;
+      else hi = mid;
+    }
+    for (let i = lo; i < this.sortedWords.length && this.sortedWords[i].startsWith(word); i++) {
+      out.push(this.sortedWords[i]);
+      if (out.length > 400) break;
+    }
+    return out;
+  }
+
+  /** Real words close to a misspelled one ("trote" -> "trotte"). */
+  private fuzzyWords(word: string): string[] {
+    if (word.length < 3 || this.wordIndex.has(word)) return [];
+    const scored: [string, number][] = [];
+    for (const w of this.sortedWords) {
+      if (Math.abs(w.length - word.length) > 2) continue;
+      const r = ratio(word, w);
+      if (r >= 75) scored.push([w, r]);
+    }
+    return scored.sort((a, b) => b[1] - a[1]).slice(0, 8).map((x) => x[0]);
+  }
+
+  private candidates(q: string[]): number[] {
+    // Each wine gets the rarity of every query word it contains; the best few hundred are scored fully.
+    const weight = new Map<number, number>();
+    for (const t of q) {
+      const words = new Set([t, ...this.prefixWords(t), ...this.fuzzyWords(t)]);
+      const seen = new Set<number>();
+      for (const w of words) {
+        const list = this.wordIndex.get(w);
+        if (!list || (list.length > MAX_SET && q.length > 1)) continue;
+        const add = 1 + this.rarity(w);
+        for (const i of list) {
+          if (seen.has(i)) continue;
+          seen.add(i);
+          weight.set(i, (weight.get(i) ?? 0) + add);
+        }
+      }
+    }
+    return [...weight.entries()].sort((a, b) => b[1] - a[1]).slice(0, 400).map((x) => x[0]);
+  }
+
+  private score(q: string[], i: number, coverageWeight: number): [number, number] {
+    const w = this.full[i];
+    if (!q.length || !w.length) return [0, 0];
+    let num = 0, den = 0;
+    for (const t of q) {
+      const weight = 1 + this.rarity(t); // a word in no wine at all weighs the most
+      let best = 0;
+      for (const c of w) best = Math.max(best, wordSim(t, c));
+      num += weight * best;
+      den += weight;
+    }
+    const recall = num / den;
+    let matched = 0;
+    for (const c of w) if (q.some((t) => wordSim(t, c) >= 80)) matched++;
+    const precision = (100 * matched) / w.length;
+    return [coverageWeight * recall + (1 - coverageWeight) * precision, recall];
+  }
+
+  /** How fully the query is found in one wine (0-100). */
+  recallOf(query: string, index: number): number {
+    return this.score(tokens(query), index, 1)[1];
+  }
+
+  search(query: string, opts: SearchOptions = {}): Hit[] {
+    const q = tokens(query);
+    if (!q.length) return [];
+    const cw = opts.coverageWeight ?? 0.85;
+    const qGrapes = this.grapesIn(q);
+    for (const g of opts.grapes ?? []) for (const a of g.split("/")) this.grapesIn(tokens(a)).forEach((x) => qGrapes.add(x));
+    const qColour = colourOf(opts.type);
+    const qCountry = norm(opts.country);
+    const out: Hit[] = [];
+    for (const i of this.candidates(q)) {
+      const e = this.entries[i];
+      if (opts.excludeKeys?.has(e.key)) continue;
+      let [s, recall] = this.score(q, i, cw);
+      if (qCountry && norm(e.country) === qCountry) s += 2;
+      const wColour = colourOf(e.type);
+      if (qColour && qColour === wColour) s += 1;
+      else if (COLOURS.has(qColour) && COLOURS.has(wColour)) s -= 8;
+      s -= 15 * conflicts(q, this.full[i]);
+      if (qGrapes.size) {
+        const wg = this.wineGrapes(i);
+        if (wg.size && ![...wg].some((g) => qGrapes.has(g))) s -= 12;
+      }
+      out.push({ index: i, score: Math.round(Math.min(s, 100) * 10) / 10, recall });
+    }
+    out.sort((a, b) => b.score - a.score || this.full[a.index].length - this.full[b.index].length);
+    return out.slice(0, opts.limit ?? 8);
+  }
+}

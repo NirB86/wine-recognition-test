@@ -1,0 +1,155 @@
+/// <reference lib="webworker" />
+// Holds the X-Wines dataset (100K wines) and answers searches off the main thread.
+
+import { expand, type Dataset } from "./dataset";
+import { Matcher, type SearchOptions, type WineEntry } from "./matcher";
+import { colourOf, norm } from "./normalize";
+import type { LabelReading } from "./types";
+
+export interface ScoredEntry extends WineEntry {
+  score: number;
+  recall: number;
+}
+
+let xw: Matcher | null = null;
+let priv = new Matcher([]);
+let byKey = new Map<string, WineEntry>();
+let grapeNames: string[] = [];
+let byGrape = new Map<string, number[]>();
+let ready: Promise<void> | null = null;
+
+async function load(url: string) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Could not load wine list (${res.status})`);
+  const d: Dataset = await res.json();
+  const entries = expand(d);
+  grapeNames = d.tables.grape;
+  xw = new Matcher(entries, grapeNames);
+  entries.forEach((e, i) => {
+    byKey.set(e.key, e);
+    for (const g of e.grapes) {
+      const k = norm(g);
+      const l = byGrape.get(k);
+      if (l) l.push(i);
+      else byGrape.set(k, [i]);
+    }
+  });
+}
+
+function both(query: string, opts: SearchOptions, inCollection: Set<string>): ScoredEntry[] {
+  const out: ScoredEntry[] = [];
+  for (const m of [priv, xw]) {
+    if (!m) continue;
+    for (const h of m.search(query, { ...opts, limit: (opts.limit ?? 8) + 4 })) {
+      const e = m.entries[h.index];
+      // Wines already in the collection come first when the fit is about as good.
+      out.push({ ...e, score: Math.min(100, h.score + (inCollection.has(e.key) ? 3 : 0)), recall: h.recall });
+    }
+  }
+  out.sort((a, b) => b.score - a.score);
+  return out.slice(0, opts.limit ?? 8);
+}
+
+function matchReading(r: LabelReading, inCollection: Set<string>) {
+  const opts: SearchOptions = {
+    country: r.country || null, type: r.wine_type === "unknown" ? null : r.wine_type, grapes: r.grapes, limit: 5,
+  };
+  let best = both(`${r.producer} ${r.wine_name}`, { ...opts, coverageWeight: 0.7 }, inCollection);
+  if (!best.length || best[0].score < 90) {
+    const text = (r.visible_text ?? []).join(" ").slice(0, 300);
+    const alt = text.trim() ? both(text, { ...opts, coverageWeight: 0.35 }, inCollection) : [];
+    if (alt.length && (!best.length || alt[0].score > best[0].score)) best = alt;
+  }
+  return best;
+}
+
+function similar(key: string, exclude: Set<string>) {
+  const w = byKey.get(key) ?? priv.entries.find((e) => e.key === key);
+  if (!w || !xw) return [];
+  const out: { entry: WineEntry; reason: string }[] = [];
+  const seen = new Set([key, ...exclude]);
+  const colour = colourOf(w.type);
+  const grape = w.grapes[0] ? norm(w.grapes[0]) : "";
+  const pool = grape ? byGrape.get(grape) ?? [] : [];
+  const pick = (pred: (e: WineEntry) => boolean, reason: (e: WineEntry) => string, n: number) => {
+    // Deterministic spread through the pool so the same wine always gets the same suggestions.
+    const step = Math.max(1, Math.floor(pool.length / 997));
+    for (let k = 0, taken = 0; k < pool.length && taken < n; k += step) {
+      const e = xw!.entries[pool[(k * 7919) % pool.length]];
+      if (seen.has(e.key) || !pred(e)) continue;
+      seen.add(e.key);
+      out.push({ entry: e, reason: reason(e) });
+      taken++;
+    }
+  };
+  if (grape) {
+    pick((e) => e.region === w.region && colourOf(e.type) === colour, () => "Same grape and region", 3);
+    pick((e) => e.country !== w.country && colourOf(e.type) === colour, (e) => `Same grape · ${e.country}`, 3);
+  }
+  return out;
+}
+
+function criteria(c: { type?: string; country?: string; grape?: string }) {
+  if (!xw) return { count: 0, results: [] as WineEntry[] };
+  const g = c.grape ? norm(c.grape) : "";
+  const pool = g ? (byGrape.get(g) ?? []).map((i) => xw!.entries[i]) : xw.entries;
+  const res = pool.filter((e) =>
+    (!c.type || colourOf(e.type) === colourOf(c.type) || (c.type === "Fortified" && e.type === "Dessert/Port")) &&
+    (!c.country || e.country === c.country));
+  return { count: res.length, results: res.slice(0, 10) };
+}
+
+function facets() {
+  const countries = new Map<string, number>();
+  const grapes = new Map<string, number>();
+  for (const e of xw?.entries ?? []) {
+    countries.set(e.country, (countries.get(e.country) ?? 0) + 1);
+    for (const g of e.grapes) grapes.set(g, (grapes.get(g) ?? 0) + 1);
+  }
+  const sorted = (m: Map<string, number>) => [...m.entries()].sort((a, b) => b[1] - a[1]).map((x) => x[0]);
+  return { countries: sorted(countries), grapes: sorted(grapes) };
+}
+
+self.onmessage = async (ev: MessageEvent) => {
+  const { id, op, args } = ev.data;
+  try {
+    let result: unknown;
+    if (op === "init") {
+      ready ??= load(args.url);
+      await ready;
+      result = { count: xw?.size ?? 0 };
+    } else {
+      if (ready) await ready;
+      const coll = new Set<string>(args?.inCollection ?? []);
+      switch (op) {
+        case "setPrivate":
+          priv = new Matcher(args.entries, grapeNames);
+          result = true;
+          break;
+        case "search":
+          result = both(args.query, args.opts ?? {}, coll);
+          break;
+        case "matchReading":
+          result = matchReading(args.reading, coll);
+          break;
+        case "get":
+          result = (args.keys as string[]).map((k) => byKey.get(k) ?? priv.entries.find((e) => e.key === k) ?? null);
+          break;
+        case "similar":
+          result = similar(args.key, coll);
+          break;
+        case "criteria":
+          result = criteria(args);
+          break;
+        case "facets":
+          result = facets();
+          break;
+        default:
+          throw new Error(`unknown op ${op}`);
+      }
+    }
+    self.postMessage({ id, result });
+  } catch (e) {
+    self.postMessage({ id, error: e instanceof Error ? e.message : String(e) });
+  }
+};

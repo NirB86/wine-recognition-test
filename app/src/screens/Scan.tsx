@@ -1,0 +1,195 @@
+// Label photo -> Claude reads it -> fuzzy match in X-Wines -> the user confirms wine and vintage.
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { CameraIcon, CloseIcon, PlusIcon } from "../components/Icons";
+import { Photo, Spinner, colourDot } from "../components/bits";
+import { StatusBadge } from "./Home";
+import { AiError, readLabel, shrinkImage } from "../lib/ai";
+import { db, ensureVintage, ensureWine } from "../lib/db";
+import { useCollectionKeys, useStatuses } from "../lib/hooks";
+import { search, type ScoredEntry } from "../lib/searchClient";
+import type { LabelReading } from "../lib/types";
+
+const MATCH = 80; // same threshold as the recognition test
+
+export function VintagePicker({ value, onChange, years, label = "Vintage" }: {
+  value: number | null; onChange: (y: number) => void; years: number[]; label?: string;
+}) {
+  const [other, setOther] = useState("");
+  const list = [...new Set(years)].filter((y) => y > 1900).sort((a, b) => b - a).slice(0, 12);
+  if (value && value > 0 && !list.includes(value)) list.unshift(value);
+  return (
+    <div className="stack gap-8">
+      <span className="label">{label}</span>
+      <div className="chips">
+        {list.map((y) => (
+          <button key={y} className={`chip ${value === y ? "on" : ""}`} onClick={() => onChange(y)}>{y}</button>
+        ))}
+        <button className={`chip ${value === 0 ? "on" : ""}`} onClick={() => onChange(0)}>No vintage (NV)</button>
+        <input className="input" style={{ width: 96, height: 40, borderRadius: 999 }} inputMode="numeric" placeholder="Other"
+          aria-label="Other vintage" value={other} maxLength={4}
+          onChange={(e) => {
+            const v = e.target.value.replace(/\D/g, "");
+            setOther(v);
+            if (v.length === 4 && +v > 1900 && +v <= new Date().getFullYear() + 1) onChange(+v);
+          }} />
+      </div>
+    </div>
+  );
+}
+
+export function Scan() {
+  const { photoId } = useParams();
+  const nav = useNavigate();
+  const inColl = useCollectionKeys();
+  const statuses = useStatuses();
+  const [reading, setReading] = useState<LabelReading | null>(null);
+  const [hits, setHits] = useState<ScoredEntry[] | null>(null);
+  const [error, setError] = useState<AiError | Error | null>(null);
+  const [pick, setPick] = useState<ScoredEntry | null>(null);
+  const [vintage, setVintage] = useState<number | null>(null);
+  const [backBusy, setBackBusy] = useState(false);
+  const backRef = useRef<HTMLInputElement>(null);
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (!photoId || started.current) return;
+    started.current = true;
+    (async () => {
+      try {
+        const p = await db.photos.get(photoId);
+        if (!p) throw new Error("Photo not found.");
+        const small = await shrinkImage(p.blob);
+        await db.photos.update(photoId, { blob: small }); // keep the smaller copy
+        const r = await readLabel(small);
+        setReading(r);
+        setVintage(r.vintage ?? null);
+        const h = await search.matchReading(r, inColl);
+        setHits(h);
+        if (h[0] && h[0].score >= MATCH) setPick(h[0]);
+      } catch (e) {
+        setError(e as Error);
+      }
+    })();
+  }, [photoId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function backLabel(f?: File) {
+    if (!f) return;
+    setBackBusy(true);
+    try {
+      const r = await readLabel(await shrinkImage(f));
+      if (r.vintage) setVintage(r.vintage);
+      else setError(new Error("No vintage found on that photo either. Pick it below."));
+    } catch (e) {
+      setError(e as Error);
+    } finally {
+      setBackBusy(false);
+    }
+  }
+
+  async function confirm() {
+    if (!pick || vintage === null) return;
+    await ensureWine(pick);
+    const w = await db.wines.get(pick.key);
+    if (w && !w.labelPhotoId && photoId) await db.wines.update(pick.key, { labelPhotoId: photoId });
+    await ensureVintage(pick.key, vintage, { labelPhotoId: photoId });
+    nav(`/wine/${encodeURIComponent(pick.key)}?v=${vintage}`, { replace: true });
+  }
+
+  const privateLink = () => {
+    const p = new URLSearchParams();
+    if (reading) {
+      p.set("name", reading.wine_name);
+      p.set("producer", reading.producer);
+      if (reading.wine_type !== "unknown") p.set("type", reading.wine_type);
+      if (reading.country) p.set("country", reading.country);
+      if (reading.region) p.set("region", reading.region);
+      if (reading.grapes.length) p.set("grapes", reading.grapes.join(", "));
+      if (vintage !== null) p.set("v", String(vintage));
+    }
+    if (photoId) p.set("photo", photoId);
+    return `/add?${p}`;
+  };
+
+  const strong = hits?.filter((h) => h.score >= MATCH) ?? [];
+  const weak = hits?.filter((h) => h.score < MATCH && h.score >= 50) ?? [];
+
+  return (
+    <div className="screen">
+      <div className="pad top row gap-12" style={{ justifyContent: "space-between" }}>
+        <h1 className="display" style={{ fontSize: 30 }}>{reading ? "Is this it?" : "Reading the label"}</h1>
+        <Link to="/" className="icon-btn" aria-label="Close" style={{ background: "var(--surface)" }}><CloseIcon /></Link>
+      </div>
+
+      <div className="pad stack gap-16" style={{ paddingTop: 16, paddingBottom: 32 }}>
+        <div className="row gap-12" style={{ alignItems: "flex-start" }}>
+          <Photo id={photoId} alt="Your label photo" style={{ width: 84, height: 112, borderRadius: 10, border: "1px solid var(--border)" }} />
+          <div className="grow stack gap-6">
+            {!reading && !error && <Spinner label="Reading producer, name and vintage…" />}
+            {reading && (
+              <>
+                <span className="caps">Read on the label</span>
+                <span style={{ fontWeight: 600 }}>{reading.producer || "—"}</span>
+                <span>{reading.wine_name || "—"}</span>
+                <span className="small muted">
+                  {[reading.vintage ? String(reading.vintage) : "No vintage read", reading.wine_type !== "unknown" && reading.wine_type, reading.region]
+                    .filter(Boolean).join(" · ")}
+                </span>
+              </>
+            )}
+          </div>
+        </div>
+
+        {error && (
+          <div className="notice error stack gap-8">
+            <span>{error.message}</span>
+            {error instanceof AiError && (error.kind === "setup" || error.kind === "auth") && <Link to="/settings">Open Settings</Link>}
+            <Link to="/">Type the name instead</Link>
+          </div>
+        )}
+
+        {hits && (
+          <>
+            {strong.length > 0 && <span className="caps">{strong.length === 1 ? "Match" : "Matches"}</span>}
+            {strong.length === 0 && <div className="notice">No sure match in X-Wines. It may be missing from the list, or the photo was hard to read.</div>}
+            <div className="list">
+              {[...strong, ...weak].map((h) => (
+                <button key={h.key} className="list-row" onClick={() => setPick(h)} aria-pressed={pick?.key === h.key}
+                  style={pick?.key === h.key ? { background: "var(--gold-bg)" } : undefined}>
+                  <div className="bar" style={{ background: colourDot(h.type) }} />
+                  <div className="grow stack gap-4">
+                    <span style={{ fontWeight: 600 }}>{h.winery} {h.name}</span>
+                    <span className="tiny muted">{[h.region, h.country].filter(Boolean).join(", ")} · {h.type}{h.score < MATCH ? " · possible" : ""}</span>
+                  </div>
+                  <StatusBadge s={statuses.get(h.key)} />
+                </button>
+              ))}
+              <Link to={privateLink()} className="list-row">
+                <span className="gold row"><PlusIcon /></span>
+                <span className="small gold" style={{ fontWeight: 500 }}>None of these: add it as a private wine</span>
+              </Link>
+            </div>
+          </>
+        )}
+
+        {pick && (
+          <div className="card stack gap-12">
+            <VintagePicker value={vintage} onChange={setVintage} years={[...(reading?.vintage ? [reading.vintage] : []), ...pick.vintages]}
+              label={reading?.vintage ? `Vintage: ${reading.vintage} read on the label, please check` : "Vintage: not on this label, please choose"} />
+            <button className="btn" onClick={() => backRef.current?.click()} disabled={backBusy}>
+              {backBusy ? <div className="spinner" /> : <CameraIcon s={18} />} Photo the back or neck label
+            </button>
+            <input ref={backRef} type="file" accept="image/*" capture="environment" hidden
+              onChange={(e) => backLabel(e.target.files?.[0])} />
+          </div>
+        )}
+
+        {pick && (
+          <button className="btn primary" disabled={vintage === null} onClick={confirm}>
+            {vintage === null ? "Choose the vintage" : "Yes, this one"}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

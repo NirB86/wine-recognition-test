@@ -1,0 +1,67 @@
+import { useLiveQuery } from "dexie-react-hooks";
+import { useEffect } from "react";
+import { HashRouter, Route, Routes, useLocation } from "react-router-dom";
+import { BottomNav } from "./components/BottomNav";
+import { db } from "./lib/db";
+import { search } from "./lib/searchClient";
+import { Collection } from "./screens/Collection";
+import { Find } from "./screens/Find";
+import { Home } from "./screens/Home";
+import { MapScreen } from "./screens/Map";
+import { PrivateWine } from "./screens/PrivateWine";
+import { Result } from "./screens/Result";
+import { Scan } from "./screens/Scan";
+import { Settings } from "./screens/Settings";
+import { TastingForm } from "./screens/Tasting";
+import { WineCard } from "./screens/WineCard";
+
+/** Private wines are searchable like X-Wines wines: keep the search worker's copy current. */
+function PrivateSync() {
+  const priv = useLiveQuery(() => db.wines.where("source").equals("private").toArray(), []);
+  useEffect(() => {
+    if (priv) search.setPrivate(priv.map((w) => ({ ...w, vintages: [] }))).catch(() => {});
+  }, [priv]);
+  return null;
+}
+
+function ScrollTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0); // newer browsers return a promise here, which React must not receive
+  }, [pathname]);
+  return null;
+}
+
+function Shell() {
+  const { pathname } = useLocation();
+  const tabs = pathname === "/" || pathname === "/collection" || pathname === "/map";
+  return (
+    <div className="app">
+      <ScrollTop />
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/collection" element={<Collection />} />
+        <Route path="/map" element={<MapScreen />} />
+        <Route path="/scan/:photoId" element={<Scan />} />
+        <Route path="/find" element={<Find />} />
+        <Route path="/add" element={<PrivateWine />} />
+        <Route path="/settings" element={<Settings />} />
+        <Route path="/wine/:key" element={<Result />} />
+        <Route path="/wine/:key/details" element={<WineCard />} />
+        <Route path="/wine/:key/taste" element={<TastingForm />} />
+        <Route path="*" element={<Home />} />
+      </Routes>
+      {tabs && <BottomNav />}
+    </div>
+  );
+}
+
+export function App() {
+  return (
+    // Hash URLs work on any static host and when opened from the home screen.
+    <HashRouter>
+      <PrivateSync />
+      <Shell />
+    </HashRouter>
+  );
+}

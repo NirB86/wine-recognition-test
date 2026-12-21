@@ -1,0 +1,97 @@
+// Add a wine that isn't in X-Wines: name, producer, colour, country, region, grapes, label photo.
+import { useEffect, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { BackIcon, CameraIcon } from "../components/Icons";
+import { Photo } from "../components/bits";
+import { db, ensureVintage, now, savePhoto, uid } from "../lib/db";
+import { search } from "../lib/searchClient";
+import { WINE_COLOURS, type StoredWine } from "../lib/types";
+import { VintagePicker } from "./Scan";
+
+export function PrivateWine() {
+  const nav = useNavigate();
+  const [p] = useSearchParams();
+  const [name, setName] = useState(p.get("name") ?? "");
+  const [winery, setWinery] = useState(p.get("producer") ?? "");
+  const [type, setType] = useState(WINE_COLOURS.find((c) => c === p.get("type")) ?? "");
+  const [country, setCountry] = useState(p.get("country") ?? "");
+  const [region, setRegion] = useState(p.get("region") ?? "");
+  const [grapes, setGrapes] = useState(p.get("grapes") ?? "");
+  const [photoId, setPhotoId] = useState(p.get("photo") ?? "");
+  const v = p.get("v");
+  const [vintage, setVintage] = useState<number | null>(v !== null && v !== "" ? +v : null);
+  const [countries, setCountries] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    search.facets().then((f) => setCountries(f.countries)).catch(() => {});
+  }, []);
+
+  const ok = name.trim() && winery.trim();
+
+  async function save() {
+    if (!ok) return;
+    setBusy(true);
+    const w: StoredWine = {
+      key: `p:${uid()}`, source: "private", name: name.trim(), winery: winery.trim(), country: country.trim(), region: region.trim(),
+      type, grapes: grapes.split(",").map((g) => g.trim()).filter(Boolean), labelPhotoId: photoId || undefined, createdAt: now(),
+    };
+    await db.wines.put(w);
+    if (vintage !== null) await ensureVintage(w.key, vintage, photoId ? { labelPhotoId: photoId } : {});
+    nav(`/wine/${encodeURIComponent(w.key)}${vintage !== null ? `?v=${vintage}` : ""}`, { replace: true });
+  }
+
+  return (
+    <div className="screen">
+      <div className="pad top row gap-10" style={{ justifyContent: "space-between" }}>
+        <div className="stack gap-4">
+          <span className="eyebrow">Not in the list</span>
+          <h1 className="display" style={{ fontSize: 30, lineHeight: 1.1 }}>Add a private wine</h1>
+        </div>
+        <button onClick={() => (history.length > 1 ? nav(-1) : nav("/"))} className="icon-btn" aria-label="Back"><BackIcon /></button>
+      </div>
+      <div className="pad stack gap-14" style={{ paddingTop: 18, paddingBottom: 32, gap: 14 }}>
+        <p className="small muted">It stays in your collection only. Name and producer are needed, the rest helps you find it later.</p>
+        <Field label="Wine name *" value={name} onChange={setName} placeholder="e.g. Yarden Cabernet Sauvignon" />
+        <Field label="Producer *" value={winery} onChange={setWinery} placeholder="e.g. Golan Heights Winery" />
+        <div className="stack gap-8">
+          <span className="label">Colour</span>
+          <div className="chips">
+            {WINE_COLOURS.map((c) => (
+              <button key={c} className={`chip ${type === c ? "on" : ""}`} aria-pressed={type === c} onClick={() => setType(type === c ? "" : c)}>{c}</button>
+            ))}
+          </div>
+        </div>
+        <label className="stack gap-6">
+          <span className="label">Country</span>
+          <input className="input" list="countries" value={country} onChange={(e) => setCountry(e.target.value)} placeholder="e.g. Israel" />
+          <datalist id="countries">{countries.map((c) => <option key={c} value={c} />)}</datalist>
+        </label>
+        <Field label="Region" value={region} onChange={setRegion} placeholder="e.g. Galilee" />
+        <Field label="Grapes (comma separated)" value={grapes} onChange={setGrapes} placeholder="e.g. Cabernet Sauvignon, Merlot" />
+        <div className="stack gap-8">
+          <span className="label">Label photo</span>
+          {photoId && <Photo id={photoId} alt="Label" style={{ width: 120, height: 160, borderRadius: 12 }} />}
+          <button className="btn" onClick={() => fileRef.current?.click()}><CameraIcon s={18} /> {photoId ? "Replace photo" : "Add a photo"}</button>
+          <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden
+            onChange={async (e) => {
+              const f = e.target.files?.[0];
+              if (f) setPhotoId(await savePhoto(f));
+            }} />
+        </div>
+        <VintagePicker value={vintage} onChange={setVintage} years={[]} label="Vintage (optional now, needed for a tasting)" />
+        <button className="btn primary" disabled={!ok || busy} onClick={save}>Save wine</button>
+      </div>
+    </div>
+  );
+}
+
+function Field({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
+  return (
+    <label className="stack gap-6">
+      <span className="label">{label}</span>
+      <input className="input" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+    </label>
+  );
+}
