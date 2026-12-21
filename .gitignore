@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+cache/
+# Large X-Wines files: fetch with `python get_data.py --photos`
+data/XWines_Full_100K_wines.csv
+data/XWines_Slim_1K_wines.csv
+data/XWines_Slim_1K_labels/
+data/*.zip

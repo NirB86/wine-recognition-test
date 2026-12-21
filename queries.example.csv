@@ -1,0 +1,15 @@
+query,expected_wine_id,kind
+origem merlot,100062,hand-typed
+casa valduga orig,100062,hand-typed
+sandeman ruby,102055,hand-typed
+niepoort primata,105599,hand-typed
+suduiraut sauternes,111478,hand-typed
+fourrier vieille vigne gevrey,112875,hand-typed
+yarden cab,193528,hand-typed
+yarden cabernet sauvignon,193528,hand-typed
+golan heigts yarden cabernet,193528,typo
+pavillon rouge margaux,111557,hand-typed
+הרי גליל yiron,193658,Hebrew
+גליל מאונטן ירון,193658,Hebrew transliteration
+kerem hadimyon merlot,,not in dataset
+chateau imaginaire grand vin,,not in dataset
