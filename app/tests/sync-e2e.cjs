@@ -6,12 +6,12 @@ const path = require('path');
 const BASE = process.env.BASE_URL || 'http://localhost:4173/';
 const URL_ = process.env.SUPABASE_URL, KEY = process.env.SUPABASE_ANON_KEY;
 const LABEL = path.join(__dirname, '..', '..', 'data', 'XWines_Test_100_labels', '100191.jpeg');
-const email = `test-${Date.now()}@example.com`, password = 'test-password-1';
+const email = process.env.TEST_EMAIL || `test-${Date.now()}@example.com`, password = 'test-password-1';
 const errors = [];
 const step = async (name, fn) => { try { await fn(); console.log('ok  ', name); } catch (e) { console.log('FAIL', name, e.message.split('\n')[0]); errors.push(name); } };
 
 async function phone(b, name) {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, ...(process.env.E2E_PROXY ? { proxy: { server: process.env.E2E_PROXY, bypass: 'localhost,127.0.0.1' }, ignoreHTTPSErrors: true } : {}) });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log(name, 'pageerror:', e.message));
   await page.goto(BASE);
@@ -19,9 +19,11 @@ async function phone(b, name) {
 }
 async function connect(page, create) {
   await page.goto(BASE + '#/settings');
-  await page.getByLabel('Project URL').fill(URL_);
-  await page.getByLabel('Anon key').fill(KEY);
-  await page.getByRole('button', { name: 'Connect' }).click();
+  if (URL_ && KEY) { // projects built in (syncConfig.ts) skip this form
+    await page.getByLabel('Project URL').fill(URL_);
+    await page.getByLabel('Anon key').fill(KEY);
+    await page.getByRole('button', { name: 'Connect' }).click();
+  }
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: create ? 'Create account' : 'Sign in' }).click();

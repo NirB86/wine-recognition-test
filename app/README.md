@@ -36,6 +36,8 @@ Each label photo is one Claude request, roughly 1–4 cents. Search, the collect
 
 ## Sync with Supabase (optional, free plan)
 
+This repo is already connected to its project (`app/src/lib/syncConfig.ts`), with the schema loaded, so on a deployed site sync only needs **Settings → Create account**. The steps below are for a new project.
+
 1. On supabase.com, create a new project. Any name and region will do.
 2. Open **SQL Editor**, paste all of [`supabase/schema.sql`](supabase/schema.sql), and choose **Run**. This creates one table and a private photo folder, and only your account can read either.
 3. Open **Authentication → URL Configuration** and set **Site URL** to your Vercel address. The confirmation email links there.
