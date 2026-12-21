@@ -1,0 +1,36 @@
+name: Keep Supabase awake
+
+# Supabase pauses free projects after 7 days without activity. This makes a small database
+# request every 3 days so sync keeps working. It uses the public URL and publishable key from
+# app/src/lib/syncConfig.ts (the same ones the app ships with) and reads nothing private.
+
+on:
+  schedule:
+    - cron: '23 5 */3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: app/src/lib/syncConfig.ts
+          sparse-checkout-cone-mode: false
+      - name: Ping the database
+        run: |
+          url=$(grep -oE "https://[a-z0-9]+\.supabase\.co" app/src/lib/syncConfig.ts | head -1)
+          key=$(grep -oE "sb_publishable_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_.-]+" app/src/lib/syncConfig.ts | head -1)
+          if [ -z "$url" ] || [ -z "$key" ]; then echo "Supabase is not set up in syncConfig.ts yet: nothing to do."; exit 0; fi
+          # A REST request runs a database query, which counts as activity.
+          code=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 60 "$url/rest/v1/" -H "apikey: $key" -H "Authorization: Bearer $key")
+          echo "Supabase REST answered HTTP $code"
+          # 2xx/4xx: the project is up. 5xx or no answer usually means paused: fail so GitHub emails you.
+          if [ "$code" -ge 500 ] || [ "$code" = "000" ]; then
+            echo "::error::The Supabase project did not answer. It may be paused: restore it from the Supabase dashboard."
+            exit 1
+          fi

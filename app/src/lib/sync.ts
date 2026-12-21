@@ -4,6 +4,7 @@
 // Push: every wine, vintage, tasting and photo whose syncAt (set by the hooks in db.ts) is newer
 // than the last push, plus deleted tastings. Pull: rows the server got since the last pull.
 import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
+import { SUPABASE } from "./syncConfig";
 import { db, getSetting, markRemote, setLocalChangeListener, setSetting, SYNCED, type SyncedTable } from "./db";
 
 export interface SyncConfig {
@@ -20,7 +21,9 @@ export interface SyncStatus {
 const ENV: SyncConfig | null =
   import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY
     ? { url: import.meta.env.VITE_SUPABASE_URL, key: import.meta.env.VITE_SUPABASE_ANON_KEY }
-    : null;
+    : SUPABASE.url && SUPABASE.publishableKey
+      ? { url: SUPABASE.url, key: SUPABASE.publishableKey }
+      : null;
 export const configFromBuild = !!ENV;
 
 const PAGE = 500;
