@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { LeafletMap } from "../components/LeafletMap";
 import { RegionHero } from "../components/RegionHero";
-import { BackIcon, SearchIcon } from "../components/Icons";
+import { Sheet } from "../components/Sheet";
+import { VintagePicker } from "./Scan";
+import { BackIcon, CameraIcon, SearchIcon } from "../components/Icons";
 import { Photo, Spinner, stars } from "../components/bits";
 import { TastingLine } from "./Result";
 import { AiError, shrinkImage, wineSummary } from "../lib/ai";
-import { avg, db, ensureVintage, ensureWine, now, savePhoto } from "../lib/db";
+import { avg, db, deleteWine, ensureVintage, ensureWine, now, savePhoto } from "../lib/db";
 import { regionPosition, type LatLng } from "../lib/geo";
 import { useCollectionKeys, useTastings, useWine, type AnyWine } from "../lib/hooks";
 import { regionTheme } from "../lib/regions";
@@ -76,6 +78,36 @@ function Story({ s, theme }: { s: WikiStory; theme: ReturnType<typeof regionThem
   );
 }
 
+/** Offers the winery's Wikipedia picture as the label. Never used without a tap: it may show the estate, not the bottle. */
+function WikiPhoto({ story, wineKey, onUse }: { story: WikiStory; wineKey: string; onUse: (b: Blob) => Promise<void> }) {
+  const no = useLiveQuery(async () => !!(await db.kv.get(`nophoto:${wineKey}`)), [wineKey]); // undefined while loading
+  const [state, setState] = useState<"" | "busy" | "failed">("");
+  if (no === undefined || no) return null; // still loading, or they said no
+  async function use() {
+    setState("busy");
+    try {
+      const r = await fetch(story.image!);
+      if (!r.ok) throw new Error();
+      await onUse(await r.blob());
+    } catch {
+      setState("failed");
+    }
+  }
+  return (
+    <div className="card row gap-12" style={{ alignItems: "flex-start" }}>
+      <img src={story.image} alt={`From the Wikipedia article ${story.title}`} style={{ width: 72, height: 96, objectFit: "cover", borderRadius: 4, flexShrink: 0, background: "var(--surface-2)" }} />
+      <div className="grow stack gap-8">
+        <span className="small">A picture from Wikipedia's <b>{story.title}</b>. Use it as this wine's label?</span>
+        {state === "failed" && <span className="tiny" style={{ color: "var(--danger)" }}>Couldn't download it. Try again when you're online.</span>}
+        <div className="row gap-8">
+          <button className="btn primary" style={{ height: 38, padding: "0 12px" }} disabled={state === "busy"} onClick={use}>{state === "busy" ? "Saving…" : "Use it"}</button>
+          <button className="btn" style={{ height: 38, padding: "0 12px" }} onClick={() => db.kv.put({ key: `nophoto:${wineKey}`, value: true })}>Not this one</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function WineCard() {
   const { key: rawKey } = useParams();
   const key = decodeURIComponent(rawKey ?? "");
@@ -90,6 +122,9 @@ export function WineCard() {
   const [pos, setPos] = useState<LatLng | null>(null);
   const [similar, setSimilar] = useState<{ entry: WineEntry; reason: string }[]>([]);
   const labelRef = useRef<HTMLInputElement>(null);
+  const [pickVintage, setPickVintage] = useState(false);
+  const [askRemove, setAskRemove] = useState(false);
+  const stored = useLiveQuery(async () => !!(await db.wines.get(key)), [key]);
 
   useEffect(() => {
     if (!w) return;
@@ -112,19 +147,17 @@ export function WineCard() {
   const food = (w as WineEntry).food ?? [];
   const buy = `https://www.google.com/search?q=${encodeURIComponent(`${w.winery} ${w.name} ${year ? vintageLabel(year) : ""} buy`.trim())}`;
 
-  async function addVintage() {
-    const y = prompt("Which vintage? (year, or NV)");
-    if (!y || !w) return;
-    const n = /^nv$/i.test(y.trim()) ? 0 : parseInt(y, 10);
-    if (Number.isNaN(n) || (n && (n < 1900 || n > new Date().getFullYear() + 1))) return alert("That doesn't look like a vintage year.");
+  async function addVintage(n: number) {
+    setPickVintage(false);
+    if (!w) return;
     await ensureWine(w);
     await ensureVintage(w.key, n);
     setParams({ v: String(n) }, { replace: true });
   }
 
-  async function addLabel(f?: File) {
+  async function addLabel(f?: Blob) {
     if (!f || !w) return;
-    const id = await savePhoto(await shrinkImage(f, 1200));
+    const id = await savePhoto(await shrinkImage(f as File, 1200));
     await ensureWine(w);
     if (year !== null) await ensureVintage(w.key, year, { labelPhotoId: id });
     else await db.wines.update(w.key, { labelPhotoId: id });
@@ -137,9 +170,10 @@ export function WineCard() {
         <button onClick={() => (history.length > 1 ? nav(-1) : nav("/"))} className="icon-btn" aria-label="Back"
           style={{ position: "absolute", top: "calc(16px + env(safe-area-inset-top))", right: 16 }}><BackIcon /></button>
         <button onClick={() => labelRef.current?.click()} aria-label={labelId ? "Replace label photo" : "Add a label photo"}
-          style={{ position: "absolute", right: 20, bottom: -36, width: 72, height: 96, borderRadius: 10, background: "#2A1C21", border: "3px solid var(--bg)",
-            display: "grid", placeItems: "center", fontSize: 10, color: "var(--muted)", padding: 0, overflow: "hidden" }}>
-          {labelId ? <Photo id={labelId} alt="Your label" style={{ width: "100%", height: "100%" }} /> : "Add label"}
+          style={{ position: "absolute", right: 20, bottom: -36, width: 72, height: 96, borderRadius: 6, padding: 0, overflow: "hidden",
+            background: "var(--surface)", border: labelId ? "3px solid var(--bg)" : "1.5px dashed var(--text)", color: "var(--text)",
+            display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, fontFamily: "var(--mono)", fontSize: 10, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+          {labelId ? <Photo id={labelId} alt="Your label" style={{ width: "100%", height: "100%" }} /> : <><CameraIcon s={20} />Add label</>}
         </button>
         <input ref={labelRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => addLabel(e.target.files?.[0])} />
       </div>
@@ -161,7 +195,7 @@ export function WineCard() {
               </button>
             );
           })}
-          <button className="chip add" style={{ minHeight: 44 }} onClick={addVintage}>+ Vintage</button>
+          <button className="chip add" style={{ minHeight: 44 }} onClick={() => setPickVintage(true)}>+ Vintage</button>
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 1, background: "var(--border)", borderRadius: 16, overflow: "hidden" }}>
@@ -169,6 +203,8 @@ export function WineCard() {
           <Fact k="Style" v={style || "—"} />
           <Fact k="Alcohol" v={w.abv ? `${w.abv}%` : "—"} />
         </div>
+
+        {!labelId && winery?.image && <WikiPhoto story={winery} wineKey={w.key} onUse={addLabel} />}
 
         <Summary w={w} />
 
@@ -180,9 +216,9 @@ export function WineCard() {
           <Link to={`/map?focus=${encodeURIComponent(`${w.region}|${w.country}`)}`} aria-label={`Open ${w.region || w.country} on the map`}
             style={{ height: 150, borderRadius: 18, position: "relative", overflow: "hidden", display: "block" }}>
             <div style={{ pointerEvents: "none", height: "100%" }}>
-              <LeafletMap pins={[{ id: "here", pos, colour: "#C8576E", size: 18, label: "", selected: true }]} height={150} zoom={6} interactive={false} />
+              <LeafletMap pins={[{ id: "here", pos, colour: "#C8576E", size: 18, label: "", selected: true }]} height={150} zoom={5} interactive={false} countries={[w.country]} />
             </div>
-            <span style={{ position: "absolute", left: 14, bottom: 12, fontSize: 13, fontWeight: 600, color: "var(--text)", zIndex: 500, textShadow: "0 1px 3px #000" }}>
+            <span style={{ position: "absolute", left: 14, bottom: 12, fontSize: 13, fontWeight: 600, color: "var(--text)", zIndex: 500, background: "var(--surface)", padding: "2px 8px", borderRadius: 4 }}>
               {[w.region, w.country].filter(Boolean).join(", ")}
             </span>
           </Link>
@@ -232,7 +268,26 @@ export function WineCard() {
           <a href={buy} target="_blank" rel="noreferrer" className="btn" style={{ flex: 1 }}><SearchIcon s={16} />Find online</a>
           <Link to={`/wine/${encodeURIComponent(key)}/taste${year !== null ? `?v=${year}` : ""}`} className="btn primary" style={{ flex: 1.3 }}>Add a tasting</Link>
         </div>
-        {w.source === "xwines" && <p className="tiny muted">Wine facts: X-Wines dataset (de Azambuja et al., 2023). Map © OpenStreetMap contributors.</p>}
+        {stored && (
+          <button className="btn link" style={{ color: "var(--danger)", alignSelf: "center" }} onClick={() => setAskRemove(true)}>Remove from my cellar</button>
+        )}
+        {askRemove && (
+          <Sheet title="Remove this wine?" onClose={() => setAskRemove(false)}>
+            <p className="small muted">
+              {w.winery} {w.name} leaves your cellar
+              {tastings.length ? `, with its ${tastings.length} ${tastings.length === 1 ? "tasting" : "tastings"}` : ""}, its label photos and notes.
+              {" "}If you're signed in, it's removed from your account too. This can't be undone.
+            </p>
+            <button className="btn primary" style={{ background: "var(--danger)" }}
+              onClick={async () => { await deleteWine(w.key); nav("/", { replace: true }); }}>Remove from my cellar</button>
+          </Sheet>
+        )}
+        {pickVintage && (
+          <Sheet title="Add a vintage" onClose={() => setPickVintage(false)}>
+            <VintagePicker value={null} onChange={addVintage} years={[...(w.vintages ?? []), ...years].filter((y) => !years.includes(y) || y === 0)} label="Which year is on the bottle?" />
+          </Sheet>
+        )}
+        {w.source === "xwines" && <p className="tiny muted">Wine facts: X-Wines dataset (de Azambuja et al., 2023). Map: Natural Earth; places © OpenStreetMap contributors.</p>}
       </div>
     </div>
   );

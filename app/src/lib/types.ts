@@ -51,6 +51,7 @@ export interface Palate {
   tannin: number;
   body: number;
   alcohol: number;
+  mousse: number; // sparkling wine: how lively the bubbles are
 }
 
 export interface Tasting {
@@ -60,6 +61,7 @@ export interface Tasting {
   date: string; // YYYY-MM-DD
   rating: number; // 0.5 - 5 in halves
   appearance?: "Pale" | "Medium" | "Deep";
+  colour?: string; // WSET colour word: Lemon, Ruby, Salmon…
   aromas: string[];
   aromaOther?: string;
   intensity?: "Light" | "Medium" | "Pronounced";

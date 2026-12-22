@@ -5,6 +5,8 @@ export interface WikiStory {
   title: string;
   extract: string;
   url: string;
+  /** The article's lead picture (a bottle, label or the estate), when it has one. */
+  image?: string;
 }
 
 const API = "https://en.wikipedia.org";
@@ -22,7 +24,11 @@ async function summary(title: string): Promise<WikiStory | null> {
   if (!r.ok) return null;
   const d = await r.json();
   if (d.type === "disambiguation" || !d.extract) return null;
-  return { title: d.title, extract: d.extract, url: d.content_urls?.desktop?.page ?? `https://en.wikipedia.org/wiki/${encodeURIComponent(title)}` };
+  const thumb: string | undefined = d.thumbnail?.source;
+  return {
+    title: d.title, extract: d.extract, url: d.content_urls?.desktop?.page ?? `https://en.wikipedia.org/wiki/${encodeURIComponent(title)}`,
+    image: thumb, // the size Wikipedia picks: Wikimedia refuses non-standard sizes
+  };
 }
 
 async function cached(key: string, load: () => Promise<WikiStory | null>): Promise<WikiStory | null> {
@@ -59,7 +65,7 @@ export function regionStory(region: string, country: string) {
 
 /** The winery's article, only if Wikipedia has one with a matching title. */
 export function wineryStory(winery: string) {
-  return cached(`wiki:winery:${winery}`, async () => {
+  return cached(`wiki:winery2:${winery}`, async () => {
     const base = winery.replace(/\s*\(.*\)\s*/g, "").trim();
     const t = await searchTitle(`${base} winery`);
     if (!t) return null;

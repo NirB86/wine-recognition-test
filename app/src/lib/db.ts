@@ -74,6 +74,23 @@ export async function deleteTasting(id: string) {
   onLocalChange();
 }
 
+/** Remove a wine from the cellar: its vintages, tastings and their photos too, on this phone and (via markers) in the account. */
+export async function deleteWine(key: string) {
+  await db.transaction("rw", [db.wines, db.vintages, db.tastings, db.photos, db.kv], async () => {
+    const [w, vs, ts] = await Promise.all([db.wines.get(key), db.vintages.where("wineKey").equals(key).toArray(), db.tastings.where("wineKey").equals(key).toArray()]);
+    const photos = [w?.labelPhotoId, ...vs.map((v) => v.labelPhotoId), ...ts.flatMap((t) => t.photoIds)].filter((p): p is string => !!p);
+    const at = now();
+    const gone: [string, string[]][] = [["wines", w ? [key] : []], ["vintages", vs.map((v) => v.id)], ["tastings", ts.map((t) => t.id)], ["photos", photos]];
+    for (const [kind, ids] of gone) {
+      if (!ids.length) continue;
+      await db.table(kind).bulkDelete(ids);
+      await db.kv.bulkPut(ids.map((id) => ({ key: `deleted:${kind}|${id}`, value: at })));
+    }
+    await db.kv.delete(`summary:${key}`);
+  });
+  onLocalChange();
+}
+
 export const uid = () =>
   (crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
 export const now = () => new Date().toISOString();

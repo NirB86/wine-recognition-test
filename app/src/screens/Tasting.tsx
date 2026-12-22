@@ -5,27 +5,13 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { Flag } from "../components/RegionHero";
 import { CameraIcon } from "../components/Icons";
 import { Photo, Spinner } from "../components/bits";
+import { Sheet } from "../components/Sheet";
 import { VintagePicker } from "./Scan";
 import { db, deleteTasting, ensureVintage, ensureWine, now, savePhoto, today, uid } from "../lib/db";
 import { useWine } from "../lib/hooks";
 import { regionTheme } from "../lib/regions";
+import { COLOURS_FOR, PALATE_FOR, PALATE_NAMES, aromasFor, styleOf } from "../lib/tasting";
 import { vintageLabel, type Palate, type Tasting } from "../lib/types";
-
-const AROMAS: Record<string, string[]> = {
-  red: ["Red cherry", "Raspberry", "Blackberry", "Plum", "Blackcurrant", "Violet", "Pepper", "Clove", "Vanilla", "Oak", "Tobacco", "Leather", "Forest floor", "Mushroom", "Earth"],
-  white: ["Lemon", "Green apple", "Pear", "Peach", "Apricot", "Pineapple", "Grapefruit", "Honey", "Elderflower", "Grass", "Butter", "Vanilla", "Toast", "Almond", "Mineral", "Petrol"],
-  sparkling: ["Green apple", "Lemon", "Pear", "Brioche", "Toast", "Almond", "Red berries", "Honey", "Mineral"],
-  sweet: ["Honey", "Apricot", "Orange peel", "Raisin", "Fig", "Caramel", "Nuts", "Saffron", "Vanilla"],
-};
-const PALATE: (keyof Palate)[] = ["sweetness", "acidity", "tannin", "body", "alcohol"];
-
-function aromaList(type: string) {
-  const t = type.toLowerCase();
-  if (t.startsWith("sparkling")) return AROMAS.sparkling;
-  if (t.startsWith("dessert") || t.startsWith("fortified")) return AROMAS.sweet;
-  if (t.startsWith("white") || t.startsWith("orange")) return AROMAS.white;
-  return AROMAS.red;
-}
 
 function Choice<T extends string>({ options, value, onChange, label }: { options: readonly T[]; value?: T; onChange: (v?: T) => void; label: string }) {
   return (
@@ -54,6 +40,7 @@ export function TastingForm() {
   const [half, setHalf] = useState(false);
   const [otherOpen, setOtherOpen] = useState(false);
   const [error, setError] = useState("");
+  const [askDelete, setAskDelete] = useState(false);
   const photoRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -105,7 +92,8 @@ export function TastingForm() {
   }
 
   async function remove() {
-    if (!t || !confirm("Delete this tasting?")) return;
+    setAskDelete(false);
+    if (!t) return;
     await deleteTasting(t.id);
     nav(`/wine/${encodeURIComponent(key)}/details`, { replace: true });
   }
@@ -116,7 +104,12 @@ export function TastingForm() {
     setT({ ...t, photoIds: [...t.photoIds, ...ids] });
   }
 
-  const aromas = [...new Set([...aromaList(w.type), ...t.aromas])];
+  // Fitted to the wine: no tannin for a Sancerre, bubbles for a Champagne, Sauvignon Blanc's aromas first.
+  const style = styleOf(w.type, w.grapes);
+  const { typical, all: styleAromas } = aromasFor(style, w.grapes);
+  const aromas = [...new Set([...styleAromas, ...t.aromas])];
+  const palate = [...new Set([...PALATE_FOR[style], ...(Object.keys(t.palate) as (keyof Palate)[]).filter((k) => t.palate[k])])];
+  const grapeNames = w.grapes?.filter(Boolean).slice(0, 2).join(" and ");
 
   return (
     <div className="screen pad top stack gap-22" style={{ paddingTop: "calc(36px + env(safe-area-inset-top))", paddingBottom: 32 }}>
@@ -156,11 +149,14 @@ export function TastingForm() {
 
       <section className="stack gap-10">
         <h2 style={{ fontSize: 15, fontWeight: 600 }}>Appearance</h2>
-        <Choice label="Appearance" options={["Pale", "Medium", "Deep"] as const} value={t.appearance} onChange={(v) => set({ appearance: v })} />
+        <Choice label="Colour" options={COLOURS_FOR[style]} value={t.colour} onChange={(v) => set({ colour: v })} />
+        <span className="label">Depth of colour</span>
+        <Choice label="Depth of colour" options={["Pale", "Medium", "Deep"] as const} value={t.appearance} onChange={(v) => set({ appearance: v })} />
       </section>
 
       <section className="stack gap-10">
         <h2 style={{ fontSize: 15, fontWeight: 600 }}>Nose: aromas</h2>
+        {typical.length > 0 && <span className="small muted">The first ones are typical of {grapeNames}.</span>}
         <div className="chips">
           {aromas.map((a) => {
             const on = t.aromas.includes(a);
@@ -178,12 +174,12 @@ export function TastingForm() {
 
       <section className="stack gap-12">
         <h2 style={{ fontSize: 15, fontWeight: 600 }}>Palate</h2>
-        {PALATE.map((p) => (
+        {palate.map((p) => (
           <div key={p} className="row gap-12">
-            <span style={{ width: 84, fontSize: 14, textTransform: "capitalize" }}>{p}</span>
+            <span style={{ width: 84, fontSize: 14 }}>{PALATE_NAMES[p]}</span>
             <div className="grow" style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 4 }}>
               {[1, 2, 3, 4, 5].map((n) => (
-                <button key={n} aria-label={`${p} ${n} of 5`} aria-pressed={t.palate[p] === n}
+                <button key={n} aria-label={`${PALATE_NAMES[p]} ${n} of 5`} aria-pressed={t.palate[p] === n}
                   onClick={() => set({ palate: { ...t.palate, [p]: t.palate[p] === n ? undefined : n } })}
                   style={{ height: 28, borderRadius: 6, border: 0, background: n <= (t.palate[p] ?? 0) ? "var(--gold)" : "var(--border-2)" }} />
               ))}
@@ -235,7 +231,13 @@ export function TastingForm() {
       <div className="stack gap-10">
         <button className="btn primary" style={{ borderRadius: 12 }} onClick={() => save(true)}>Save tasting</button>
         <button className="btn link" onClick={() => save(false)}>Save now, finish later</button>
-        {editId && <button className="btn link" style={{ color: "var(--danger)" }} onClick={remove}>Delete tasting</button>}
+        {editId && <button className="btn link" style={{ color: "var(--danger)" }} onClick={() => setAskDelete(true)}>Delete tasting</button>}
+        {askDelete && (
+          <Sheet title="Delete this tasting?" onClose={() => setAskDelete(false)}>
+            <p className="small muted">The stars, notes and photos of this tasting will be gone. The wine stays in your cellar.</p>
+            <button className="btn primary" style={{ background: "var(--danger)" }} onClick={remove}>Delete tasting</button>
+          </Sheet>
+        )}
       </div>
     </div>
   );

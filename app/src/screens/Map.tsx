@@ -103,7 +103,7 @@ export function MapScreen() {
         {all.length === 0 && items ? (
           <p className="pad muted small">The map fills in as you taste. Each region you drink from gets a dot.</p>
         ) : (
-          <div style={{ position: "absolute", inset: 0 }}><LeafletMap pins={pins} onPick={onPick} height="100%" /></div>
+          <div style={{ position: "absolute", inset: 0 }}><LeafletMap pins={pins} onPick={onPick} height="100%" countries={[...new Set(filtered.map((i) => i.w.country))]} /></div>
         )}
       </div>
       {g && gt && (

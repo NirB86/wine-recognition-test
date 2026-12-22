@@ -10,6 +10,11 @@ const LABEL = path.join(__dirname, '..', '..', 'data', 'XWines_Test_100_labels',
 const errors = [];
 const step = async (name, fn) => { try { await fn(); console.log('ok  ', name); } catch (e) { console.log('FAIL', name, e.message.split('\n')[0]); errors.push(name); await page?.screenshot({ path: S + 'FAIL-' + name.replace(/[^a-z0-9]+/gi, '-') + '.png' }).catch(() => {}); } };
 let page;
+// The search field lives in the search view, which opens from the dock.
+const typeSearch = async (text) => {
+  if (!(await page.locator('#q').isVisible())) await page.getByRole('button', { name: 'Search: have I tasted it?' }).click();
+  await page.fill('#q', text);
+};
 
 (async () => {
   const b = await chromium.launch();
@@ -34,7 +39,7 @@ let page;
   });
 
   await step('typed search finds Origem Merlot', async () => {
-    await page.fill('#q', 'origem merl');
+    await typeSearch('origem merl');
     await page.locator('.list-row', { hasText: 'Origem Merlot' }).first().waitFor({ timeout: 30000 });
     await page.screenshot({ path: S + '02-search.png' });
   });
@@ -61,7 +66,7 @@ let page;
 
   await step('same vintage → tasted this vintage', async () => {
     await page.goto(BASE + '#/');
-    await page.fill('#q', 'casa valduga origem merlot');
+    await typeSearch('casa valduga origem merlot');
     await page.locator('.list-row', { hasText: 'Origem Merlot' }).first().click();
     await page.getByRole('button', { name: '2019' }).first().click();
     await page.getByText("You've tasted this vintage").waitFor();
@@ -106,7 +111,7 @@ let page;
 
   await step('want to try + private wine', async () => {
     await page.goto(BASE + '#/');
-    await page.fill('#q', 'Domaine Imaginaire Cuvee Zzyzx');
+    await typeSearch('Domaine Imaginaire Cuvee Zzyzx');
     await page.getByText(/private wine/).click();
     await page.getByLabel('Producer *').fill('Domaine Imaginaire');
     await page.getByRole('button', { name: 'Red' }).click();
@@ -121,7 +126,7 @@ let page;
 
   await step('private wine found by typing', async () => {
     await page.goto(BASE + '#/');
-    await page.fill('#q', 'imaginaire zzyzx');
+    await typeSearch('imaginaire zzyzx');
     await page.locator('.list-row', { hasText: 'Zzyzx' }).first().waitFor();
   });
 
@@ -134,8 +139,8 @@ let page;
 
   await step('label wall on home', async () => {
     await page.goto(BASE + '#/');
-    const clear = page.getByRole('button', { name: 'Clear' });
-    if (await clear.isVisible()) await clear.click();
+    const cancel = page.getByRole('button', { name: 'Cancel' });
+    if (await cancel.isVisible()) await cancel.click();
     await page.getByRole('heading', { name: 'My cellar' }).waitFor();
     await page.getByRole('link', { name: /Casa Valduga Origem Merlot 2019, rated/ }).waitFor();
     await page.getByRole('button', { name: 'Want to try' }).click();
@@ -173,13 +178,24 @@ let page;
     console.log('     export:', j.wines.length, 'wines', j.tastings.length, 'tastings', j.photos.length, 'photos');
   });
 
+  await step('remove a wine from the cellar', async () => {
+    await page.goto(BASE + '#/collection');
+    await page.getByText('Domaine Imaginaire Cuvee Zzyzx').first().click();
+    await page.getByRole('button', { name: 'Remove from my cellar' }).click();
+    await page.locator('.sheet').getByRole('button', { name: 'Remove from my cellar' }).click();
+    await page.getByRole('heading', { name: 'My cellar' }).waitFor();
+    await page.goto(BASE + '#/collection');
+    await page.getByText('Origem Merlot').first().waitFor();
+    if (await page.getByText('Domaine Imaginaire Cuvee Zzyzx').count()) throw new Error('still listed');
+  });
+
   await step('offline: app and search still work', async () => {
     await page.goto(BASE);
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.waitForTimeout(1500);
     await ctx.setOffline(true);
     await page.reload();
-    await page.fill('#q', 'sandeman fine ruby');
+    await typeSearch('sandeman fine ruby');
     await page.locator('.list-row', { hasText: 'Ruby' }).first().waitFor({ timeout: 30000 });
     await ctx.setOffline(false);
   });
