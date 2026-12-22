@@ -1,6 +1,6 @@
-# Wine memory (app)
+# Vendange (app)
 
-A phone web app (PWA) that answers "Have I tasted it?" from a label photo or a typed name. It is built from SPEC.md and the mockups.
+Vendange (French for the grape harvest) is a phone web app (PWA) that answers "Have I tasted it?" from a label photo or a typed name. It looks like a cellar notebook: paper, ink, handwritten notes, and your bottles as a wall of labels. It is built from SPEC.md and the mockups.
 
 ## What it does
 

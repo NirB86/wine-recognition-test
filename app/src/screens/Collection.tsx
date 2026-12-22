@@ -1,10 +1,10 @@
-// The personal collection: every wine tasted or wanted, with filters, sort and text search.
+// Notes: the tasting journal. Every wine tasted or wanted, newest first, with filters, sort and text search.
 import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { RegionHero } from "../components/RegionHero";
 import { SearchIcon } from "../components/Icons";
-import { stars } from "../components/bits";
+import { stampText } from "../components/LabelCard";
+import { fmtDate } from "../components/bits";
 import { avg, db } from "../lib/db";
 import { norm } from "../lib/normalize";
 import { COLOUR_DOT } from "../lib/regions";
@@ -79,13 +79,14 @@ export function Collection() {
 
   return (
     <div className="screen with-nav">
-      <div className="pad top stack gap-4">
-        <h1 className="display" style={{ fontSize: 38, lineHeight: 1.05 }}>My collection</h1>
-        <span className="small muted">{all.length} wines · {countries.length} countries · {regions.size} regions</span>
+      <div className="pad top stack gap-12">
+        <div className="masthead" style={{ minHeight: 44 }}><span className="eyebrow">Vendange · Notes</span></div>
+        <h1 className="display" style={{ fontSize: 38, lineHeight: 1.05 }}>Tasting notes</h1>
+        <span className="mono small muted">{all.length} wines · {countries.length} countries · {regions.size} regions</span>
       </div>
       <div className="pad" style={{ paddingTop: 16 }}>
         <label htmlFor="cq" className="sr-only">Search your collection</label>
-        <div className="field" style={{ height: 46, background: "var(--surface)", borderWidth: 1 }}>
+        <div className="field" style={{ height: 46 }}>
           <span className="muted row"><SearchIcon s={18} /></span>
           <input id="cq" placeholder="Name, place, people, food…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
@@ -94,7 +95,7 @@ export function Collection() {
         {COLOURS.map((c) => (
           <button key={c} className={`chip ${colour === c ? "on" : ""}`} aria-pressed={colour === c} onClick={() => set("colour", c === "All" ? "" : c)}
             style={{ fontSize: 13, fontWeight: 600, height: 38, minHeight: 38, flexShrink: 0, background: colour === c ? undefined : "transparent" }}>
-            <span style={{ width: 10, height: 10, borderRadius: 999, background: c === "All" ? "#B5A7A0" : COLOUR_DOT[c] }} />{c}
+            <span style={{ width: 10, height: 10, borderRadius: 999, background: c === "All" ? "#5E5650" : COLOUR_DOT[c] }} />{c}
           </button>
         ))}
       </div>
@@ -122,19 +123,32 @@ export function Collection() {
 
       {items && all.length === 0 && (
         <p className="pad muted small" style={{ paddingTop: 24 }}>
-          Your collection is empty. Search or scan a wine, then <b>Tasting it now</b> or <b>Want to try</b>. You can also add wines you remember: type a name on the Search tab.
+          No notes yet. Search or scan a wine, then <b>Tasting it now</b> or <b>Want to try</b>. You can also add wines you remember: type a name on the Cellar tab.
         </p>
       )}
       {items && all.length > 0 && shown.length === 0 && <p className="pad muted small" style={{ paddingTop: 24 }}>No wines match these filters.</p>}
 
-      <div className="grid2" style={{ padding: "18px 20px 24px" }}>
-        {shown.map((i) => (
-          <Link key={i.w.key} to={`/wine/${encodeURIComponent(i.w.key)}/details${i.lastYear !== null ? `?v=${i.lastYear}` : ""}`} className="stack gap-6" style={{ color: "var(--text)" }}>
-            <RegionHero region={i.w.region} country={i.w.country} size="tile" height={150} radius={14} />
-            <span className="tile-title">{i.w.winery} {i.w.name}{i.lastYear ? ` ${vintageLabel(i.lastYear)}` : ""}</span>
-            {i.rating !== null ? <span className="tiny gold" style={{ fontWeight: 600 }}>{stars(i.rating)}</span> : <span className="tiny muted" style={{ fontWeight: 500 }}>Want to try</span>}
-          </Link>
-        ))}
+      <div className="stack" style={{ padding: "10px 20px 24px" }}>
+        {shown.map((i) => {
+          const t = i.tastings[0];
+          const note = t?.notes?.trim() || (t?.aromas.length ? t.aromas.slice(0, 3).join(", ").toLowerCase() : "");
+          return (
+            <Link key={i.w.key} to={`/wine/${encodeURIComponent(i.w.key)}/details${i.lastYear !== null ? `?v=${i.lastYear}` : ""}`}
+              className="row gap-12" style={{ color: "var(--text)", alignItems: "flex-start", padding: "14px 0", borderBottom: "1px solid var(--border)" }}>
+              <div className="stack gap-2 mono" style={{ width: 54, flexShrink: 0, fontSize: 11, color: "var(--muted)" }}>
+                <span>{t ? fmtDate(t.date).replace(/, \d{4}$/, "") : "to try"}</span>
+                <span style={{ fontSize: 18, color: "var(--text)" }}>{i.lastYear !== null ? vintageLabel(i.lastYear) : ""}</span>
+              </div>
+              <div className="grow stack gap-2">
+                <span className="serif" style={{ fontSize: 18, lineHeight: 1.2 }}>{i.w.name}</span>
+                <span className="tiny muted">{[i.w.winery, i.w.region || i.w.country].filter(Boolean).join(" · ")}</span>
+                {note && <span className="hand" style={{ fontSize: 21, lineHeight: 1.1, color: "var(--gold)" }}>“{note.length > 90 ? `${note.slice(0, 88)}…` : note}”</span>}
+              </div>
+              {i.rating !== null ? <span className="stamp" style={{ color: "var(--gold)" }} aria-label={`Rated ${i.rating}`}>{stampText(i.rating)}</span>
+                : <span className="stamp" style={{ color: "var(--muted)", fontSize: 9 }} aria-label="Want to try">try</span>}
+            </Link>
+          );
+        })}
       </div>
     </div>
   );

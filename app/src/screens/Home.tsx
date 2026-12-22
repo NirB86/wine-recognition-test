@@ -1,14 +1,14 @@
-import { useLiveQuery } from "dexie-react-hooks";
+// Home: your cellar as a wall of labels, with search, paste and the camera docked at the bottom.
 import { useEffect, useRef, useState } from "react";
 import { cleanPasted } from "../lib/text";
 import { Link, useNavigate } from "react-router-dom";
-import { RegionHero } from "../components/RegionHero";
-import { CameraIcon, GearIcon, PlusIcon, SearchIcon } from "../components/Icons";
-import { colourDot, stars } from "../components/bits";
-import { db, savePhoto } from "../lib/db";
+import { CameraIcon, GearIcon, PlusIcon } from "../components/Icons";
+import { LabelCard } from "../components/LabelCard";
+import { colourDot } from "../components/bits";
+import { savePhoto } from "../lib/db";
 import { useCollectionKeys, useDataset, useStatuses } from "../lib/hooks";
 import { search, type ScoredEntry } from "../lib/searchClient";
-import { vintageLabel } from "../lib/types";
+import { useCollection } from "./Collection";
 
 export function StatusBadge({ s }: { s?: { tasted: boolean; want: boolean } }) {
   if (s?.tasted) return <span className="badge tasted">Tasted</span>;
@@ -21,7 +21,13 @@ export function Home() {
   const [q, setQ] = useState(() => sessionStorage.getItem("home-q") ?? "");
   const [hits, setHits] = useState<ScoredEntry[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [filter, setFilter] = useState(() => sessionStorage.getItem("home-filter") ?? "All");
   const canPaste = typeof navigator !== "undefined" && !!navigator.clipboard?.readText;
+  const fileRef = useRef<HTMLInputElement>(null);
+  const ds = useDataset();
+  const inColl = useCollectionKeys();
+  const statuses = useStatuses();
+  const items = useCollection();
 
   // For text copied from a label with the phone's own text recognition (Live Text, Google Lens).
   async function pasteName() {
@@ -33,10 +39,6 @@ export function Home() {
     }
     document.getElementById("q")?.focus();
   }
-  const fileRef = useRef<HTMLInputElement>(null);
-  const ds = useDataset();
-  const inColl = useCollectionKeys();
-  const statuses = useStatuses();
 
   useEffect(() => {
     sessionStorage.setItem("home-q", q);
@@ -55,20 +57,7 @@ export function Home() {
     };
   }, [q, inColl.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Latest tasting per wine, newest first.
-  const recent = useLiveQuery(async () => {
-    const ts = await db.tastings.orderBy("date").reverse().toArray();
-    const seen = new Set<string>();
-    const out = [];
-    for (const t of ts) {
-      if (seen.has(t.wineKey)) continue;
-      seen.add(t.wineKey);
-      const w = await db.wines.get(t.wineKey);
-      if (w) out.push({ t, w });
-      if (out.length >= 10) break;
-    }
-    return out;
-  }, []);
+  useEffect(() => sessionStorage.setItem("home-filter", filter), [filter]);
 
   async function onPhoto(f: File | undefined) {
     if (!f) return;
@@ -76,84 +65,105 @@ export function Home() {
     nav(`/scan/${id}`);
   }
 
+  const all = (items ?? []).slice().sort((a, b) => b.last.localeCompare(a.last));
+  const filters = FILTERS.filter((f) => f.id === "All" || f.id === "want" || all.some((i) => f.test(i.w.type, i.want)));
+  const active = filters.find((f) => f.id === filter) ?? FILTERS[0];
+  const shown = all.filter((i) => active.test(i.w.type, i.want));
+  const tastings = all.reduce((n, i) => n + i.tastings.length, 0);
+  const countries = new Set(all.map((i) => i.w.country).filter(Boolean)).size;
+
   return (
-    <div className="screen with-nav">
-      <div className="pad top stack gap-8" style={{ position: "relative" }}>
-        <Link to="/settings" aria-label="Settings" className="muted" style={{ position: "absolute", right: 14, top: "calc(40px + env(safe-area-inset-top))", padding: 10 }}>
-          <GearIcon />
-        </Link>
-        <span className="eyebrow">Your wine memory</span>
-        <h1 className="display" style={{ fontSize: 42, lineHeight: 1.05 }}>Have I tasted it?</h1>
+    <div className="screen with-nav with-dock">
+      <div className="pad top stack gap-12">
+        <div className="masthead">
+          <span className="eyebrow">Vendange</span>
+          <Link to="/settings" aria-label="Settings" className="row" style={{ color: "var(--text)", width: 44, height: 44, justifyContent: "flex-end" }}>
+            <GearIcon />
+          </Link>
+        </div>
+        {q.trim() ? (
+          <h1 className="display" style={{ fontSize: 34, lineHeight: 1.05 }}>Have I tasted it?</h1>
+        ) : (
+          <>
+            <h1 className="display" style={{ fontSize: 38, lineHeight: 1.05 }}>My cellar</h1>
+            {all.length > 0 && <span className="mono small muted">{all.length} {all.length === 1 ? "bottle" : "bottles"} · {tastings} {tastings === 1 ? "tasting" : "tastings"} · {countries} {countries === 1 ? "country" : "countries"}</span>}
+          </>
+        )}
       </div>
 
-      <div className="pad row gap-10" style={{ paddingTop: 20, alignItems: "flex-end" }}>
-        <div className="grow stack gap-6">
-          <label htmlFor="q" className="label">Type a name or scan a label</label>
-          <div className="field">
-            <span className="muted row"><SearchIcon s={18} /></span>
-            <input id="q" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" autoCorrect="off"
-              spellCheck={false} enterKeyHint="search" placeholder="Winery, wine, grape…" />
-            {q && <button className="muted" style={{ background: "none", border: 0, padding: 4 }} onClick={() => setQ("")} aria-label="Clear">✕</button>}
-            {!q && canPaste && (
-              <button className="small" style={{ background: "none", border: 0, padding: "4px 2px", color: "var(--gold)", fontWeight: 600 }}
-                onClick={pasteName} aria-label="Paste a copied name">Paste</button>
-            )}
+      {q.trim() ? (
+        <div className="stack gap-10" style={{ padding: "14px 20px 0" }}>
+          <div className="list">
+            {!ds.ready && !ds.error && <div className="list-row muted small"><div className="spinner" />Loading the wine list (first time only)…</div>}
+            {ds.error && <div className="list-row small" style={{ color: "var(--danger)" }}>{ds.error}</div>}
+            {hits?.map((h) => (
+              <Link key={h.key} to={`/wine/${encodeURIComponent(h.key)}`} className="list-row">
+                <div className="bar" style={{ background: colourDot(h.type) }} />
+                <div className="grow stack gap-4">
+                  <span className="serif ellipsis" style={{ fontSize: 16, fontWeight: 600 }}>{h.winery} {h.name}</span>
+                  <span className="tiny muted ellipsis">{[h.region, h.country].filter(Boolean).join(", ")} · {h.type}{h.source === "private" ? " · Private" : ""}</span>
+                </div>
+                <StatusBadge s={statuses.get(h.key)} />
+              </Link>
+            ))}
+            {ds.ready && hits?.length === 0 && !busy && <div className="list-row muted small">No match in your cellar or in X-Wines.</div>}
+            <Link to={`/add?name=${encodeURIComponent(q)}`} className="list-row">
+              <span className="gold row"><PlusIcon /></span>
+              <span className="small gold" style={{ fontWeight: 500 }}>Not listed? Add it as a private wine</span>
+            </Link>
           </div>
+          <Link to="/find" className="small">Don't know the name? Find by colour, country and grape</Link>
         </div>
-        <button className="btn primary" style={{ width: 50, padding: 0, flexShrink: 0 }} aria-label="Scan a label with the camera"
+      ) : (
+        <>
+          {all.length > 0 && (
+            <div className="noscroll row gap-8" style={{ overflowX: "auto", padding: "14px 20px 0" }}>
+              {filters.map((f) => (
+                <button key={f.id} className={`chip ${active.id === f.id ? "on" : ""}`} aria-pressed={active.id === f.id}
+                  onClick={() => setFilter(f.id)} style={{ height: 36, minHeight: 36, flexShrink: 0 }}>
+                  {f.id === "All" ? `All ${all.length}` : f.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {items && all.length === 0 && (
+            <div className="pad stack gap-10" style={{ paddingTop: 22 }}>
+              <p className="hand" style={{ fontSize: 26, lineHeight: 1.1 }}>Your cellar is empty, for now.</p>
+              <p className="muted small">Scan a label or type a name below, then tap <b>Tasting it now</b> or <b>Want to try</b>. Each wine joins the wall, with its label.</p>
+              <Link to="/find" className="small">Or find a wine by colour, country and grape</Link>
+            </div>
+          )}
+          {all.length > 0 && shown.length === 0 && <p className="pad muted small" style={{ paddingTop: 20 }}>None here yet.</p>}
+          <div className="wall" style={{ padding: "22px 24px 8px" }}>
+            {shown.map((i) => <LabelCard key={i.w.key} item={i} />)}
+          </div>
+        </>
+      )}
+
+      <div className="dock">
+        <input id="q" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" autoCorrect="off" spellCheck={false}
+          enterKeyHint="search" placeholder="have I tasted it?" aria-label="Search wines: winery, wine or grape" />
+        {q ? (
+          <button className="btn" style={{ height: 44, padding: "0 10px" }} onClick={() => setQ("")} aria-label="Clear">✕</button>
+        ) : canPaste ? (
+          <button className="btn" style={{ height: 44, padding: "0 10px" }} onClick={pasteName} aria-label="Paste a copied name">Paste</button>
+        ) : null}
+        <button className="btn primary" style={{ width: 56, height: 56, padding: 0, borderRadius: 28, flexShrink: 0 }} aria-label="Scan a label with the camera"
           onClick={() => fileRef.current?.click()}>
           <CameraIcon />
         </button>
         <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
       </div>
-
-      {q.trim() && (
-        <div className="list" style={{ margin: "8px 20px 0" }}>
-          {!ds.ready && !ds.error && <div className="list-row muted small"><div className="spinner" />Loading the wine list (first time only)…</div>}
-          {ds.error && <div className="list-row small" style={{ color: "var(--danger)" }}>{ds.error}</div>}
-          {hits?.map((h) => (
-            <Link key={h.key} to={`/wine/${encodeURIComponent(h.key)}`} className="list-row">
-              <div className="bar" style={{ background: colourDot(h.type) }} />
-              <div className="grow stack gap-4">
-                <span style={{ fontSize: 15, fontWeight: 600 }} className="ellipsis">{h.winery} {h.name}</span>
-                <span className="tiny muted ellipsis">{[h.region, h.country].filter(Boolean).join(", ")} · {h.type}{h.source === "private" ? " · Private" : ""}</span>
-              </div>
-              <StatusBadge s={statuses.get(h.key)} />
-            </Link>
-          ))}
-          {ds.ready && hits?.length === 0 && !busy && <div className="list-row muted small">No match in your collection or in X-Wines.</div>}
-          <Link to={`/add?name=${encodeURIComponent(q)}`} className="list-row">
-            <span className="gold row"><PlusIcon /></span>
-            <span className="small gold" style={{ fontWeight: 500 }}>Not listed? Add it as a private wine</span>
-          </Link>
-        </div>
-      )}
-      {!q.trim() && (
-        <div className="pad" style={{ paddingTop: 10 }}>
-          <Link to="/find" className="small">Don't know the name? Find by colour, country and grape</Link>
-        </div>
-      )}
-
-      <div className="stack gap-12" style={{ padding: "26px 0 0 20px" }}>
-        <div className="row" style={{ justifyContent: "space-between", alignItems: "baseline", paddingRight: 20 }}>
-          <h2 style={{ fontSize: 16, fontWeight: 600 }}>Recent tastings</h2>
-          {!!recent?.length && <Link to="/collection" className="small" style={{ fontWeight: 500 }}>See all</Link>}
-        </div>
-        {recent && recent.length === 0 && (
-          <p className="muted small" style={{ paddingRight: 20 }}>
-            Nothing here yet. Scan a label or type a name, then tap <b>Tasting it now</b>, or add wines you remember.
-          </p>
-        )}
-        <div className="hscroll noscroll">
-          {recent?.map(({ t, w }) => (
-            <Link key={t.id} to={`/wine/${encodeURIComponent(w.key)}/details?v=${t.year}`} className="tile">
-              <RegionHero region={w.region} country={w.country} size="tile" height={176} radius={14} />
-              <span className="tile-title">{w.winery} {w.name} {t.year ? vintageLabel(t.year) : ""}</span>
-              <span className="tiny gold" style={{ fontWeight: 600 }}>{stars(t.rating)}</span>
-            </Link>
-          ))}
-        </div>
-      </div>
     </div>
   );
 }
+
+const FILTERS: { id: string; label: string; test: (type: string, want: boolean) => boolean }[] = [
+  { id: "All", label: "All", test: () => true },
+  { id: "Red", label: "Red", test: (t) => t === "Red" },
+  { id: "White", label: "White", test: (t) => t === "White" },
+  { id: "Rosé", label: "Rosé", test: (t) => t === "Rosé" },
+  { id: "Sparkling", label: "Sparkling", test: (t) => t === "Sparkling" },
+  { id: "Sweet", label: "Sweet & fortified", test: (t) => t === "Dessert" || t === "Fortified" || t === "Dessert/Port" },
+  { id: "want", label: "Want to try", test: (_t, want) => want },
+];

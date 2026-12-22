@@ -8,12 +8,13 @@ require('fs').mkdirSync(S, { recursive: true });
 const BASE = process.env.BASE_URL || 'http://localhost:4173/';
 const LABEL = path.join(__dirname, '..', '..', 'data', 'XWines_Test_100_labels', '100062.jpeg');
 const errors = [];
-const step = async (name, fn) => { try { await fn(); console.log('ok  ', name); } catch (e) { console.log('FAIL', name, e.message.split('\n')[0]); errors.push(name); } };
+const step = async (name, fn) => { try { await fn(); console.log('ok  ', name); } catch (e) { console.log('FAIL', name, e.message.split('\n')[0]); errors.push(name); await page?.screenshot({ path: S + 'FAIL-' + name.replace(/[^a-z0-9]+/gi, '-') + '.png' }).catch(() => {}); } };
+let page;
 
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, serviceWorkers: 'allow' });
-  const page = await ctx.newPage();
+  page = await ctx.newPage();
   page.on('pageerror', (e) => console.log('pageerror:', e.message));
   page.on('console', (m) => m.type() === 'error' && !/tile|wikipedia|nominatim|ERR_|Failed to load/i.test(m.text()) && console.log('console:', m.text()));
   let apiCalls = 0;
@@ -27,7 +28,8 @@ const step = async (name, fn) => { try { await fn(); console.log('ok  ', name); 
 
   await step('home loads', async () => {
     await page.goto(BASE);
-    await page.getByText('Have I tasted it?').waitFor();
+    await page.getByRole('heading', { name: 'My cellar' }).waitFor();
+    await page.getByText('Your cellar is empty, for now.').waitFor();
     await page.screenshot({ path: S + '01-home.png' });
   });
 
@@ -125,9 +127,20 @@ const step = async (name, fn) => { try { await fn(); console.log('ok  ', name); 
 
   await step('collection', async () => {
     await page.goto(BASE + '#/collection');
-    await page.getByText('My collection').waitFor();
+    await page.getByRole('heading', { name: 'Tasting notes' }).waitFor();
     await page.getByText('Origem Merlot').first().waitFor();
     await page.screenshot({ path: S + '13-collection.png' });
+  });
+
+  await step('label wall on home', async () => {
+    await page.goto(BASE + '#/');
+    const clear = page.getByRole('button', { name: 'Clear' });
+    if (await clear.isVisible()) await clear.click();
+    await page.getByRole('heading', { name: 'My cellar' }).waitFor();
+    await page.getByRole('link', { name: /Casa Valduga Origem Merlot 2019, rated/ }).waitFor();
+    await page.getByRole('button', { name: 'Want to try' }).click();
+    await page.getByRole('link', { name: /want to try/ }).first().waitFor();
+    await page.screenshot({ path: S + '13b-wall.png' });
   });
 
   await step('find by criteria', async () => {
@@ -149,7 +162,7 @@ const step = async (name, fn) => { try { await fn(); console.log('ok  ', name); 
     await page.waitForTimeout(2500);
     await page.screenshot({ path: S + '15-map.png' });
     await page.getByRole('link', { name: 'Show these wines' }).click();
-    await page.getByText('My collection').waitFor();
+    await page.getByRole('heading', { name: 'Tasting notes' }).waitFor();
   });
 
   await step('export', async () => {

@@ -63,7 +63,7 @@ export function Settings() {
         <section className="stack gap-12">
           <span className="eyebrow">Your data</span>
           <p className="small muted">Everything is kept on this device (and in your account, if you sync). Export a file as an extra backup, or to move without an account.</p>
-          <button className="btn" onClick={async () => download(await exportAll(), `wine-memory-${today()}.json`)}>Export everything</button>
+          <button className="btn" onClick={async () => download(await exportAll(), `vendange-${today()}.json`)}>Export everything</button>
           <button className="btn" onClick={() => fileRef.current?.click()}>Import a backup</button>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden
             onChange={async (e) => {

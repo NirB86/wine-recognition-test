@@ -41,10 +41,10 @@ export function LeafletMap({ pins, onPick, height, zoom, interactive = true, fit
     g.clearLayers();
     for (const p of [...pins].sort((a, b) => Number(!!a.selected) - Number(!!b.selected))) {
       const c = L.circleMarker(p.pos, {
-        radius: p.size / 2, color: p.selected ? "#F5EDE6" : "#140D10", weight: p.selected ? 3 : 2,
+        radius: p.size / 2, color: p.selected ? "#2B2622" : "#FBF8F2", weight: p.selected ? 3 : 2,
         fillColor: p.colour, fillOpacity: 1, interactive: !!onPick,
       });
-      if (p.selected) L.circleMarker(p.pos, { radius: p.size / 2 + 7, stroke: false, fillColor: "#E2B25A", fillOpacity: 0.25, interactive: false }).addTo(g);
+      if (p.selected) L.circleMarker(p.pos, { radius: p.size / 2 + 7, stroke: false, fillColor: "#8C2F2B", fillOpacity: 0.2, interactive: false }).addTo(g);
       c.bindTooltip(p.label, { direction: "right", offset: [p.size / 2 + 2, 0], className: "pin-label", permanent: pins.length <= 12 });
       if (onPick) c.on("click", () => onPick(p.id));
       c.addTo(g);
@@ -57,5 +57,5 @@ export function LeafletMap({ pins, onPick, height, zoom, interactive = true, fit
     }
   }, [pins, onPick, fit, zoom]);
 
-  return <div ref={el} className="dark-tiles" style={{ height, width: "100%" }} />;
+  return <div ref={el} className="paper-tiles" style={{ height, width: "100%" }} />;
 }

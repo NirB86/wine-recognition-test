@@ -53,7 +53,7 @@ function Summary({ w }: { w: AnyWine }) {
     <div className="stack gap-10">
       <div className="row" style={{ justifyContent: "space-between", gap: 8 }}>
         <h2 style={{ fontSize: 17, fontWeight: 600 }}>About this wine</h2>
-        <span className="gold" style={{ fontSize: 11, fontWeight: 600, border: "1px solid #6B5326", padding: "3px 8px", borderRadius: 999 }}>Auto summary · not verified</span>
+        <span className="gold" style={{ fontSize: 11, fontWeight: 600, border: "1px solid var(--gold)", padding: "3px 8px", borderRadius: 999 }}>Auto summary · not verified</span>
       </div>
       {stored && <p style={{ fontSize: 15, lineHeight: 1.55, color: "var(--soft)" }}>{stored}</p>}
       {state.busy && <Spinner label="Writing a short summary…" />}

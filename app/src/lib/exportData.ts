@@ -2,7 +2,7 @@
 import { db } from "./db";
 import type { Photo } from "./types";
 
-const FORMAT = "wine-memory-export";
+const FORMAT = "wine-memory-export"; // kept, so older exports still import
 
 async function blobToDataUrl(b: Blob): Promise<string> {
   return new Promise((res, rej) => {
@@ -25,7 +25,7 @@ export async function exportAll(): Promise<Blob> {
 /** Merge an export into this device. Records with the same id are replaced. */
 export async function importAll(file: Blob): Promise<{ wines: number; tastings: number }> {
   const data = JSON.parse(await file.text());
-  if (data?.format !== FORMAT) throw new Error("This is not a wine memory export file.");
+  if (data?.format !== FORMAT) throw new Error("This is not a Vendange export file.");
   const photos: Photo[] = await Promise.all(
     (data.photos ?? []).map(async (p: { id: string; createdAt: string; dataUrl: string }) => ({
       id: p.id, createdAt: p.createdAt, blob: await (await fetch(p.dataUrl)).blob(),

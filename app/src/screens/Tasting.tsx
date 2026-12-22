@@ -130,7 +130,7 @@ export function TastingForm() {
         <span className="muted" style={{ fontSize: 14 }}>{w.winery} {w.name}{year !== null ? ` · ${vintageLabel(year)}` : ""}</span>
         <div className="row gap-8" style={{ marginTop: 6 }}>
           <Flag t={theme} w={20} h={14} />
-          <span className="display" style={{ fontWeight: 500, fontSize: 16, color: "#E9C9A0" }}>{theme.local}</span>
+          <span className="display" style={{ fontWeight: 500, fontSize: 16, color: "var(--gold)" }}>{theme.local}</span>
           <span className="grow" style={{ height: 1, background: theme.bg }} />
         </div>
       </div>
@@ -145,7 +145,7 @@ export function TastingForm() {
           {[1, 2, 3, 4, 5].map((n) => (
             <button key={n} onClick={() => pickStar(n)} aria-label={`${n} star${n > 1 ? "s" : ""}`} aria-pressed={full === n}
               style={{ width: 44, height: 44, border: 0, background: "transparent", fontSize: 32, lineHeight: 1, padding: 0,
-                color: n <= full || (half && n === full + 1) ? "var(--gold)" : "#3A2C31" }}>★</button>
+                color: n <= full || (half && n === full + 1) ? "var(--gold)" : "#D6CCBD" }}>★</button>
           ))}
           <span className="gold" style={{ marginLeft: "auto", fontSize: 22, fontWeight: 600 }}>{t.rating ? t.rating.toFixed(1) : "–"}</span>
         </div>

@@ -11,7 +11,7 @@ export function fmtDate(iso: string): string {
 }
 
 export function colourDot(type: string) {
-  return COLOUR_DOT[type] ?? "#6A5860";
+  return COLOUR_DOT[type] ?? "#8C847C";
 }
 
 /** Object URL for a stored photo. */

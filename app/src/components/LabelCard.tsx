@@ -1,0 +1,61 @@
+// One bottle on the label wall: its label photo, or a drawn label in the wine's colour.
+import { Link } from "react-router-dom";
+import { usePhotoUrl } from "./bits";
+import type { CollItem } from "../screens/Collection";
+import { vintageLabel } from "../lib/types";
+
+const PAPERS: Record<string, [string, string][]> = {
+  // [background, ink]
+  Red: [["#3B2430", "#F1E6D6"], ["#7E2A2A", "#F7EFE4"], ["#2A1B3D", "#E9D8A6"], ["#151312", "#EDE6DA"]],
+  White: [["#FBF8F2", "#2B2622"], ["#EAD69A", "#2B2622"], ["#FFFFFF", "#1F4E46"]],
+  "Rosé": [["#F2CFC8", "#5A1F2B"], ["#F7E1DA", "#8C2F2B"]],
+  Sparkling: [["#E9DDB5", "#2B2622"], ["#1C2A26", "#E9D8A6"]],
+  Orange: [["#E8B27A", "#2B2622"]],
+  Dessert: [["#151312", "#E9D8A6"], ["#C7922F", "#2B2622"]],
+  Fortified: [["#151312", "#E9D8A6"], ["#5A1E2E", "#F1E6D6"]],
+};
+const TILTS = ["-1.5deg", "1deg", "-0.5deg", "1.5deg", "-1deg", "0.5deg"];
+
+function hash(s: string) {
+  let h = 0;
+  for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0;
+  return Math.abs(h);
+}
+
+/** 4.5 → "4½" */
+export const stampText = (r: number) => `${Math.floor(r)}${r % 1 >= 0.5 ? "½" : ""}`;
+
+export function LabelCard({ item }: { item: CollItem }) {
+  const { w } = item;
+  const h = hash(w.key);
+  const type = w.type === "Dessert/Port" ? "Fortified" : w.type;
+  const papers = PAPERS[type] ?? PAPERS.Red;
+  const [bg, ink] = papers[h % papers.length];
+  const photoId = w.labelPhotoId ?? item.tastings.find((t) => t.photoIds?.length)?.photoIds?.[0];
+  const photo = usePhotoUrl(photoId);
+  const year = item.lastYear;
+  const last = item.tastings[0];
+  const raw = last?.notes?.trim() || last?.aromas.slice(0, 2).join(", ").toLowerCase() || "";
+  const note = raw.length > 34 ? `${raw.slice(0, 32).trimEnd()}…` : raw;
+  return (
+    <Link to={`/wine/${encodeURIComponent(w.key)}/details${year !== null ? `?v=${year}` : ""}`} className="label-card"
+      aria-label={`${w.winery} ${w.name}${year ? ` ${vintageLabel(year)}` : ""}${item.rating !== null ? `, rated ${item.rating}` : item.want ? ", want to try" : ""}`}>
+      <div className="face" style={{ background: bg, color: ink, transform: `rotate(${TILTS[h % TILTS.length]})`, padding: photo ? 0 : 7 }}>
+        {photo ? (
+          <img src={photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+        ) : (
+          <div style={{ height: "100%", border: `1px solid ${ink}`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, textAlign: "center", padding: 4, overflow: "hidden" }}>
+            <span style={{ fontSize: 8, letterSpacing: "0.12em", textTransform: "uppercase", fontWeight: 600, lineHeight: 1.2 }}>{w.winery}</span>
+            <span className="serif" style={{ fontSize: 15, lineHeight: 1.05, fontWeight: 600, overflowWrap: "anywhere" }}>{w.name}</span>
+            {year ? <span className="mono" style={{ fontSize: 10 }}>{vintageLabel(year)}</span> : null}
+          </div>
+        )}
+        {item.rating !== null ? <span className="stamp" aria-hidden="true">{stampText(item.rating)}</span>
+          : item.want ? <span className="stamp" aria-hidden="true" style={{ fontSize: 9 }}>try</span> : null}
+      </div>
+      {/* A photo needs its name written under it; a drawn label already shows it, so it gets the last note instead. */}
+      {photo ? <span className="hand" style={{ fontSize: 18, lineHeight: 1.05 }}>{w.name}</span>
+        : note ? <span className="hand" style={{ fontSize: 18, lineHeight: 1.05, color: "var(--gold)" }}>“{note}”</span> : null}
+    </Link>
+  );
+}
