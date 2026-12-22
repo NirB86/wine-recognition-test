@@ -34,7 +34,7 @@ const typeSearch = async (text) => {
   await step('home loads', async () => {
     await page.goto(BASE);
     await page.getByRole('heading', { name: 'My cellar' }).waitFor();
-    await page.getByText('Your cellar is empty, for now.').waitFor();
+    await page.getByText('Your first bottle awaits').waitFor();
     await page.screenshot({ path: S + '01-home.png' });
   });
 
@@ -204,7 +204,7 @@ const typeSearch = async (text) => {
     await page.goto(BASE + '#/');
     await page.getByRole('button', { name: 'In stock' }).click();
     await page.getByRole('link', { name: /2 bottles in stock/ }).waitFor();
-    await page.getByText(/2 in stock/).waitFor();
+    await page.getByRole('group', { name: 'Your cellar in numbers' }).getByText(/2\s*bottles/).waitFor();
     await page.getByLabel('Sort the wall').selectOption('rating');
     await page.screenshot({ path: S + '18-wall-stock.png' });
   });

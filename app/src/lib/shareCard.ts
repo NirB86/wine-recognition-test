@@ -40,7 +40,7 @@ export async function tastingCard(w: Pick<StoredWine, "winery" | "name" | "regio
   ctx.strokeRect(48, 48, W - 96, H - 96);
 
   ctx.fillStyle = ink;
-  ctx.font = "500 30px 'IBM Plex Mono', monospace";
+  ctx.font = "500 30px 'Instrument Sans', sans-serif";
   ctx.fillText("CÉPAGE · TASTING NOTE", 96, 130);
   ctx.fillRect(96, 150, W - 192, 3);
 
@@ -63,7 +63,7 @@ export async function tastingCard(w: Pick<StoredWine, "winery" | "name" | "regio
   }
 
   let y = 250;
-  ctx.font = "600 34px Inter, sans-serif";
+  ctx.font = "600 34px 'Instrument Sans', sans-serif";
   ctx.fillStyle = "#5E5650";
   for (const l of wrap(ctx, w.winery.toUpperCase(), textRight - 96)) { ctx.fillText(l, 96, y); y += 44; }
   y += 20;
@@ -71,7 +71,7 @@ export async function tastingCard(w: Pick<StoredWine, "winery" | "name" | "regio
   ctx.font = "600 76px Fraunces, Georgia, serif";
   for (const l of wrap(ctx, w.name, textRight - 96).slice(0, 4)) { ctx.fillText(l, 96, y + 50); y += 86; }
   y += 50;
-  ctx.font = "500 36px 'IBM Plex Mono', monospace";
+  ctx.font = "500 36px 'Instrument Sans', sans-serif";
   for (const l of wrap(ctx, `${vintageLabel(t.year)} · ${[w.region, w.country].filter(Boolean).join(", ")}`, textRight - 96).slice(0, 3)) { ctx.fillText(l, 96, y); y += 46; }
   y = Math.max(y + 90, 680);
 
@@ -80,7 +80,7 @@ export async function tastingCard(w: Pick<StoredWine, "winery" | "name" | "regio
   ctx.font = "80px serif";
   const full = Math.floor(t.rating);
   ctx.fillText("★".repeat(full) + (t.rating % 1 ? "½" : ""), 96, y);
-  ctx.font = "600 44px Inter, sans-serif";
+  ctx.font = "600 44px 'Instrument Sans', sans-serif";
   ctx.fillText(`${t.rating} · ${ratingWord(t.rating)}`, 96, y + 70);
   y += 150;
 
@@ -92,13 +92,13 @@ export async function tastingCard(w: Pick<StoredWine, "winery" | "name" | "regio
     y += 20;
   }
   if (t.notes?.trim() && t.aromas.length) {
-    ctx.font = "500 30px 'IBM Plex Mono', monospace";
+    ctx.font = "500 30px 'Instrument Sans', sans-serif";
     ctx.fillStyle = "#5E5650";
     ctx.fillText(t.aromas.slice(0, 5).join(" · ").toUpperCase().slice(0, 52), 96, Math.min(y, H - 190));
   }
 
   ctx.fillStyle = "#5E5650";
-  ctx.font = "500 30px 'IBM Plex Mono', monospace";
+  ctx.font = "500 30px 'Instrument Sans', sans-serif";
   const when = new Date(`${t.date}T12:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   ctx.fillText([when, t.place, t.people && `with ${t.people}`].filter(Boolean).join(" · ").slice(0, 56), 96, H - 110);
 

@@ -7,7 +7,10 @@ import { cleanPasted } from "../lib/text";
 import { Link, useNavigate } from "react-router-dom";
 import { CameraIcon, GearIcon, PlusIcon } from "../components/Icons";
 import { LabelCard } from "../components/LabelCard";
-import { LogoMark, Wordmark } from "../components/Logo";
+import { Wordmark } from "../components/Logo";
+import { Sunset } from "../components/Sunset";
+import { MiniFace } from "../components/LabelCard";
+import { ratingWord, vintageLabel, type Tasting } from "../lib/types";
 import { colourDot } from "../components/bits";
 import { savePhoto } from "../lib/db";
 import { useCollectionKeys, useDataset, useStatuses } from "../lib/hooks";
@@ -155,26 +158,64 @@ export function Home() {
     );
   }
 
+  // The cover story: the latest tasting.
+  const lastItem = all.filter((i) => i.tastings.length).sort((a, b) => b.tastings[0].date.localeCompare(a.tastings[0].date) || b.last.localeCompare(a.last))[0];
+  const lastT = lastItem?.tastings[0];
+  const rated = all.filter((i) => i.rating !== null);
+  const avg = rated.length ? rated.reduce((n, i) => n + (i.rating ?? 0), 0) / rated.length : null;
+  const today = new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+
   return (
     <div className="screen with-nav with-dock">
-      <div className="pad top stack gap-12">
-        <header className="nameplate">
-          <div className="row gap-10" style={{ alignItems: "center" }}>
-            <LogoMark size={46} />
-            <Wordmark size={48} />
-            <Link to="/settings" aria-label="Settings" className="row" style={{ color: "var(--text)", width: 44, height: 44, justifyContent: "flex-end", marginLeft: "auto" }}>
-              <GearIcon />
-            </Link>
+      <h1 className="sr-only">My cellar</h1>
+      <header className="mag-mast top">
+        <Wordmark size={44} />
+        <div className="row gap-10" style={{ alignItems: "center" }}>
+          <span className="mag-mast-side">The cellar<br />{today}</span>
+          <Link to="/settings" aria-label="Settings" className="row" style={{ color: "var(--text)", width: 36, height: 44, justifyContent: "flex-end" }}>
+            <GearIcon />
+          </Link>
+        </div>
+      </header>
+
+      {lastItem && lastT ? (
+        <Link to={`/wine/${encodeURIComponent(lastItem.w.key)}/details?v=${lastT.year}`} className="mag-cover" aria-label={`Last tasted: ${lastItem.w.winery} ${lastItem.w.name}`}>
+          <Sunset type={lastItem.w.type} height={236}>
+            <span className="kicker">Last tasted{lastItem.w.region ? ` · ${lastItem.w.region}` : lastItem.w.country ? ` · ${lastItem.w.country}` : ""}</span>
+            <h2 className="cover-title"><CoverTitle name={lastItem.w.name} />{lastT.year ? <>, {vintageLabel(lastT.year)}</> : null}</h2>
+            <span className="cover-by">{lastItem.w.winery}</span>
+          </Sunset>
+        </Link>
+      ) : (
+        <Sunset height={210}>
+          <span className="kicker">Issue one</span>
+          <h2 className="cover-title">Your first <i>bottle</i> awaits</h2>
+        </Sunset>
+      )}
+
+      {all.length > 0 && (
+        <div className="mag-band" role="group" aria-label="Your cellar in numbers">
+          <div><b>{all.length}</b>{all.length === 1 ? "wine" : "wines"}</div>
+          <div><b>{inStock}</b>{inStock === 1 ? "bottle" : "bottles"}</div>
+          <div><b>{countries}</b>{countries === 1 ? "country" : "countries"}</div>
+          <div><b>{avg !== null ? `★${(Math.round(avg * 10) / 10).toString()}` : "—"}</b>average</div>
+        </div>
+      )}
+
+      {lastItem && lastT && (
+        <Link to={`/wine/${encodeURIComponent(lastItem.w.key)}/taste?v=${lastT.year}&id=${lastT.id}`} className="mag-story">
+          <div style={{ width: 84, flexShrink: 0 }}><MiniFace item={lastItem} /></div>
+          <div className="stack gap-6 grow">
+            <p className="dropcap">{storyText(lastT)}</p>
+            <span className="hand gold" style={{ fontSize: 21, lineHeight: 1 }}>{stars(lastT.rating)} {ratingWord(lastT.rating).toLowerCase()}</span>
+            <span className="tiny muted">{tastings} {tastings === 1 ? "tasting" : "tastings"} in your notebook</span>
           </div>
-          <div className="nameplate-rule" />
-          <div className="row nameplate-line">
-            <span>Grape by grape · Est. {new Date().getFullYear()}</span>
-            <span>{new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</span>
-          </div>
-        </header>
-        <h1 className="display" style={{ fontSize: 32, lineHeight: 1.05, marginTop: 6 }}>My cellar</h1>
-        {all.length > 0 && <span className="mono small muted">{all.length} {all.length === 1 ? "wine" : "wines"}{inStock ? ` · ${inStock} in stock` : ""} · {tastings} {tastings === 1 ? "tasting" : "tastings"} · {countries} {countries === 1 ? "country" : "countries"}</span>}
+        </Link>
+      )}
+
+      <div className="pad stack gap-8" style={{ paddingTop: 14 }}>
         {all.length > 0 && sync && <SyncLine s={sync} />}
+        {all.length > 0 && <h2 className="rule-head">From the cellar</h2>}
       </div>
 
       {all.length > 0 && (
@@ -198,7 +239,7 @@ export function Home() {
       )}
       {items && all.length === 0 && (
         <div className="pad stack gap-14" style={{ paddingTop: 22 }}>
-          <p className="hand" style={{ fontSize: 26, lineHeight: 1.1 }}>Your cellar is empty, for now.</p>
+          <h2 className="rule-head">How it works</h2>
           <ol className="steps">
             <li><b>Find the wine.</b> Scan the label with the camera, or type its name below.</li>
             <li><b>Rate it.</b> Tap <b>Tasting it now</b> and give it stars, or <b>Want to try</b> to keep it for later.</li>
@@ -260,4 +301,27 @@ function SyncLine({ s }: { s: SyncStatus }) {
   return link
     ? <Link to="/settings" className="row gap-6 tiny" style={{ alignSelf: "flex-start" }}>{body}</Link>
     : <span className="row gap-6 tiny muted">{body}</span>;
+}
+
+/** Set the second half of a wine's name in italic, magazine style: "Origem *Merlot*". */
+function CoverTitle({ name }: { name: string }) {
+  const words = name.trim().split(/\s+/);
+  if (words.length < 2) return <i>{name}</i>;
+  const cut = Math.ceil(words.length / 2);
+  return <>{words.slice(0, cut).join(" ")} <i>{words.slice(cut).join(" ")}</i></>;
+}
+
+function stars(r: number) {
+  return "★".repeat(Math.floor(r)) + (r % 1 ? "½" : "");
+}
+
+/** The tasting as a sentence: the note, or the aromas and the moment. */
+function storyText(t: Tasting): string {
+  if (t.notes?.trim()) return t.notes.trim();
+  const bits: string[] = [];
+  if (t.aromas.length) bits.push(`${t.aromas.slice(0, 3).join(", ")}${t.finish ? `, with a ${t.finish.toLowerCase()} finish` : ""}.`);
+  const moment = [t.occasion, t.place && `at ${t.place}`, t.people && `with ${t.people}`].filter(Boolean).join(" ");
+  if (moment) bits.push(moment.charAt(0).toUpperCase() + moment.slice(1) + ".");
+  const s = bits.join(" ");
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : "No notes yet. Tap to add what you noticed.";
 }

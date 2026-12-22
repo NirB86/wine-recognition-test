@@ -38,14 +38,38 @@ export function MiniLabel({ wineKey, type, winery, name, width = 140, height = 1
     <div aria-hidden="true" style={{ width, height, background: bg, color: ink, padding: 7, borderRadius: 3, boxShadow: "0 1px 2px rgba(0,0,0,.18), 0 6px 14px rgba(0,0,0,.12)", flexShrink: 0 }}>
       <div style={{ height: "100%", border: `1px solid ${ink}`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, textAlign: "center", padding: 6, overflow: "hidden" }}>
         <span style={{ fontSize: 8, letterSpacing: "0.12em", textTransform: "uppercase", fontWeight: 600, lineHeight: 1.25 }}>{winery}</span>
-        <span className="serif" style={{ fontSize: 16, lineHeight: 1.05, fontWeight: 600, overflowWrap: "anywhere" }}>{name}</span>
+        <span className="serif" style={{ fontSize: fitSize(name, 16), lineHeight: 1.05, fontWeight: 600, overflowWrap: "break-word", hyphens: "auto" }}>{name}</span>
       </div>
     </div>
   );
 }
 
+/** Smaller type for a long word, so names like "Whispering" fit on a label without breaking. */
+function fitSize(name: string, base: number) {
+  const longest = Math.max(...name.split(/\s+/).map((x) => x.length));
+  return longest > 11 ? base - 4 : longest > 8 ? base - 2.5 : base;
+}
+
 /** 4.5 → "4½" */
 export const stampText = (r: number) => `${Math.floor(r)}${r % 1 >= 0.5 ? "½" : ""}`;
+
+/** The face of a wine's label on its own (no link, no caption): the cover story on Home. */
+export function MiniFace({ item }: { item: CollItem }) {
+  const { w } = item;
+  const [bg, ink] = labelColours(w.key, w.type);
+  const photoId = w.labelPhotoId ?? item.tastings.find((t) => t.photoIds?.length)?.photoIds?.[0];
+  const photo = usePhotoUrl(photoId);
+  return (
+    <div className="face mini-face" aria-hidden="true" style={{ background: bg, color: ink, padding: photo ? 0 : 6 }}>
+      {photo ? <img src={photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : (
+        <div style={{ height: "100%", border: `1px solid ${ink}`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, textAlign: "center", padding: 4, overflow: "hidden" }}>
+          <span style={{ fontSize: 7, letterSpacing: "0.12em", textTransform: "uppercase", fontWeight: 600 }}>{w.winery}</span>
+          <span className="serif" style={{ fontSize: fitSize(w.name, 14), lineHeight: 1.05, fontWeight: 600, overflowWrap: "break-word", hyphens: "auto" }}>{w.name}</span>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function LabelCard({ item }: { item: CollItem }) {
   const { w } = item;
@@ -66,7 +90,7 @@ export function LabelCard({ item }: { item: CollItem }) {
         ) : (
           <div style={{ height: "100%", border: `1px solid ${ink}`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, textAlign: "center", padding: 4, overflow: "hidden" }}>
             <span style={{ fontSize: 8, letterSpacing: "0.12em", textTransform: "uppercase", fontWeight: 600, lineHeight: 1.2 }}>{w.winery}</span>
-            <span className="serif" style={{ fontSize: 15, lineHeight: 1.05, fontWeight: 600, overflowWrap: "anywhere" }}>{w.name}</span>
+            <span className="serif" style={{ fontSize: fitSize(w.name, 15), lineHeight: 1.05, fontWeight: 600, overflowWrap: "break-word", hyphens: "auto" }}>{w.name}</span>
             {year ? <span className="mono" style={{ fontSize: 10 }}>{vintageLabel(year)}</span> : null}
           </div>
         )}

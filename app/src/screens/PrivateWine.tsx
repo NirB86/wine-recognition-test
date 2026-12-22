@@ -141,7 +141,7 @@ export function PrivateWine() {
         <Field label="Grapes (comma separated)" value={grapes} onChange={setGrapes} placeholder="e.g. Cabernet Sauvignon, Merlot" />
         <div className="stack gap-8">
           <span className="label">Label photo</span>
-          {photoId && <Photo id={photoId} alt="Label" style={{ width: 120, height: 160, borderRadius: 12 }} />}
+          {photoId && <Photo id={photoId} alt="Label" style={{ width: 120, height: 160, borderRadius: 0 }} />}
           <button className="btn" onClick={() => fileRef.current?.click()}><CameraIcon s={18} /> {photoId ? "Replace photo" : "Add a photo"}</button>
           <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden
             onChange={async (e) => {

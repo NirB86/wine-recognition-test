@@ -59,7 +59,7 @@ function Summary({ w }: { w: AnyWine }) {
   return (
     <div className="stack gap-10">
       <div className="row" style={{ justifyContent: "space-between", gap: 8 }}>
-        <h2 style={{ fontSize: 17, fontWeight: 600 }}>About this wine</h2>
+        <h2 className="rule-head">About this wine</h2>
         <span className="gold" style={{ fontSize: 11, fontWeight: 600, border: "1px solid var(--gold)", padding: "3px 8px", borderRadius: 999 }}>Auto summary · not verified</span>
       </div>
       {stored && <p style={{ fontSize: 15, lineHeight: 1.55, color: "var(--soft)" }}>{stored}</p>}
@@ -75,7 +75,7 @@ function Summary({ w }: { w: AnyWine }) {
 
 function Story({ s, theme }: { s: WikiStory; theme: ReturnType<typeof regionTheme> }) {
   return (
-    <div className="stack gap-10" style={{ background: theme.light ? "#4A3A20" : theme.bg, borderRadius: 18, padding: 20, color: "#F7ECE6" }}>
+    <div className="stack gap-10" style={{ background: theme.light ? "#4A3A20" : theme.bg, borderRadius: 0, padding: 20, color: "#F7ECE6" }}>
       <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.2em", textTransform: "uppercase", color: "#E9C9A0" }}>From {s.title}</span>
       <p className="display" style={{ fontWeight: 500, fontSize: 18, lineHeight: 1.4 }}>{s.extract.length > 420 ? `${s.extract.slice(0, 420).replace(/\s+\S*$/, "")}…` : s.extract}</p>
       <a href={s.url} target="_blank" rel="noreferrer" style={{ fontSize: 13, fontWeight: 500, color: "#E9C9A0" }}>Read more on Wikipedia</a>
@@ -189,7 +189,7 @@ export function WineCard() {
 
       <div className="stack gap-22" style={{ padding: "20px 20px 32px" }}>
         <div className="stack gap-6" style={{ paddingRight: 88 }}>
-          <h1 className="serif" style={{ fontSize: 30, lineHeight: 1.08 }}>{w.winery} {w.name}</h1>
+          <h1 className="display" style={{ fontSize: 32, lineHeight: 1 }}>{w.winery} <i>{w.name}</i></h1>
           <span className="small muted">{w.winery} · {w.type}{w.source === "private" ? " · Private wine" : ""}</span>
           {w.source === "private" && <Link to={`/add?edit=${encodeURIComponent(w.key)}`} className="small" style={{ alignSelf: "flex-start" }}>Edit details</Link>}
           {tastings.length > 0 && (() => {
@@ -214,7 +214,7 @@ export function WineCard() {
 
         <CellarBox w={w} year={year} v={vintage} onPickVintage={() => setPickVintage(true)} />
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 1, background: "var(--border)", borderRadius: 16, overflow: "hidden" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 1, background: "var(--border)", borderRadius: 0, overflow: "hidden" }}>
           <Fact k="Grape" v={w.grapes?.length ? w.grapes.slice(0, 2).join(", ") + (w.grapes.length > 2 ? "…" : "") : "—"} />
           <Fact k="Style" v={style || "—"} />
           <Fact k="Alcohol" v={w.abv ? `${w.abv}%` : "—"} />
@@ -230,7 +230,7 @@ export function WineCard() {
 
         {pos && (
           <Link to={`/map?focus=${encodeURIComponent(`${w.region}|${w.country}`)}`} aria-label={`Open ${w.region || w.country} on the map`}
-            style={{ height: 150, borderRadius: 18, position: "relative", overflow: "hidden", display: "block" }}>
+            style={{ height: 150, borderRadius: 0, position: "relative", overflow: "hidden", display: "block" }}>
             <div style={{ pointerEvents: "none", height: "100%" }}>
               <LeafletMap pins={[{ id: "here", pos, colour: "#C8576E", size: 18, label: "", selected: true }]} height={150} zoom={5} interactive={false} countries={[w.country]} />
             </div>
@@ -242,14 +242,14 @@ export function WineCard() {
 
         {food.length > 0 && (
           <div className="stack gap-10">
-            <h2 style={{ fontSize: 17, fontWeight: 600 }}>Goes with</h2>
+            <h2 className="rule-head">Goes with</h2>
             <div className="chips">{food.slice(0, 8).map((f) => <span key={f} className="chip" style={{ minHeight: 34, fontSize: 13 }}>{f}</span>)}</div>
           </div>
         )}
 
         {tastings.length > 0 && (
           <div className="stack gap-10">
-            <h2 style={{ fontSize: 17, fontWeight: 600 }}>Your tastings</h2>
+            <h2 className="rule-head">Your tastings</h2>
             <div className="card stack gap-10" style={{ paddingTop: 6 }}>
               {tastings.map((t) => (
                 <Link key={t.id} to={`/wine/${encodeURIComponent(key)}/taste?v=${t.year}&id=${t.id}`} style={{ color: "inherit" }}>
@@ -267,7 +267,7 @@ export function WineCard() {
 
         {similar.length > 0 && (
           <div className="stack gap-12">
-            <h2 style={{ fontSize: 17, fontWeight: 600 }}>If you liked this</h2>
+            <h2 className="rule-head">If you liked this</h2>
             <div className="hscroll noscroll" style={{ marginRight: -20 }}>
               {similar.map(({ entry: e, reason }) => (
                 <Link key={e.key} to={`/wine/${encodeURIComponent(e.key)}`} className="tile" style={{ width: 140, gap: 6 }}>

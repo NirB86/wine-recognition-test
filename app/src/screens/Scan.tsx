@@ -148,7 +148,7 @@ export function Scan() {
 
       <div className="pad stack gap-16" style={{ paddingTop: 16, paddingBottom: 32 }}>
         <div className="row gap-12" style={{ alignItems: "flex-start" }}>
-          <Photo id={photoId} alt="Your label photo" style={{ width: 84, height: 112, borderRadius: 10, border: "1px solid var(--border)" }} />
+          <Photo id={photoId} alt="Your label photo" style={{ width: 84, height: 112, borderRadius: 0, border: "1px solid var(--border)" }} />
           <div className="grow stack gap-6">
             {!reading && !error && (
               <Spinner label={

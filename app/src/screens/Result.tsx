@@ -136,7 +136,7 @@ export function Result() {
         )}
 
         {!askYear && thisV.length > 0 && (
-          <div className="card stack gap-12" style={{ border: "1.5px solid var(--green)", borderRadius: 18 }}>
+          <div className="card stack gap-12" style={{ border: "1.5px solid var(--green)", borderRadius: 0 }}>
             <div className="row gap-10">
               <span style={{ width: 32, height: 32, borderRadius: 999, background: "var(--green)", color: "var(--bg)", display: "grid", placeItems: "center", flexShrink: 0 }}><CheckIcon /></span>
               <div className="stack">
@@ -149,7 +149,7 @@ export function Result() {
         )}
 
         {!askYear && thisV.length === 0 && otherV.length > 0 && (
-          <div className="card stack gap-12" style={{ border: "1.5px solid var(--gold)", borderRadius: 18 }}>
+          <div className="card stack gap-12" style={{ border: "1.5px solid var(--gold)", borderRadius: 0 }}>
             <div className="row gap-10">
               <span style={{ width: 32, height: 32, borderRadius: 999, background: "var(--gold)", color: "var(--bg)", display: "grid", placeItems: "center", flexShrink: 0 }}><CheckIcon /></span>
               <div className="stack">
@@ -162,7 +162,7 @@ export function Result() {
         )}
 
         {!askYear && tastings.length === 0 && (
-          <div className="card stack gap-12" style={{ border: "1.5px dashed var(--dashed)", borderRadius: 18 }}>
+          <div className="card stack gap-12" style={{ border: "1.5px dashed var(--dashed)", borderRadius: 0 }}>
             <div className="row gap-10">
               <span style={{ width: 32, height: 32, borderRadius: 999, background: "var(--gold)", color: "var(--bg)", display: "grid", placeItems: "center", flexShrink: 0 }}><StarIcon /></span>
               <div className="stack">

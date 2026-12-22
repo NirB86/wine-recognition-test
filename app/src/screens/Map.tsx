@@ -109,14 +109,14 @@ export function MapScreen() {
       {g && gt && (
         <div style={{ position: "fixed", left: "50%", transform: "translateX(-50%)", width: "calc(100% - 24px)", maxWidth: 456, bottom: "calc(var(--nav-h) + 12px + env(safe-area-inset-bottom))", zIndex: 600 }}>
           <div className="row gap-14" style={{ height: 150, borderRadius: 20, background: "var(--surface)", border: "1px solid var(--border)", padding: 12, gap: 14 }}>
-            <div className="stack" style={{ width: 110, height: "100%", borderRadius: 14, background: gt.bg, color: gt.ink, padding: 12, justifyContent: "space-between" }}>
+            <div className="stack" style={{ width: 110, height: "100%", borderRadius: 0, background: gt.bg, color: gt.ink, padding: 12, justifyContent: "space-between" }}>
               <span style={{ fontSize: 9, fontWeight: 600, letterSpacing: "0.2em", textTransform: "uppercase" }}>{gt.country}</span>
               <span className="display" style={{ fontSize: gt.local.length > 12 ? 15 : 18, lineHeight: 1 }}>{gt.local}</span>
             </div>
             <div className="grow stack gap-6" style={{ height: "100%" }}>
               <span style={{ fontSize: 16, fontWeight: 600 }}>{g.items.length} wine{g.items.length > 1 ? "s" : ""} from here</span>
               <span className="small muted">{best ? `Best rated: ${best.w.winery} ${best.w.name} ${stars(best.rating)}` : "On your want list"}</span>
-              <Link to={`/collection?region=${encodeURIComponent(g.id)}`} className="btn primary spacer" style={{ height: 40, borderRadius: 12, fontSize: 14 }}>Show these wines</Link>
+              <Link to={`/collection?region=${encodeURIComponent(g.id)}`} className="btn primary spacer" style={{ height: 40, borderRadius: 0, fontSize: 14 }}>Show these wines</Link>
             </div>
           </div>
         </div>

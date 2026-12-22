@@ -148,7 +148,7 @@ export function TastingForm() {
       )}
 
       <div className="card stack gap-10">
-        <h2 style={{ fontSize: 15, fontWeight: 600 }}>Overall</h2>
+        <h2 className="form-head">Overall</h2>
         <div className="row gap-4">
           {[1, 2, 3, 4, 5].map((n) => (
             <button key={n} onClick={() => pickStar(n)} aria-label={`${n} star${n > 1 ? "s" : ""}`} aria-pressed={full === n}
@@ -166,7 +166,7 @@ export function TastingForm() {
 
 
       <section className="stack gap-10">
-        <h2 style={{ fontSize: 15, fontWeight: 600 }}>Nose: aromas</h2>
+        <h2 className="form-head">Nose: aromas</h2>
         {typical.length > 0 && <span className="small muted">The first ones are typical of {grapeNames}.</span>}
         <div className="chips big">
           {shownAromas.map((a) => {
@@ -183,7 +183,7 @@ export function TastingForm() {
       </section>
 
       <section className="stack gap-10">
-        <h2 style={{ fontSize: 15, fontWeight: 600 }}>Notes</h2>
+        <h2 className="form-head">Notes</h2>
         <textarea className="textarea" rows={3} aria-label="Notes" placeholder="What will you want to remember?" value={t.notes ?? ""} onChange={(e) => set({ notes: e.target.value })} />
       </section>
 
@@ -192,18 +192,18 @@ export function TastingForm() {
       </button>
       {showDetail && (<>
       <section className="stack gap-10">
-        <h2 style={{ fontSize: 15, fontWeight: 600 }}>Appearance</h2>
+        <h2 className="form-head">Appearance</h2>
         <Choice label="Colour" options={COLOURS_FOR[style]} value={t.colour} onChange={(v) => set({ colour: v })} />
         <span className="label">Depth of colour</span>
         <Choice label="Depth of colour" options={["Pale", "Medium", "Deep"] as const} value={t.appearance} onChange={(v) => set({ appearance: v })} />
       </section>
       <section className="stack gap-10">
-        <h2 style={{ fontSize: 15, fontWeight: 600 }}>Nose: intensity</h2>
+        <h2 className="form-head">Nose: intensity</h2>
         <Choice label="Intensity" options={["Light", "Medium", "Pronounced"] as const} value={t.intensity} onChange={(v) => set({ intensity: v })} />
       </section>
 
       <section className="stack gap-12">
-        <h2 style={{ fontSize: 15, fontWeight: 600 }}>Palate</h2>
+        <h2 className="form-head">Palate</h2>
         {palate.map((p) => (
           <div key={p} className="row gap-12">
             <span style={{ width: 84, fontSize: 14 }}>{PALATE_NAMES[p]}</span>
@@ -220,7 +220,7 @@ export function TastingForm() {
       </section>
 
       <section className="stack gap-10">
-        <h2 style={{ fontSize: 15, fontWeight: 600 }}>Finish</h2>
+        <h2 className="form-head">Finish</h2>
         <Choice label="Finish" options={["Short", "Medium", "Long"] as const} value={t.finish} onChange={(v) => set({ finish: v })} />
       </section>
       </>)}
@@ -251,14 +251,14 @@ export function TastingForm() {
             {t.photoIds.map((id) => (
               <button key={id} onClick={() => set({ photoIds: t.photoIds.filter((x) => x !== id) })} aria-label="Remove photo"
                 style={{ padding: 0, border: 0, background: "none", position: "relative" }}>
-                <Photo id={id} alt="Tasting photo" style={{ width: 72, height: 72, borderRadius: 10 }} />
+                <Photo id={id} alt="Tasting photo" style={{ width: 72, height: 72, borderRadius: 0 }} />
                 <span style={{ position: "absolute", top: 2, right: 4, fontSize: 12 }}>✕</span>
               </button>
             ))}
           </div>
         )}
         <button onClick={() => photoRef.current?.click()} className="row gap-8 muted"
-          style={{ height: 64, border: "1px dashed var(--dashed)", borderRadius: 10, justifyContent: "center", fontSize: 14, background: "none" }}>
+          style={{ height: 64, border: "1px dashed var(--dashed)", borderRadius: 0, justifyContent: "center", fontSize: 14, background: "none" }}>
           <CameraIcon s={18} />Add photos
         </button>
         <input ref={photoRef} type="file" accept="image/*" multiple hidden onChange={(e) => addPhotos(e.target.files)} />
@@ -271,7 +271,7 @@ export function TastingForm() {
             Opened a bottle from my cellar ({stock} left, will be {stock - 1})
           </label>
         )}
-        <button className="btn primary" style={{ borderRadius: 12 }} onClick={() => save(true)}>Save tasting</button>
+        <button className="btn primary" style={{ borderRadius: 0 }} onClick={() => save(true)}>Save tasting</button>
         <button className="btn link" onClick={() => save(false)}>Save now, finish later</button>
         {editId && existing && t.rating > 0 && (
           <button className="btn" onClick={async () => {

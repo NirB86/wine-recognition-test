@@ -19,7 +19,10 @@
   --danger: #a3302a;
   --nav-h: 72px;
   --serif: Fraunces, Georgia, serif;
-  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  /* "mono" is now the magazine's sans, with even-width numbers: dates, years and counts line up. */
+  --mono: "Instrument Sans", system-ui, sans-serif;
+  --sans: "Instrument Sans", system-ui, sans-serif;
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .2 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
   --hand: Caveat, cursive;
   color-scheme: light;
 }
@@ -29,7 +32,7 @@ html, body { margin: 0; background: var(--bg); color: var(--text); }
 /* No zooming: screens are laid out to fit. No double-tap zoom, no sideways drift. */
 html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { overflow-x: clip; }
-body { font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; -webkit-font-smoothing: antialiased; }
+body { font-family: var(--sans); font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
 a { color: var(--gold); text-decoration: none; }
 a:hover { color: var(--gold-hover); }
 button { font: inherit; color: inherit; cursor: pointer; }
@@ -149,7 +152,7 @@ h1, h2, h3, p { margin: 0; }
 
 /* Leaflet on paper: OSM tiles warmed to the page. */
 .leaflet-container.paper-map { background: #E3DACB; }
-.leaflet-container { background: #E3DACB; font-family: Inter, sans-serif; }
+.leaflet-container { background: #E3DACB; font-family: var(--sans); }
 .leaflet-control-attribution { background: rgba(244, 238, 227, 0.85) !important; color: #5e5650 !important; font-size: 10px !important; }
 .leaflet-control-attribution a { color: #8c2f2b !important; }
 
@@ -228,3 +231,81 @@ body.searching .nav { display: none; }
 .capture-flash { position: absolute; inset: 0; background: white; animation: capture-flash 0.35s ease-out forwards; pointer-events: none; }
 @keyframes capture-flash { from { opacity: 0.85; } to { opacity: 0; } }
 .capture-failed { position: absolute; left: 24px; right: 24px; top: 38%; text-align: center; align-items: center; }
+
+
+/* ================= Magazine look (the chosen direction) ================= */
+/* Paper: a faint grain over the whole page. */
+.app { background-color: var(--bg); background-image: var(--paper-grain); }
+.display { font-weight: 900; letter-spacing: -0.025em; }
+.display i, .display em { font-weight: 600; font-style: italic; }
+h1.display { font-size: clamp(32px, 9vw, 40px) !important; line-height: 0.98 !important; }
+.serif { font-weight: 600; }
+.eyebrow, .caps, .label, .nav a, .badge, .vintage-pill, .sort-select { font-family: var(--sans); font-weight: 600; letter-spacing: 0.16em; }
+.caps, .label { font-size: 10.5px; }
+.masthead { border-bottom: 3px double var(--text); padding-bottom: 8px; }
+
+/* Section heads: small caps with a rule running out to the edge. */
+.rule-head { display: flex; align-items: center; gap: 12px; margin: 0; font-family: var(--sans); font-size: 11px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text); }
+.rule-head::after { content: ""; flex: 1; border-top: 1px solid var(--text); }
+
+/* Buttons and chips: printed, square, letter-spaced. */
+.btn { border-radius: 0; font-family: var(--sans); font-weight: 700; font-size: 12px; letter-spacing: 0.14em; border-width: 1.5px; }
+.btn.primary { box-shadow: 3px 3px 0 var(--text); }
+.btn.primary:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--text); }
+.btn.link { letter-spacing: 0.12em; }
+.chip { border-radius: 0; font-family: var(--sans); font-weight: 600; font-size: 11.5px; letter-spacing: 0.12em; }
+.chip.on { background: var(--gold); border-color: var(--gold); color: #fbf8f2; }
+.icon-btn { border-radius: 0; background: var(--bg); }
+.fold { border-radius: 0; }
+.field, .input, .textarea, .select { border-radius: 0; }
+
+/* Cards: paper laid on paper, with a printed offset shadow. */
+.card, .list, .facts-row, .notice { border-radius: 0; }
+.card, .list { border: 1px solid var(--text); box-shadow: 4px 4px 0 rgba(43, 38, 34, 0.12); }
+.facts-row { border: 0; border-top: 3px double var(--text); border-bottom: 1px solid var(--text); background: transparent; padding: 12px 0; }
+.sheet { border-radius: 0; border-top: 3px double var(--text); }
+
+/* Bottom navigation: a double rule above, magazine section names. */
+.nav { background: var(--bg); background-image: var(--paper-grain); border-top: 3px double var(--text); }
+.nav a { font-size: 11px; }
+.nav a.active { color: var(--gold); text-decoration-thickness: 2px; }
+
+/* The search bar: an ink strip with a handwritten prompt. */
+.dock { background: var(--text); border: 0; border-radius: 0; padding: 6px 6px 6px 16px; box-shadow: 0 10px 24px rgba(43, 38, 34, 0.25); }
+.dock-field { color: rgba(244, 238, 227, 0.85); border-bottom-color: rgba(244, 238, 227, 0.35); }
+.dock .btn:not(.primary) { color: #f4eee3; border-color: rgba(244, 238, 227, 0.5); }
+.dock .btn.primary { border-radius: 0 !important; box-shadow: none; width: 52px !important; height: 52px !important; }
+
+/* Masthead on the Cellar screen */
+.mag-mast { display: flex; justify-content: space-between; align-items: flex-end; margin: 0 20px; padding-bottom: 8px; border-bottom: 3px double var(--text); }
+.mag-mast .wordmark { font-weight: 900; }
+.mag-mast-side { font-size: 10px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; text-align: right; line-height: 1.5; }
+
+/* The cover picture */
+.sunset { position: relative; overflow: hidden; color: #fff; }
+.sunset svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sunset-cap { position: absolute; left: 20px; right: 20px; bottom: 16px; display: flex; flex-direction: column; gap: 6px; }
+.kicker { font-size: 10px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; }
+.cover-title { font-family: var(--serif); font-weight: 900; font-size: clamp(32px, 10vw, 42px); line-height: 0.95; letter-spacing: -0.025em; text-wrap: balance; text-shadow: 0 2px 18px rgba(0,0,0,.25); }
+.cover-title i { font-weight: 600; }
+.cover-by { font-size: 12px; font-weight: 500; opacity: 0.9; }
+.mag-cover { display: block; color: #fff; margin-top: 0; }
+.mag-cover:hover { color: #fff; }
+
+/* The stats band */
+.mag-band { display: flex; justify-content: space-between; background: var(--gold); color: #f4eee3; padding: 12px 20px; font-size: 10px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
+.mag-band b { display: block; font-family: var(--serif); font-weight: 900; font-size: 22px; letter-spacing: 0; text-transform: none; line-height: 1.1; }
+
+/* The cover story */
+.mag-story { display: flex; gap: 16px; padding: 18px 20px 4px; color: var(--text); }
+.mag-story:hover { color: var(--text); }
+.mini-face { aspect-ratio: 3 / 4; transform: rotate(-2.5deg); box-shadow: 4px 6px 0 rgba(0,0,0,.12); }
+.dropcap { font-family: var(--serif); font-size: 16px; line-height: 1.38; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.dropcap::first-letter { float: left; font-size: 50px; line-height: 0.84; font-weight: 900; color: var(--gold); margin: 5px 7px 0 0; }
+
+/* Label wall: printed offset shadows */
+.label-card .face { box-shadow: 3px 4px 0 rgba(43, 38, 34, 0.14); }
+.label-card .bottles-badge { border-radius: 0; font-family: var(--sans); }
+.stamp { font-family: var(--serif); font-weight: 600; }
+.form-head { font-family: var(--serif); font-weight: 900; font-size: 21px; letter-spacing: -0.01em; }
+.rule-head { margin-top: 4px; }
