@@ -332,3 +332,5 @@ h1.display { font-size: clamp(32px, 9vw, 40px) !important; line-height: 0.98 !im
   font: 600 14px/1.2 var(--sans); text-align: left; border-radius: 0; box-shadow: 3px 3px 0 rgba(43, 38, 34, 0.1); }
 .qopt.on { background: var(--gold); border-color: var(--gold); color: #fbf8f2; box-shadow: none; transform: translate(2px, 2px); }
 .tip-card { border-left: 4px solid var(--gold); background: var(--gold-bg); padding: 12px 14px; font-size: 14px; }
+/* Narrow phones: the seal and the name need the room; the date beside them goes. */
+@media (max-width: 379px) { .mag-mast-side { display: none; } }

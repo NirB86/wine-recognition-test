@@ -7,7 +7,7 @@ import { cleanPasted } from "../lib/text";
 import { Link, useNavigate } from "react-router-dom";
 import { CameraIcon, GearIcon, PlusIcon } from "../components/Icons";
 import { LabelCard } from "../components/LabelCard";
-import { Wordmark } from "../components/Logo";
+import { LogoMark, Wordmark } from "../components/Logo";
 import { Sunset } from "../components/Sunset";
 import { MiniFace } from "../components/LabelCard";
 import { ratingWord, vintageLabel, type Tasting } from "../lib/types";
@@ -169,7 +169,7 @@ export function Home() {
     <div className="screen with-nav with-dock">
       <h1 className="sr-only">My cellar</h1>
       <header className="mag-mast top">
-        <Wordmark size={44} />
+        <span className="row gap-8" style={{ alignItems: "center" }}><LogoMark size={46} /><Wordmark size={44} /></span>
         <div className="row gap-10" style={{ alignItems: "center" }}>
           <span className="mag-mast-side">The cellar<br />{today}</span>
           <Link to="/settings" aria-label="Settings" className="row" style={{ color: "var(--text)", width: 36, height: 44, justifyContent: "flex-end" }}>
