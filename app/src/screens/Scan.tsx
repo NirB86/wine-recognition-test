@@ -1,4 +1,5 @@
-// Label photo -> Claude reads it -> fuzzy match in X-Wines -> the user confirms wine and vintage.
+// Label photo -> Claude reads it (or, without Claude, the phone's own text reader)
+// -> fuzzy match in X-Wines -> the user confirms wine and vintage.
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { CameraIcon, CloseIcon, PlusIcon } from "../components/Icons";
@@ -6,11 +7,27 @@ import { Photo, Spinner, colourDot } from "../components/bits";
 import { StatusBadge } from "./Home";
 import { AiError, readLabel, shrinkImage } from "../lib/ai";
 import { db, ensureVintage, ensureWine } from "../lib/db";
+import { readLabelOnDevice } from "../lib/ocr";
 import { useCollectionKeys, useStatuses } from "../lib/hooks";
 import { search, type ScoredEntry } from "../lib/searchClient";
 import type { LabelReading } from "../lib/types";
 
 const MATCH = 80; // same threshold as the recognition test
+
+/** Claude, or when Claude can't be reached or isn't set up, the text reader on the phone. */
+async function readAnyway(photo: Blob, onFallback: (why: AiError) => void): Promise<LabelReading> {
+  try {
+    return await readLabel(photo);
+  } catch (e) {
+    if (!(e instanceof AiError)) throw e;
+    onFallback(e);
+    try {
+      return await readLabelOnDevice(photo);
+    } catch (e2) {
+      throw e2 instanceof Error && e2.message.startsWith("Couldn't read") ? e2 : e; // reader failed to load: show why Claude didn't work
+    }
+  }
+}
 
 export function VintagePicker({ value, onChange, years, label = "Vintage" }: {
   value: number | null; onChange: (y: number) => void; years: number[]; label?: string;
@@ -46,6 +63,7 @@ export function Scan() {
   const [reading, setReading] = useState<LabelReading | null>(null);
   const [hits, setHits] = useState<ScoredEntry[] | null>(null);
   const [error, setError] = useState<AiError | Error | null>(null);
+  const [noClaude, setNoClaude] = useState<AiError | null>(null);
   const [pick, setPick] = useState<ScoredEntry | null>(null);
   const [vintage, setVintage] = useState<number | null>(null);
   const [backBusy, setBackBusy] = useState(false);
@@ -61,7 +79,7 @@ export function Scan() {
         if (!p) throw new Error("Photo not found.");
         const small = await shrinkImage(p.blob);
         await db.photos.update(photoId, { blob: small }); // keep the smaller copy
-        const r = await readLabel(small);
+        const r = await readAnyway(small, setNoClaude);
         setReading(r);
         setVintage(r.vintage ?? null);
         const h = await search.matchReading(r, inColl);
@@ -77,7 +95,7 @@ export function Scan() {
     if (!f) return;
     setBackBusy(true);
     try {
-      const r = await readLabel(await shrinkImage(f));
+      const r = await readAnyway(await shrinkImage(f), setNoClaude);
       if (r.vintage) setVintage(r.vintage);
       else setError(new Error("No vintage found on that photo either. Pick it below."));
     } catch (e) {
@@ -112,7 +130,8 @@ export function Scan() {
   };
 
   const strong = hits?.filter((h) => h.score >= MATCH) ?? [];
-  const weak = hits?.filter((h) => h.score < MATCH && h.score >= 50) ?? [];
+  // Words read on the phone score low even when right, so show their top 5 whatever the score.
+  const weak = hits?.filter((h) => h.score < MATCH && (reading?.onDevice || h.score >= 50)) ?? [];
 
   return (
     <div className="screen">
@@ -125,8 +144,15 @@ export function Scan() {
         <div className="row gap-12" style={{ alignItems: "flex-start" }}>
           <Photo id={photoId} alt="Your label photo" style={{ width: 84, height: 112, borderRadius: 10, border: "1px solid var(--border)" }} />
           <div className="grow stack gap-6">
-            {!reading && !error && <Spinner label="Reading producer, name and vintage…" />}
-            {reading && (
+            {!reading && !error && <Spinner label={noClaude ? "Reading the words on this phone…" : "Reading producer, name and vintage…"} />}
+            {reading?.onDevice && (
+              <>
+                <span className="caps">Words read on this phone</span>
+                <span className="small" style={{ overflowWrap: "anywhere" }}>{reading.wine_name.slice(0, 140)}</span>
+                {reading.vintage && <span className="small muted">{reading.vintage}</span>}
+              </>
+            )}
+            {reading && !reading.onDevice && (
               <>
                 <span className="caps">Read on the label</span>
                 <span style={{ fontWeight: 600 }}>{reading.producer || "—"}</span>
@@ -140,6 +166,13 @@ export function Scan() {
           </div>
         </div>
 
+        {reading?.onDevice && noClaude && (
+          <div className="notice stack gap-6">
+            <span className="small">Read without Claude ({noClaude.message.replace(/\.$/, "")}). It gets about half of labels right, so check the match.</span>
+            {(noClaude.kind === "setup" || noClaude.kind === "auth") && <Link to="/settings" className="small">Open Settings</Link>}
+          </div>
+        )}
+
         {error && (
           <div className="notice error stack gap-8">
             <span>{error.message}</span>
@@ -151,7 +184,7 @@ export function Scan() {
         {hits && (
           <>
             {strong.length > 0 && <span className="caps">{strong.length === 1 ? "Match" : "Matches"}</span>}
-            {strong.length === 0 && <div className="notice">No sure match in X-Wines. It may be missing from the list, or the photo was hard to read.</div>}
+            {strong.length === 0 && !reading?.onDevice && <div className="notice">No sure match in X-Wines. It may be missing from the list, or the photo was hard to read.</div>}
             <div className="list">
               {[...strong, ...weak].map((h) => (
                 <button key={h.key} className="list-row" onClick={() => setPick(h)} aria-pressed={pick?.key === h.key}

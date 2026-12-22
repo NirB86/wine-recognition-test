@@ -1,6 +1,6 @@
 # Free in-app text reader (Tesseract) on the 100 test labels
 
-Right wine first: 41/100. In the top 5: 51/100. Right producer first: 48/100. No result: 4/100.
+Words the reader is at least 0% sure of. Right wine first: 42/100. In the top 5: 50/100. Right producer first: 49/100. No result: 4/100.
 
 | Wine ID | Words searched | Result |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ Right wine first: 41/100. In the top 5: 51/100. Right producer first: 48/100. No
 | 114973 | Cui SANCERRE Lu Bu HENRI BOURGEOIS | wrong |
 | 115171 | CHATE oNIET -Cary EyetE Lo BORDEAUX FRANC gpg Begs Hos Ee al | wrong |
 | 116418 | CHATEAL PR co nae SARTRE ER Wl DEERE MOULIS-EN-MEDOC TI ULE  | wrong |
-| 117009 | GRAND VIN DE BOURGOGNE yy LIP APPELLATION SANTENAY CONPROLEE | in top 5 (#5) |
+| 117009 | GRAND VIN DE BOURGOGNE yy LIP APPELLATION SANTENAY CONPROLEE | wrong |
 | 118457 | CL oo FLEURIE ade NE ALBERT BICHO | correct |
 | 118927 | GEBEAR Sh cs ITE NOBLY NUITS-St-GEORGES LATION COINTROLEE LE | correct |
 | 119803 | FE ros Ynug | wrong |
@@ -91,7 +91,7 @@ Right wine first: 41/100. In the top 5: 51/100. Right producer first: 48/100. No
 | 181199 | EE Sommaire Donkin st OREGON Ro Zacher PINOT NOIR DUNDEE HIL | wrong |
 | 185481 | GOLUMBIACREST Noy Loon JE UE Covbn fi NYON VINEYARD Seal PRS | wrong |
 | 185866 | Na TN oR lo Thal Vig dy Na Xn AN IN Bl ih gi Ta SWORN Aq AN  | wrong |
-| 186843 | PINOT NOIR ese ot can ete cc dyfrences andadd adap foclitye  | wrong |
+| 186843 | PINOT NOIR ese ot can ete cc dyfrences andadd adap foclitye  | correct |
 | 187359 | Ee AMILY gE Ng En Ny KV MOUNT veri | wrong |
 | 187681 | asd hr FUME | wrong |
 | 188472 | ERT Amphorqg TR bi sams Cabernet Franc Pedroni Qineyard ky D | correct |
@@ -102,5 +102,5 @@ Right wine first: 41/100. In the top 5: 51/100. Right producer first: 48/100. No
 | 195476 | ALEX NDER Cy | wrong |
 | 195831 | SET ie EE CORMILITSA ws Wont froin Hely Wi cillhes Tres KROK | correct |
 | 196718 | Ve Wi IG Select EE | wrong |
-| 196838 | Lan MERCO URI ESTATE WALL ICTA ICALLISTO PROTECTED GEOGRAPHI | in top 5 (#5) |
+| 196838 | Lan MERCO URI ESTATE WALL ICTA ICALLISTO PROTECTED GEOGRAPHI | wrong |
 | 198580 | CC NY aN NY HEA Bis NT PRET Ry LAKE CHALICE Rg WARLBOROUGH B | correct |

@@ -11,6 +11,8 @@ export interface LabelReading {
   grapes: string[];
   visible_text: string[];
   confidence: "high" | "medium" | "low";
+  /** Read on the phone without Claude (src/lib/ocr.ts): wine_name holds all the words read. */
+  onDevice?: boolean;
 }
 
 export const WINE_COLOURS = ["Red", "White", "Rosé", "Orange", "Sparkling", "Dessert", "Fortified"] as const;

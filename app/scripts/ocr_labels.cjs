@@ -14,8 +14,8 @@ const dir = process.argv[2], out = process.argv[3];
   const res = {}; const t0 = Date.now();
   await Promise.all(files.map(async (f) => {
     const t = Date.now();
-    const { data } = await sched.addJob('recognize', path.join(dir, f));
-    res[f.replace('.jpeg', '')] = { text: data.text, conf: data.confidence, ms: Date.now() - t };
+    const { data } = await sched.addJob('recognize', path.join(dir, f), {}, { text: true, blocks: true });
+    res[f.replace('.jpeg', '')] = { text: data.text, conf: data.confidence, ms: Date.now() - t, words: (data.blocks || []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines.flatMap((l) => l.words.map((w) => [w.text, Math.round(w.confidence)])))) };
   }));
   fs.writeFileSync(out, JSON.stringify(res, null, 1));
   console.log('read', files.length, 'labels in', Math.round((Date.now() - t0) / 1000), 's');

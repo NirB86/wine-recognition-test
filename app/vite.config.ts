@@ -48,9 +48,12 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
+        // The on-device text reader is big and only needed without Claude: cached when first used.
+        globIgnores: ["ocr/**"],
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
           // The 100K-wine list: cached after the first load so search works offline.
+          { urlPattern: /\/ocr\//, handler: "CacheFirst", options: { cacheName: "text-reader", expiration: { maxEntries: 6 } } },
           { urlPattern: /\/data\/wines\.json$/, handler: "CacheFirst", options: { cacheName: "wine-data", expiration: { maxEntries: 2 } } },
           { urlPattern: /^https:\/\/tile\.openstreetmap\.org\//, handler: "CacheFirst",
             options: { cacheName: "map-tiles", expiration: { maxEntries: 500, maxAgeSeconds: 60 * 60 * 24 * 30 } } },

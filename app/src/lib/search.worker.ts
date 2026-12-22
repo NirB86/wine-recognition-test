@@ -54,6 +54,8 @@ function matchReading(r: LabelReading, inCollection: Set<string>) {
   const opts: SearchOptions = {
     country: r.country || null, type: r.wine_type === "unknown" ? null : r.wine_type, grapes: r.grapes, limit: 5,
   };
+  // Words read on the phone: a plain search does best with them (reports/20261222-ocr).
+  if (r.onDevice) return both(r.wine_name, { limit: 5 }, inCollection);
   let best = both(`${r.producer} ${r.wine_name}`, { ...opts, coverageWeight: 0.7 }, inCollection);
   if (!best.length || best[0].score < 90) {
     const text = (r.visible_text ?? []).join(" ").slice(0, 300);

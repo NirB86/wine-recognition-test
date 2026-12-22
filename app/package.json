@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "description": "Have I tasted it? A personal wine memory (PWA).",
   "scripts": {
-    "dev": "vite --host",
-    "build": "tsc -p . && vite build",
+    "dev": "node scripts/copy-ocr.cjs && vite --host",
+    "build": "node scripts/copy-ocr.cjs && tsc -p . && vite build",
     "preview": "vite preview --host",
     "test": "vitest run",
     "build-data": "python3 scripts/build_dataset.py ../data/XWines_Full_100K_wines.csv"
@@ -15,12 +15,14 @@
     "@fontsource/bodoni-moda": "^5.3.1",
     "@fontsource/inter": "^5.3.2",
     "@supabase/supabase-js": "^2.121.0",
+    "@tesseract.js-data/eng": "^1.0.0",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
     "leaflet": "1.9",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.8"
+    "react-router-dom": "^7.18.8",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@types/leaflet": "^1.9.23",

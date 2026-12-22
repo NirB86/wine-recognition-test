@@ -73,10 +73,12 @@ const step = async (name, fn) => { try { await fn(); console.log('ok  ', name); 
     await page.screenshot({ path: S + '07-result-other.png' });
   });
 
-  await step('scan when not signed in shows setup message', async () => {
+  await step('scan without Claude reads the words on the phone', async () => {
     await page.goto(BASE + '#/');
     await page.setInputFiles('input[type=file]', LABEL);
-    await page.getByText(/sign in under Settings/i).first().waitFor();
+    await page.getByText('Words read on this phone').waitFor({ timeout: 60000 });
+    await page.getByText(/Read without Claude \(To read labels, sign in under Settings/).waitFor();
+    await page.getByText('Origem Merlot').first().waitFor();
     await page.screenshot({ path: S + '08-scan-nopass.png' });
   });
 

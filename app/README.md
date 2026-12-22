@@ -100,6 +100,10 @@ SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=<anon key it prints> node 
 
 When the app runs inside Claude (the preview artifact) and no Vercel passcode is set, label photos and wine descriptions go to Claude on the viewer's own account (`src/lib/ai.ts`). The first time, Claude asks the viewer to allow it. Both paths use the same instructions, from `src/lib/prompts.ts`.
 
+## Without Claude
+
+When Claude can't read a photo (no key, not signed in, offline), the app reads the words on the label itself with a free text reader that runs on the phone (`src/lib/ocr.ts`, Tesseract, about 7 MB downloaded the first time it's needed). It reads words, not meaning: on the 100 test labels the right wine came first 42 times, and the right producer 49 times ([report](../reports/20261222-ocr/report.md)). The search box also has a **Paste** button for text copied with the phone's own Live Text or Google Lens, which reads better.
+
 ## Not done yet
 
 - **Label reading against the real API:** it isn't tested with real photos yet, because the build environment had no Claude key. Run `python ../recognition_test.py photos data/XWines_Test_100_labels --limit 20` with a key to measure it.
