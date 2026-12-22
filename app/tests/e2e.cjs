@@ -109,6 +109,19 @@ const typeSearch = async (text) => {
     await page.getByText("You've tasted this vintage").waitFor();
   });
 
+  await step('scan log in settings', async () => {
+    await page.goto(BASE + '#/settings');
+    const box = page.getByRole('group', { name: 'Scan results' });
+    await box.getByText('Scans').waitFor();
+    const nums = await box.locator('b').allInnerTexts();
+    console.log('     scan log:', nums.join(' / '));
+    if (Number(nums[0]) < 2 || Number(nums[1]) < 1) throw new Error('scan log totals ' + nums);
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save the scan log as a file' }).click()]);
+    const csv = require('fs').readFileSync(await dl.path(), 'utf8');
+    if (!/^at,source,reader,outcome/.test(csv) || !/picked,1,/.test(csv)) throw new Error('scan log file: ' + csv.slice(0, 200));
+    await page.screenshot({ path: S + '10b-scan-log.png', fullPage: true });
+  });
+
   await step('want to try + private wine', async () => {
     await page.goto(BASE + '#/');
     await typeSearch('Domaine Imaginaire Cuvee Zzyzx');

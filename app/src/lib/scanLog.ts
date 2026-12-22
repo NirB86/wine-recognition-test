@@ -1,0 +1,73 @@
+// A log of label scans, kept on this phone only (not synced), to measure how well recognition works
+// on real bottles: what was read, what was suggested, what you picked, how long it took.
+// Exported from Settings → Your data.
+import { db } from "./db";
+
+export interface ScanEntry {
+  id: string; // the photo's id
+  at: string; // ISO time the scan started
+  source: "camera" | "photo"; // the bottle camera (with its label crop), or a picked/other photo
+  reader: "claude" | "phone" | "failed";
+  why?: string; // why the phone read it, or why it failed
+  read: string; // what was read, shortened
+  vintage: number | null;
+  suggestions: { key: string; name: string; score: number }[];
+  readMs?: number; // time to read the label
+  totalMs?: number; // time until there were suggestions
+  /** What happened: picked the suggestion at this rank (1 = first), added a private wine, or left. */
+  outcome: "pending" | "picked" | "private" | "left";
+  rank?: number;
+  chosen?: string; // the chosen wine's key
+}
+
+const KEY = "scanLog";
+const MAX = 500;
+
+async function update(fn: (log: ScanEntry[]) => ScanEntry[]) {
+  await db.transaction("rw", db.kv, async () => {
+    const log = ((await db.kv.get(KEY))?.value as ScanEntry[] | undefined) ?? [];
+    await db.kv.put({ key: KEY, value: fn(log).slice(-MAX) });
+  });
+}
+
+export async function scanLog(): Promise<ScanEntry[]> {
+  return ((await db.kv.get(KEY))?.value as ScanEntry[] | undefined) ?? [];
+}
+
+export function logScan(e: ScanEntry) {
+  return update((log) => [...log.filter((x) => x.id !== e.id), e]).catch(() => {});
+}
+
+export function logOutcome(id: string, patch: Partial<ScanEntry>) {
+  return update((log) => log.map((x) => (x.id === id ? { ...x, ...patch } : x))).catch(() => {});
+}
+
+export async function clearScanLog() {
+  await db.kv.delete(KEY);
+}
+
+/** Totals for Settings: scans, right first, in the top 5, no suggestion picked, median time. */
+export function summarise(log: ScanEntry[]) {
+  const done = log.filter((e) => e.outcome !== "pending");
+  const picked = done.filter((e) => e.outcome === "picked");
+  const times = log.map((e) => e.totalMs).filter((x): x is number => typeof x === "number").sort((a, b) => a - b);
+  return {
+    scans: log.length,
+    first: picked.filter((e) => e.rank === 1).length,
+    top5: picked.filter((e) => (e.rank ?? 99) <= 5).length,
+    missed: done.filter((e) => e.outcome === "private").length,
+    left: log.filter((e) => e.outcome === "left" || e.outcome === "pending").length,
+    medianSec: times.length ? Math.round(times[Math.floor(times.length / 2)] / 100) / 10 : null,
+  };
+}
+
+/** The log as a spreadsheet (CSV), one scan a row. */
+export function toCsv(log: ScanEntry[]): string {
+  const cols = ["at", "source", "reader", "outcome", "rank", "chosen", "top suggestion", "top score", "read", "vintage", "read ms", "total ms", "why"];
+  const q = (v: unknown) => {
+    const s = v === undefined || v === null ? "" : String(v);
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const rows = log.map((e) => [e.at, e.source, e.reader, e.outcome, e.rank, e.chosen, e.suggestions[0]?.name, e.suggestions[0]?.score, e.read, e.vintage, e.readMs, e.totalMs, e.why].map(q).join(","));
+  return [cols.join(","), ...rows].join("\n");
+}

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AccountSync } from "../components/AccountSync";
+import { ScanLogBox } from "../components/ScanLogBox";
 import { BackIcon } from "../components/Icons";
 import { getSetting, setSetting, today } from "../lib/db";
 import { download, exportAll, importAll } from "../lib/exportData";
@@ -125,6 +126,8 @@ export function Settings() {
           {persisted && <span className="small muted">The browser keeps this data permanently.</span>}
           {usage && <span className="small muted">{usage}</span>}
         </section>
+
+        <ScanLogBox />
 
         <section className="stack gap-12">
           <span className="eyebrow">Text size</span>

@@ -13,6 +13,8 @@ export interface LabelReading {
   confidence: "high" | "medium" | "low";
   /** Read on the phone without Claude (src/lib/ocr.ts): wine_name holds all the words read. */
   onDevice?: boolean;
+  /** On-device reading: every word with the reader's confidence (0-100), for the search's noise filter. */
+  readerWords?: [string, number][];
 }
 
 export const WINE_COLOURS = ["Red", "White", "Rosé", "Orange", "Sparkling", "Dessert", "Fortified"] as const;

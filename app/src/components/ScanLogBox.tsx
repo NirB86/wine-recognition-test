@@ -1,0 +1,54 @@
+// Settings: the scan log's totals, and ways to get it off the phone (copy, file) or clear it.
+import { useEffect, useState } from "react";
+import { clearScanLog, scanLog, summarise, toCsv, type ScanEntry } from "../lib/scanLog";
+import { download } from "../lib/exportData";
+import { today } from "../lib/db";
+
+export function ScanLogBox() {
+  const [log, setLog] = useState<ScanEntry[] | null>(null);
+  const [msg, setMsg] = useState("");
+  const [manual, setManual] = useState("");
+  useEffect(() => void scanLog().then(setLog), []);
+  if (!log) return null;
+  const s = summarise(log);
+  const csv = () => new Blob([toCsv(log)], { type: "text/csv" });
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(toCsv(log!));
+      setMsg("Copied. Paste it into a message, a note or a spreadsheet.");
+    } catch {
+      setManual(toCsv(log!)); // copying not allowed here: show it to copy by hand
+    }
+  }
+
+  return (
+    <section className="stack gap-12" aria-labelledby="scanlog-head">
+      <span className="eyebrow" id="scanlog-head">Scan log</span>
+      <p className="small muted">Every label scan is noted on this phone (never synced): what was read, what was suggested and what you picked. Useful to see how well recognition works on your bottles.</p>
+      {s.scans === 0 ? <p className="small">No scans yet.</p> : (
+        <div className="facts-row" role="group" aria-label="Scan results">
+          <div className="stack gap-2"><span className="caps">Scans</span><b>{s.scans}</b></div>
+          <div className="stack gap-2"><span className="caps">1st right</span><b>{s.first}</b></div>
+          <div className="stack gap-2"><span className="caps">Top 5</span><b>{s.top5}</b></div>
+          <div className="stack gap-2"><span className="caps">Missed</span><b>{s.missed + s.left}</b></div>
+          <div className="stack gap-2"><span className="caps">Median</span><b>{s.medianSec !== null ? `${s.medianSec} s` : "—"}</b></div>
+        </div>
+      )}
+      {s.scans > 0 && (
+        <div className="row gap-8" style={{ flexWrap: "wrap" }}>
+          <button className="btn" onClick={copy}>Copy the scan log</button>
+          <button className="btn link small" onClick={() => download(csv(), `cepage-scans-${today()}.csv`)}>Save the scan log as a file</button>
+          <button className="btn link small" onClick={async () => {
+            if (!confirm("Clear the scan log? Your wines and tastings stay.")) return;
+            await clearScanLog();
+            setLog([]);
+            setMsg("Scan log cleared.");
+          }}>Clear</button>
+        </div>
+      )}
+      {manual && <textarea aria-label="Your scan log" readOnly value={manual} rows={5} style={{ width: "100%", fontSize: 12 }} onFocus={(e) => e.target.select()} />}
+      {msg && <div className="notice" role="status">{msg}</div>}
+    </section>
+  );
+}

@@ -8,6 +8,8 @@ import { StatusBadge } from "./Home";
 import { AiError, readLabel, shrinkImage } from "../lib/ai";
 import { db, ensureVintage, ensureWine } from "../lib/db";
 import { readLabelOnDevice } from "../lib/ocr";
+import { handoff } from "../lib/handoff";
+import { logOutcome, logScan } from "../lib/scanLog";
 import { useCollectionKeys, useStatuses } from "../lib/hooks";
 import { search, type ScoredEntry } from "../lib/searchClient";
 import type { LabelReading } from "../lib/types";
@@ -15,14 +17,14 @@ import type { LabelReading } from "../lib/types";
 const MATCH = 80; // same threshold as the recognition test
 
 /** Claude, or when Claude can't be reached or isn't set up, the text reader on the phone. */
-async function readAnyway(photo: Blob, onFallback: (why: AiError) => void, onProgress?: (stage: "loading" | "reading", share: number) => void): Promise<LabelReading> {
+async function readAnyway(photo: Blob, onFallback: (why: AiError) => void, onProgress?: (stage: "loading" | "reading", share: number) => void, label?: Blob): Promise<LabelReading> {
   try {
     return await readLabel(photo);
   } catch (e) {
     if (!(e instanceof AiError)) throw e;
     onFallback(e);
     try {
-      return await readLabelOnDevice(photo, onProgress);
+      return await readLabelOnDevice(photo, onProgress, label);
     } catch (e2) {
       throw e2 instanceof Error && e2.message.startsWith("Couldn't read") ? e2 : e; // reader failed to load: show why Claude didn't work
     }
@@ -80,19 +82,34 @@ export function Scan() {
     if (!photoId || started.current) return;
     started.current = true;
     (async () => {
+      const t0 = Date.now();
+      const at = new Date().toISOString();
+      let label: Blob | undefined;
+      let fellBack: AiError | null = null;
       try {
         const p = await db.photos.get(photoId);
         if (!p) throw new Error("Photo not found.");
         const small = await shrinkImage(p.blob);
         await db.photos.update(photoId, { blob: small }); // keep the smaller copy
-        const r = await readAnyway(small, setNoClaude, (stage, share) => setProgress({ stage, share }));
+        label = handoff.take(photoId); // the label cut from the camera picture, when it came from there
+        const r = await readAnyway(small, (why) => { fellBack = why; setNoClaude(why); }, (stage, share) => setProgress({ stage, share }), label);
+        const readMs = Date.now() - t0;
         setReading(r);
         setVintage(r.vintage ?? null);
         const h = await search.matchReading(r, inColl);
         setHits(h);
         if (h[0] && h[0].score >= MATCH) setPick(h[0]);
+        const why = fellBack as AiError | null;
+        void logScan({
+          id: photoId, at, source: label ? "camera" : "photo", reader: r.onDevice ? "phone" : "claude", why: why?.message,
+          read: (r.onDevice ? r.wine_name : `${r.producer} ${r.wine_name}`).slice(0, 160), vintage: r.vintage ?? null,
+          suggestions: h.slice(0, 5).map((x) => ({ key: x.key, name: `${x.winery} ${x.name}`, score: Math.round(x.score) })),
+          readMs, totalMs: Date.now() - t0, outcome: "pending",
+        });
       } catch (e) {
         setError(e as Error);
+        void logScan({ id: photoId, at, source: label ? "camera" : "photo", reader: "failed", why: (e as Error).message, read: "", vintage: null,
+          suggestions: [], totalMs: Date.now() - t0, outcome: "left" });
       }
     })();
   }, [photoId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -111,8 +128,19 @@ export function Scan() {
     }
   }
 
+  // A scan left without picking a wine counts as "left" in the scan log.
+  const outcome = useRef<"pending" | "done">("pending");
+  useEffect(() => () => {
+    if (photoId && outcome.current === "pending") void logOutcome(photoId, { outcome: "left" });
+  }, [photoId]);
+
   async function confirm() {
     if (!pick || vintage === null) return;
+    if (photoId) {
+      outcome.current = "done";
+      const rank = (hits ?? []).findIndex((h) => h.key === pick.key) + 1;
+      void logOutcome(photoId, { outcome: "picked", rank: rank || undefined, chosen: pick.key });
+    }
     await ensureWine(pick);
     const w = await db.wines.get(pick.key);
     if (w && !w.labelPhotoId && photoId) await db.wines.update(pick.key, { labelPhotoId: photoId });
@@ -216,7 +244,11 @@ export function Scan() {
                   <StatusBadge s={statuses.get(h.key)} />
                 </button>
               ))}
-              <Link to={privateLink()} className="list-row">
+              <Link to={privateLink()} className="list-row" onClick={() => {
+                if (!photoId) return;
+                outcome.current = "done";
+                void logOutcome(photoId, { outcome: "private" });
+              }}>
                 <span className="gold row"><PlusIcon /></span>
                 <span className="small gold" style={{ fontWeight: 500 }}>None of these: add it as a private wine</span>
               </Link>

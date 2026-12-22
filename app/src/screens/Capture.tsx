@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { CameraIcon, CloseIcon } from "../components/Icons";
 import { bottleFit, FIT_H, FIT_W, toGrey } from "../lib/bottleFit";
 import { savePhoto } from "../lib/db";
+import { handoff } from "../lib/handoff";
 
 const HOLD_MS = 900; // how long the bottle must stay in place before the photo is taken
 
@@ -133,15 +134,25 @@ export function Capture() {
     c.getContext("2d")!.drawImage(v, sx, sy, sw, sh, 0, 0, c.width, c.height);
     const blob = await new Promise<Blob | null>((res) => c.toBlob(res, "image/jpeg", 0.9));
     if (!blob) return setBusy(false);
+    // The label on its own, at the camera's full sharpness: the body's width (labels wrap round), from a
+    // little above the brackets to a little below. In a whole-bottle photo the label is too small to read well.
+    const lx = (box.x + BODY_X.x0 * box.s - ox) / k, lw = ((BODY_X.x1 - BODY_X.x0) * box.s) / k;
+    const ly = (box.y + (LABEL.y - 24) * box.s - oy) / k, lh = ((LABEL.h + 48) * box.s) / k;
+    const lc = document.createElement("canvas");
+    lc.width = Math.round(Math.min(lw, v.videoWidth - Math.max(0, lx)));
+    lc.height = Math.round(Math.min(lh, v.videoHeight - Math.max(0, ly)));
+    lc.getContext("2d")!.drawImage(v, Math.max(0, lx), Math.max(0, ly), lc.width, lc.height, 0, 0, lc.width, lc.height);
+    const label = await new Promise<Blob | null>((res) => lc.toBlob(res, "image/jpeg", 0.92));
     navigator.vibrate?.(30);
-    await done(blob);
+    await done(blob, label ?? undefined);
   }
 
   shootRef.current = shoot;
 
-  async function done(blob: Blob | undefined) {
+  async function done(blob: Blob | undefined, label?: Blob) {
     if (!blob) return;
     const id = await savePhoto(blob);
+    if (label) handoff.put(id, label);
     nav(`/scan/${id}`, { replace: true });
   }
 

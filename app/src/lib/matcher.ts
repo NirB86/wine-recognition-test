@@ -76,6 +76,37 @@ export class Matcher {
     return this.entries.length;
   }
 
+  /**
+   * Words read off a label by the phone's text reader, cleaned for searching: noise goes ("We ea Es fll"),
+   * words the wine list knows stay, and near-misses are corrected to the listed word ("meursauet" -> "meursault").
+   * words: [text, reader's confidence 0-100].
+   */
+  readerQuery(words: [string, number][], minConf = 60): string {
+    const out: string[] = [];
+    for (const [text, conf] of words) {
+      for (const t of tokens(text)) {
+        if (/^\d+$/.test(t)) continue;
+        if (this.wordIndex.has(t)) {
+          // A listed word: keep it, but a two-letter one only when the reader is sure ("il", "al" are mostly noise).
+          if (t.length >= 3 || conf >= minConf) out.push(t);
+          continue;
+        }
+        // Not listed: keep it as read when it looks like a misreading of a listed word (the search
+        // corrects it itself); drop it when nothing in the list is close (noise such as "fll", "ea").
+        if (t.length >= 4 && this.hasNear(t)) out.push(t);
+      }
+    }
+    return [...new Set(out)].join(" ");
+  }
+
+  private hasNear(t: string): boolean {
+    for (const w of this.sortedWords) {
+      if (Math.abs(w.length - t.length) > 2) continue;
+      if (w.startsWith(t) || ratio(t, w) >= 75) return true;
+    }
+    return false;
+  }
+
   rarity(word: string): number {
     const n = this.wordIndex.get(word)?.length ?? 0;
     return Math.log((this.entries.length + 1) / (n + 1));
