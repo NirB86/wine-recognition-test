@@ -1,5 +1,6 @@
 // A tasting as a picture to send (WhatsApp, Messages…): paper and ink, like the app.
 import { db } from "./db";
+import { serving } from "./serving";
 import { ratingWord, vintageLabel, type StoredWine, type Tasting } from "./types";
 
 const W = 1080;
@@ -25,7 +26,18 @@ async function photoBitmap(id?: string): Promise<ImageBitmap | null> {
   return p ? createImageBitmap(p.blob).catch(() => null) : null;
 }
 
-export async function tastingCard(w: Pick<StoredWine, "winery" | "name" | "region" | "country" | "labelPhotoId">, t: Tasting): Promise<Blob> {
+type CardWine = Pick<StoredWine, "winery" | "name" | "region" | "country" | "labelPhotoId"> & {
+  type?: string; grapes?: string[]; body?: string; acidity?: string; abv?: number | null; food?: string[];
+};
+
+/** A serving tip in a few words: "Delicate or oily fish (salmon…): firm tannin…" → "Delicate or oily fish". */
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+const short = (s: string) => s.split(":")[0].replace(/\s*\([^)]*\)/g, "").trim();
+
+export async function tastingCard(w: CardWine, t: Tasting): Promise<Blob> {
+  // Make sure the fonts the picture uses are loaded (a canvas won't wait for them).
+  await Promise.all(["900 46px Fraunces", "600 76px Fraunces", "500 56px Caveat", "600 28px 'Instrument Sans'", "700 24px 'Instrument Sans'"]
+    .map((f) => document.fonts?.load(f).catch(() => null)));
   await document.fonts?.ready;
   const c = document.createElement("canvas");
   c.width = W;
@@ -69,11 +81,11 @@ export async function tastingCard(w: Pick<StoredWine, "winery" | "name" | "regio
   y += 20;
   ctx.fillStyle = ink;
   ctx.font = "600 76px Fraunces, Georgia, serif";
-  for (const l of wrap(ctx, w.name, textRight - 96).slice(0, 4)) { ctx.fillText(l, 96, y + 50); y += 86; }
+  for (const l of wrap(ctx, w.name, textRight - 96).slice(0, 2)) { ctx.fillText(l, 96, y + 50); y += 86; }
   y += 50;
   ctx.font = "500 36px 'Instrument Sans', sans-serif";
-  for (const l of wrap(ctx, `${vintageLabel(t.year)} · ${[w.region, w.country].filter(Boolean).join(", ")}`, textRight - 96).slice(0, 3)) { ctx.fillText(l, 96, y); y += 46; }
-  y = Math.max(y + 90, 680);
+  for (const l of wrap(ctx, `${vintageLabel(t.year)} · ${[w.region, w.country].filter(Boolean).join(", ")}`, textRight - 96).slice(0, 2)) { ctx.fillText(l, 96, y); y += 46; }
+  y = Math.max(y + 80, 650);
 
   // Stars and the WSET word.
   ctx.fillStyle = gold;
@@ -82,19 +94,58 @@ export async function tastingCard(w: Pick<StoredWine, "winery" | "name" | "regio
   ctx.fillText("★".repeat(full) + (t.rating % 1 ? "½" : ""), 96, y);
   ctx.font = "600 44px 'Instrument Sans', sans-serif";
   ctx.fillText(`${t.rating} · ${ratingWord(t.rating)}`, 96, y + 70);
-  y += 150;
+  y += 140;
 
   ctx.fillStyle = ink;
   const note = t.notes?.trim() || t.aromas.slice(0, 5).join(", ").toLowerCase();
   if (note) {
     ctx.font = "500 56px Caveat, cursive";
-    for (const l of wrap(ctx, `“${note}”`, W - 192).slice(0, 4)) { ctx.fillText(l, 96, y); y += 64; }
+    const lines = wrap(ctx, `“${note}”`, W - 192);
+    if (lines.length > 2) lines[1] = `${lines[1].replace(/[”.,;]*$/, "")}…”`;
+    for (const l of lines.slice(0, 2)) { ctx.fillText(l, 96, y); y += 64; }
     y += 20;
   }
   if (t.notes?.trim() && t.aromas.length) {
     ctx.font = "500 30px 'Instrument Sans', sans-serif";
     ctx.fillStyle = "#5E5650";
-    ctx.fillText(t.aromas.slice(0, 5).join(" · ").toUpperCase().slice(0, 52), 96, Math.min(y, H - 190));
+    ctx.fillText(t.aromas.slice(0, 5).join(" · ").toUpperCase().slice(0, 52), 96, Math.min(y, 925));
+  }
+
+  // How to serve: an oxblood band across the card.
+  if (w.type) {
+    const s = serving({ type: w.type, grapes: w.grapes ?? [], body: w.body, acidity: w.acidity, abv: w.abv, food: w.food, year: t.year, name: w.name, region: w.region });
+    const top = 945, bottom = 1180;
+    ctx.fillStyle = gold;
+    ctx.fillRect(51, top, W - 102, bottom - top);
+    const cream = "#F4EEE3";
+    ctx.fillStyle = cream;
+    ctx.font = "700 24px 'Instrument Sans', sans-serif";
+    ctx.fillText(spaced("HOW TO SERVE"), 96, top + 50);
+    const cols: [string, string][] = [
+      ["SERVE AT", s.temp.c],
+      ["DECANT", s.decantShort ? s.decantShort.replace(/^decant\s*/, "").replace(/^off the sediment$/, "Gently") : "No need"],
+      ["PAIRS WITH", s.food.slice(0, 2).map((f, i) => (i ? lowerFirst(f) : f)).join(", ")],
+    ];
+    const xs = [96, 380, 590];
+    cols.forEach(([k, v], i) => {
+      ctx.font = "600 20px 'Instrument Sans', sans-serif";
+      ctx.globalAlpha = 0.8;
+      ctx.fillText(spaced(k), xs[i], top + 100);
+      ctx.globalAlpha = 1;
+      if (i < 2) {
+        ctx.font = "900 46px Fraunces, Georgia, serif";
+        ctx.fillText(v, xs[i], top + 150);
+      } else {
+        ctx.font = "600 28px 'Instrument Sans', sans-serif";
+        wrap(ctx, v, W - 96 - xs[i]).slice(0, 2).forEach((l, j) => ctx.fillText(l, xs[i], top + 138 + j * 34));
+      }
+    });
+    const avoid = s.avoid.slice(0, 2).map((a) => lowerFirst(short(a))).join(" · ");
+    if (avoid) {
+      ctx.font = "500 26px 'Instrument Sans', sans-serif";
+      const line = wrap(ctx, `✕ Avoid: ${avoid}`, W - 192)[0];
+      ctx.fillText(line, 96, bottom - 28);
+    }
   }
 
   ctx.fillStyle = "#5E5650";
@@ -103,6 +154,11 @@ export async function tastingCard(w: Pick<StoredWine, "winery" | "name" | "regio
   ctx.fillText([when, t.place, t.people && `with ${t.people}`].filter(Boolean).join(" · ").slice(0, 56), 96, H - 110);
 
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("Couldn't draw the picture"))), "image/png"));
+}
+
+/** Letter-spaced caps, drawn with thin spaces (canvas letterSpacing isn't everywhere yet). */
+function spaced(s: string) {
+  return s.split("").join("\u200A");
 }
 
 /** Share through the phone's share sheet; where that isn't possible, download the picture. */
