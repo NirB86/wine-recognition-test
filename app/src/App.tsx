@@ -11,6 +11,7 @@ import { MapScreen } from "./screens/Map";
 import { PrivateWine } from "./screens/PrivateWine";
 import { Result } from "./screens/Result";
 import { Scan } from "./screens/Scan";
+import { Capture } from "./screens/Capture";
 import { Profile } from "./screens/Profile";
 import { Settings } from "./screens/Settings";
 import { TastingForm } from "./screens/Tasting";
@@ -50,6 +51,7 @@ function Shell() {
         <Route path="/collection" element={<Collection />} />
         <Route path="/map" element={<MapScreen />} />
         <Route path="/scan/:photoId" element={<Scan />} />
+        <Route path="/capture" element={<Capture />} />
         <Route path="/find" element={<Find />} />
         <Route path="/add" element={<PrivateWine />} />
         <Route path="/settings" element={<Settings />} />

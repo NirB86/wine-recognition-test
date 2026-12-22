@@ -148,7 +148,7 @@ export function Home() {
             </div>
           )}
           <Link to="/find" className="small">Don't know the name? Find by colour, country and grape</Link>
-          <button className="btn" style={{ alignSelf: "flex-start", marginTop: 8 }} onClick={() => fileRef.current?.click()}><CameraIcon s={18} />Scan the label instead</button>
+          <button className="btn" style={{ alignSelf: "flex-start", marginTop: 8 }} onClick={() => nav("/capture")}><CameraIcon s={18} />Scan the label instead</button>
           <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
         </div>
       </div>
@@ -219,7 +219,7 @@ export function Home() {
         <button className="dock-field" onClick={openSearch} aria-label="Search: have I tasted it?">have I tasted it?</button>
         {canPaste && <button className="btn" style={{ height: 44, padding: "0 10px" }} onClick={pasteName} aria-label="Paste a copied name">Paste</button>}
         <button className="btn primary" style={{ width: 56, height: 56, padding: 0, borderRadius: 28, flexShrink: 0 }} aria-label="Scan a label with the camera"
-          onClick={() => fileRef.current?.click()}>
+          onClick={() => nav("/capture")}>
           <CameraIcon />
         </button>
         <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />

@@ -1,0 +1,216 @@
+// The label camera: a live picture with a wine bottle drawn over it. Line the bottle up inside the
+// outline, with the label in the bracketed space, and the photo is cut to the bottle.
+// Falls back to the phone's own camera when the live camera can't be opened.
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { CameraIcon, CloseIcon } from "../components/Icons";
+import { bottleFit, FIT_H, FIT_W, toGrey } from "../lib/bottleFit";
+import { savePhoto } from "../lib/db";
+
+const HOLD_MS = 900; // how long the bottle must stay in place before the photo is taken
+
+// The most common bottle: a 750 ml Bordeaux, 300 mm tall and 75 mm across, with a 30 mm neck and short,
+// high shoulders. Drawn in a 200 × 520 box (1 mm = 1.73 units): collar, neck, shoulders, body.
+const BOTTLE = "M74 4 q0 -4 4 -4 h44 q4 0 4 4 v14 q0 4 -2 4 v92 c0 22 41 26 41 56 v340 q0 10 -10 10 h-110 q-10 0 -10 -10 v-340 c0 -30 41 -34 41 -56 v-92 q-2 0 -2 -4 z";
+const VB = { w: 200, h: 520 };
+const BODY_X = { x0: 35, x1: 165 }; // the body's sides
+const LABEL = { x: 47, y: 280, w: 106, h: 170 }; // the label space: about 100 mm tall, 40 mm up from the base
+
+type Box = { x: number; y: number; s: number }; // where the bottle sits on screen, and its scale
+
+export function Capture() {
+  const nav = useNavigate();
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const pickRef = useRef<HTMLInputElement>(null);
+  const [state, setState] = useState<"starting" | "live" | "failed">("starting");
+  const [size, setSize] = useState({ w: 390, h: 700 });
+  const [torch, setTorch] = useState<boolean | null>(null); // null: the camera has no torch
+  const [flash, setFlash] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [green, setGreen] = useState(false);
+  const [hint, setHint] = useState("Fit the bottle in the outline, label in the brackets");
+  const [hold, setHold] = useState(0); // 0-1, how far through holding still
+  const shootRef = useRef<() => void>(() => {});
+
+  useLayoutEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    let stream: MediaStream | null = null;
+    let alive = true;
+    (async () => {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error("no camera API");
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1440 } },
+        });
+        if (!alive) return stream.getTracks().forEach((t) => t.stop());
+        const v = videoRef.current!;
+        v.srcObject = stream;
+        await v.play().catch(() => {});
+        const caps = (stream.getVideoTracks()[0].getCapabilities?.() ?? {}) as { torch?: boolean };
+        if (caps.torch) setTorch(false);
+        setState("live");
+      } catch {
+        if (alive) setState("failed");
+      }
+    })();
+    return () => {
+      alive = false;
+      stream?.getTracks().forEach((t) => t.stop());
+    };
+  }, []);
+
+  // Fit the bottle: 74% of the height, at most 62% of the width, a little above the middle.
+  const s = Math.min((size.h * 0.74) / VB.h, (size.w * 0.62) / VB.w);
+  const box: Box = { s, x: (size.w - VB.w * s) / 2, y: (size.h - VB.h * s) / 2 - size.h * 0.03 };
+  const lbl = { x: box.x + LABEL.x * s, y: box.y + LABEL.y * s, w: LABEL.w * s, h: LABEL.h * s };
+
+  /** The video's displayed size and offset (object-fit: cover), to map screen points to video pixels. */
+  function cover(v: HTMLVideoElement) {
+    const k = Math.max(size.w / v.videoWidth, size.h / v.videoHeight);
+    return { k, ox: (size.w - v.videoWidth * k) / 2, oy: (size.h - v.videoHeight * k) / 2 };
+  }
+
+  // Watch the picture a few times a second: green when a bottle fills the outline, photo after holding still.
+  useEffect(() => {
+    if (state !== "live") return;
+    const c = document.createElement("canvas");
+    c.width = FIT_W;
+    c.height = FIT_H;
+    const ctx = c.getContext("2d", { willReadFrequently: true })!;
+    let streak = 0, since = 0;
+    const t = setInterval(() => {
+      const v = videoRef.current;
+      if (!v || !v.videoWidth || busy) return;
+      const { k, ox, oy } = cover(v);
+      ctx.drawImage(v, (box.x - ox) / k, (box.y - oy) / k, (VB.w * box.s) / k, (VB.h * box.s) / k, 0, 0, FIT_W, FIT_H);
+      const fit = bottleFit(toGrey(ctx.getImageData(0, 0, FIT_W, FIT_H).data));
+      streak = fit.ok ? streak + 1 : Math.min(streak, 0) - 1;
+      const on = streak >= 2; // two checks in a row, so a passing flicker doesn't count
+      setGreen(on);
+      setHint(on ? "Hold still…" : fit.hint);
+      if (!on) { since = 0; setHold(0); return; }
+      since ||= Date.now();
+      const p = Math.min(1, (Date.now() - since) / HOLD_MS);
+      setHold(p);
+      if (p >= 1) shootRef.current();
+    }, 150);
+    return () => clearInterval(t);
+  }, [state, box.x, box.y, box.s, busy]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function toggleTorch() {
+    const track = (videoRef.current?.srcObject as MediaStream | null)?.getVideoTracks()[0];
+    if (!track || torch === null) return;
+    try {
+      await track.applyConstraints({ advanced: [{ torch: !torch } as MediaTrackConstraintSet] });
+      setTorch(!torch);
+    } catch { /* not supported after all */ }
+  }
+
+  async function shoot() {
+    const v = videoRef.current;
+    if (!v || !v.videoWidth || busy) return;
+    setBusy(true);
+    setFlash(true);
+    // The video is shown with object-fit: cover; map the bottle's outline (with a margin) back to video pixels.
+    const { k, ox, oy } = cover(v);
+    const pad = 14 * box.s;
+    const left = box.x + BODY_X.x0 * box.s - pad, width = (BODY_X.x1 - BODY_X.x0) * box.s + pad * 2;
+    const sx = Math.max(0, (left - ox) / k), sy = Math.max(0, (box.y - pad - oy) / k);
+    const sw = Math.min(v.videoWidth - sx, width / k), sh = Math.min(v.videoHeight - sy, (VB.h * box.s + pad * 2) / k);
+    const c = document.createElement("canvas");
+    c.width = Math.round(sw);
+    c.height = Math.round(sh);
+    c.getContext("2d")!.drawImage(v, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    const blob = await new Promise<Blob | null>((res) => c.toBlob(res, "image/jpeg", 0.9));
+    if (!blob) return setBusy(false);
+    navigator.vibrate?.(30);
+    await done(blob);
+  }
+
+  shootRef.current = shoot;
+
+  async function done(blob: Blob | undefined) {
+    if (!blob) return;
+    const id = await savePhoto(blob);
+    nav(`/scan/${id}`, { replace: true });
+  }
+
+  return (
+    <div className="capture" ref={stageRef}>
+      <video ref={videoRef} className="capture-video" playsInline muted autoPlay />
+
+      {state !== "failed" && (
+        <svg className="capture-overlay" width={size.w} height={size.h} aria-hidden="true">
+          <defs>
+            <mask id="bottle-hole">
+              <rect width={size.w} height={size.h} fill="white" />
+              <path d={BOTTLE} transform={`translate(${box.x} ${box.y}) scale(${box.s})`} fill="black" />
+            </mask>
+            <clipPath id="label-clip"><rect x={lbl.x} y={lbl.y} width={lbl.w} height={lbl.h} /></clipPath>
+          </defs>
+          <rect width={size.w} height={size.h} fill="rgba(24,18,16,0.72)" mask="url(#bottle-hole)" />
+          <path d={BOTTLE} transform={`translate(${box.x} ${box.y}) scale(${box.s})`} fill="none"
+            stroke={green ? "#3FD47A" : "#F4EEE3"} strokeWidth={(green ? 4 : 2) / box.s}
+            strokeDasharray={green ? undefined : `${8 / box.s} ${6 / box.s}`} className={`capture-outline ${green ? "green" : ""}`} />
+          {/* corner brackets around the label space */}
+          {[[0, 0, 1, 1], [1, 0, -1, 1], [0, 1, 1, -1], [1, 1, -1, -1]].map(([cx, cy, dx, dy], i) => {
+            const x = lbl.x + cx * lbl.w, y = lbl.y + cy * lbl.h, L = Math.min(26, lbl.w * 0.2);
+            return <path key={i} d={`M${x} ${y + dy * L} V${y} H${x + dx * L}`} stroke={green ? "#3FD47A" : "#C4423C"} strokeWidth="3.5" fill="none" strokeLinecap="round" />;
+          })}
+          <g clipPath="url(#label-clip)" style={{ display: green ? "none" : undefined }}>
+            <rect className="capture-scan" x={lbl.x} y={lbl.y} width={lbl.w} height="3" fill="#C4423C" opacity="0.85"
+              style={{ ["--travel" as string]: `${lbl.h - 3}px` }} />
+          </g>
+          {!green && <text x={size.w / 2} y={lbl.y + lbl.h / 2} textAnchor="middle" dominantBaseline="middle" className="capture-label-hint">label here</text>}
+        </svg>
+      )}
+      {flash && <div className="capture-flash" onAnimationEnd={() => setFlash(false)} />}
+
+      <div className="capture-top">
+        <button className="capture-round" aria-label="Close" onClick={() => nav(-1)}><CloseIcon /></button>
+        <span className="capture-title" role="status" aria-live="polite" data-fit={green ? "green" : "no"}>{state === "live" ? hint : "Opening the camera…"}</span>
+        {torch !== null
+          ? <button className={`capture-round ${torch ? "on" : ""}`} aria-label={torch ? "Light off" : "Light on"} aria-pressed={torch} onClick={toggleTorch}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z" /></svg>
+            </button>
+          : <span style={{ width: 44 }} />}
+      </div>
+
+      {state === "failed" && (
+        <div className="capture-failed stack gap-12">
+          <p>The camera couldn't open here. You may need to allow it in your phone's settings, or use the phone's own camera.</p>
+          <button className="btn primary" onClick={() => fileRef.current?.click()}><CameraIcon s={18} />Use the phone's camera</button>
+        </div>
+      )}
+
+      <div className="capture-bottom">
+        <button className="capture-side" onClick={() => pickRef.current?.click()} aria-label="Choose a photo from your library">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="1.8" /><path d="m21 16-5-5-9 8" /></svg>
+          <span>Photos</span>
+        </button>
+        <button className={`capture-shutter ${green ? "green" : ""}`} aria-label="Take the photo" disabled={state !== "live" || busy} onClick={shoot}>
+          <svg viewBox="0 0 80 80" width="80" height="80" aria-hidden="true">
+            <circle cx="40" cy="40" r="36" fill="none" stroke="rgba(244,238,227,0.9)" strokeWidth="4" />
+            {hold > 0 && <circle cx="40" cy="40" r="36" fill="none" stroke="#3FD47A" strokeWidth="5" strokeLinecap="round"
+              strokeDasharray={`${hold * 226} 226`} transform="rotate(-90 40 40)" />}
+          </svg>
+          <span />
+        </button>
+        <span className="capture-side" aria-hidden="true" />
+      </div>
+
+      <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => done(e.target.files?.[0])} />
+      <input ref={pickRef} type="file" accept="image/*" hidden onChange={(e) => done(e.target.files?.[0])} />
+    </div>
+  );
+}
