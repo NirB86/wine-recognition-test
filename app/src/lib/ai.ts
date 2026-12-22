@@ -1,5 +1,8 @@
-// Calls the server function in api/claude.ts. The passcode is set once in Settings.
+// Asks Claude: through the app's server function (api/claude.ts, passcode set once in Settings),
+// or, when the app runs inside Claude (the artifact preview) and no passcode is set, through
+// Claude's own "sample" capability on the viewer's account.
 import { getSetting } from "./db";
+import { LABEL_PROMPT, LABEL_SCHEMA, SUMMARY_PROMPT } from "./prompts";
 import type { LabelReading } from "./types";
 
 export class AiError extends Error {
@@ -47,10 +50,83 @@ async function toBase64(blob: Blob): Promise<string> {
   return btoa(s);
 }
 
+// ---- inside Claude ----
+
+type SampleOpts = { images?: Blob[]; modelTier?: "quick" | "default" | "complex" };
+type Sample = ((input: string, o?: SampleOpts) => Promise<{ text: string }>) & {
+  json: <T>(input: string, o?: SampleOpts) => Promise<T>;
+  limits: () => Promise<{ images?: unknown }>;
+};
+let sampleP: Promise<Sample | null> | null = null;
+
+/** Claude's sample capability, when the app runs inside Claude; null elsewhere (never waits outside it). */
+function inClaude(): Promise<Sample | null> {
+  const c = (window as unknown as { claude?: { use?: (n: string) => Promise<unknown> } }).claude;
+  if (!c?.use) return Promise.resolve(null);
+  return (sampleP ??= c.use("sample").then((s) => (s as Sample) ?? null, () => null));
+}
+
+/** Use Claude-in-the-viewer only when no server passcode is set. */
+async function viaClaude(): Promise<Sample | null> {
+  if (await getSetting<string>("passcode", "")) return null;
+  return inClaude();
+}
+
+function sampleError(e: unknown): AiError {
+  const code = (e as { code?: string })?.code;
+  if (code === "not_granted" || code === "sampling_disabled" || code === "capability_disabled" || code === "not_declared")
+    return new AiError("Claude isn't allowed to read photos here. Type the name instead.", "setup");
+  if (code === "rate_limited") return new AiError("Claude is busy or your usage limit is reached. Try again later, or type the name.", "server");
+  if (code === "image_rejected" || code === "images_unavailable") return new AiError("This photo couldn't be sent to Claude. Try another, or type the name.", "server");
+  if (code === "refused") return new AiError("Claude couldn't read this photo. Type the name instead.", "server");
+  return new AiError("Couldn't reach Claude. Try again, or type the name.", "network");
+}
+
+const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+const strs = (v: unknown) => (Array.isArray(v) ? v.map(str).filter(Boolean) : []);
+const TYPES = LABEL_SCHEMA.properties.wine_type.enum as LabelReading["wine_type"][];
+
+/** Check the shape of a reading that did not come through the server's strict schema. */
+function asReading(v: unknown): LabelReading {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const year = Number(o.vintage);
+  return {
+    producer: str(o.producer), wine_name: str(o.wine_name),
+    vintage: Number.isInteger(year) && year > 1800 && year <= new Date().getFullYear() + 1 ? year : null,
+    country: str(o.country), region: str(o.region),
+    wine_type: TYPES.includes(o.wine_type as LabelReading["wine_type"]) ? (o.wine_type as LabelReading["wine_type"]) : "unknown",
+    grapes: strs(o.grapes), visible_text: strs(o.visible_text),
+    confidence: o.confidence === "high" || o.confidence === "medium" ? o.confidence : "low",
+  };
+}
+
 export async function readLabel(photo: Blob): Promise<LabelReading> {
+  const sample = await viaClaude();
+  if (sample) {
+    const fields = Object.keys(LABEL_SCHEMA.properties).join(", ");
+    try {
+      const v = await sample.json<unknown>(
+        `${LABEL_PROMPT}\n\nReply with only one JSON object with exactly these fields: ${fields}. ` +
+          `vintage is an integer or null; grapes and visible_text are arrays of strings; wine_type is one of ${TYPES.join(", ")}; ` +
+          `confidence is high, medium or low.`,
+        { images: [photo] },
+      );
+      return asReading(v);
+    } catch (e) {
+      throw sampleError(e);
+    }
+  }
   return post<LabelReading>({ task: "label", image: await toBase64(photo) });
 }
 
 export async function wineSummary(wine: Record<string, unknown>): Promise<string> {
+  const sample = await viaClaude();
+  if (sample) {
+    try {
+      return (await sample(SUMMARY_PROMPT(wine))).text.trim();
+    } catch (e) {
+      throw sampleError(e);
+    }
+  }
   return (await post<{ text: string }>({ task: "summary", wine })).text;
 }

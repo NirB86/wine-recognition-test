@@ -1,10 +1,10 @@
 // Add a wine that isn't in X-Wines: name, producer, colour, country, region, grapes, label photo.
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BackIcon, CameraIcon } from "../components/Icons";
 import { Photo } from "../components/bits";
 import { db, ensureVintage, now, savePhoto, uid } from "../lib/db";
-import { search } from "../lib/searchClient";
+import { search, type ScoredEntry } from "../lib/searchClient";
 import { WINE_COLOURS, type StoredWine } from "../lib/types";
 import { VintagePicker } from "./Scan";
 
@@ -22,6 +22,25 @@ export function PrivateWine() {
   const [vintage, setVintage] = useState<number | null>(v !== null && v !== "" ? +v : null);
   const [countries, setCountries] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [matches, setMatches] = useState<ScoredEntry[]>([]);
+  const [focus, setFocus] = useState<"" | "name" | "winery">("");
+
+  // As you type: wines already in the list (to avoid a duplicate) and producer names to fill in.
+  const typed = `${winery} ${name}`.trim();
+  useEffect(() => {
+    if (typed.length < 3) return setMatches([]);
+    let alive = true;
+    const t = setTimeout(() => {
+      search.query(typed, [], { limit: 8 }).then((r) => alive && setMatches(r.filter((h) => h.source === "xwines" && h.score >= 50))).catch(() => {});
+    }, 150);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [typed]);
+  const producers = focus === "winery" && winery.trim()
+    ? [...new Set(matches.map((m) => m.winery))].filter((w) => w.toLowerCase() !== winery.trim().toLowerCase()).slice(0, 4)
+    : [];
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -53,8 +72,28 @@ export function PrivateWine() {
       </div>
       <div className="pad stack gap-14" style={{ paddingTop: 18, paddingBottom: 32, gap: 14 }}>
         <p className="small muted">It stays in your collection only. Name and producer are needed, the rest helps you find it later.</p>
-        <Field label="Wine name *" value={name} onChange={setName} placeholder="e.g. Yarden Cabernet Sauvignon" />
-        <Field label="Producer *" value={winery} onChange={setWinery} placeholder="e.g. Golan Heights Winery" />
+        <Field label="Wine name *" value={name} onChange={setName} placeholder="e.g. Yarden Cabernet Sauvignon" onFocus={() => setFocus("name")} />
+        <Field label="Producer *" value={winery} onChange={setWinery} placeholder="e.g. Golan Heights Winery" onFocus={() => setFocus("winery")} />
+        {producers.length > 0 && (
+          <div className="chips" aria-label="Producer suggestions">
+            {producers.map((w) => <button key={w} className="chip" onClick={() => { setWinery(w); setFocus(""); }}>{w}</button>)}
+          </div>
+        )}
+        {matches.length > 0 && (
+          <div className="stack gap-6">
+            <span className="label">Is it one of these? They're already in the wine list</span>
+            <div className="list">
+              {matches.slice(0, 5).map((m) => (
+                <Link key={m.key} to={`/wine/${encodeURIComponent(m.key)}${vintage !== null ? `?v=${vintage}` : ""}`} className="list-row" replace>
+                  <span className="stack grow" style={{ minWidth: 0 }}>
+                    <span className="ellipsis" style={{ fontWeight: 600 }}>{m.winery} {m.name}</span>
+                    <span className="small muted ellipsis">{[m.type, m.region, m.country].filter(Boolean).join(" · ")}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="stack gap-8">
           <span className="label">Colour</span>
           <div className="chips">
@@ -87,11 +126,11 @@ export function PrivateWine() {
   );
 }
 
-function Field({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
+function Field({ label, value, onChange, placeholder, onFocus }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; onFocus?: () => void }) {
   return (
     <label className="stack gap-6">
       <span className="label">{label}</span>
-      <input className="input" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      <input className="input" value={value} placeholder={placeholder} autoComplete="off" onFocus={onFocus} onChange={(e) => onChange(e.target.value)} />
     </label>
   );
 }

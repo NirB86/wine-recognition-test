@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { RegionHero } from "../components/RegionHero";
 import { BackIcon } from "../components/Icons";
+import { SuggestField } from "../components/Suggest";
 import { Spinner, stars } from "../components/bits";
 import { useDataset } from "../lib/hooks";
 import { search, type WineEntry } from "../lib/searchClient";
@@ -76,11 +77,7 @@ export function Find() {
             {facets.countries.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </label>
-        <label className="stack gap-6">
-          <span className="label">Grape</span>
-          <input className="input" list="grapes" placeholder="Any grape" value={grape} onChange={(e) => set("grape", e.target.value)} />
-          <datalist id="grapes">{facets.grapes.slice(0, 400).map((g) => <option key={g} value={g} />)}</datalist>
-        </label>
+        <SuggestField id="grape" label="Grape" placeholder="Any grape, e.g. Merlot" value={grape} options={facets.grapes} onPick={(g) => set("grape", g)} />
       </div>
 
       {!ready && <div className="pad" style={{ paddingTop: 20 }}><Spinner label="Loading the wine list…" /></div>}

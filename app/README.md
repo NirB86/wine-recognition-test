@@ -90,6 +90,10 @@ SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=<anon key it prints> node 
 | `src/lib/wiki.ts`, `geo.ts` | Wikipedia stories; region positions (OpenStreetMap Nominatim, cached) |
 | `src/screens/*` | One file per screen |
 
+## Inside Claude
+
+When the app runs inside Claude (the preview artifact) and no passcode is set, label photos and wine descriptions go to Claude on the viewer's own account (`src/lib/ai.ts`). The first time, Claude asks the viewer to allow it. Both paths use the same instructions, from `src/lib/prompts.ts`.
+
 ## Not done yet
 
 - **Label reading against the real API:** it isn't tested with real photos yet, because the build environment had no Claude key. Run `python ../recognition_test.py photos data/XWines_Test_100_labels --limit 20` with a key to measure it.
