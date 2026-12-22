@@ -32,9 +32,13 @@ function reset() {
 }
 
 /** The picture at a reader-friendly size (long side up to `max`), as is and in contrast-stretched grey. */
-export async function readerPictures(photo: Blob, max = 1200): Promise<HTMLCanvasElement[]> {
+export async function readerPictures(photo: Blob, max = 1200, enlarge = false): Promise<HTMLCanvasElement[]> {
   const bmp = await createImageBitmap(photo, { imageOrientation: "from-image" });
-  const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  let s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  // Second try for a weak match: a narrow picture (small label) enlarged to 1200 px wide, so small or
+  // tall, narrow lettering ("PALAZZO DELLA TORRE") can be read. Not the first try: on the 100 test
+  // labels enlarging every picture did worse (41 right first, against 50).
+  if (enlarge && bmp.width * s < 1000) s = Math.min(1200 / bmp.width, 4800 / Math.max(bmp.width, bmp.height));
   const w = Math.max(1, Math.round(bmp.width * s)), h = Math.max(1, Math.round(bmp.height * s));
   const plain = document.createElement("canvas");
   plain.width = w;
@@ -80,7 +84,8 @@ const usable = (ws: Words) => ws.filter(([t, c]) => c >= 60 && /\p{L}{3,}/u.test
  * Read a label photo on the phone. With `label` (the label cut from the camera picture), that is read;
  * if it gives too little, the whole photo is read too. Throws if nothing usable was read, or after a minute.
  */
-export async function readLabelOnDevice(photo: Blob, onProgress: Progress = () => {}, label?: Blob): Promise<LabelReading> {
+/** enlarge: read narrow pictures enlarged (the second try, when the first reading matched weakly). */
+export async function readLabelOnDevice(photo: Blob, onProgress: Progress = () => {}, label?: Blob, enlarge = false): Promise<LabelReading> {
   report = onProgress;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, rej) => {
@@ -103,9 +108,9 @@ export async function readLabelOnDevice(photo: Blob, onProgress: Progress = () =
   };
   try {
     const run = async () => {
-      let r = await readAll(await readerPictures(label ?? photo));
+      let r = await readAll(await readerPictures(label ?? photo, 1200, enlarge));
       if (label && usable(r.words) < 3) {
-        const whole = await readAll(await readerPictures(photo, 1600));
+        const whole = await readAll(await readerPictures(photo, 1600, enlarge));
         r = { text: `${r.text} ${whole.text}`, words: [...r.words, ...whole.words] };
       }
       return r;

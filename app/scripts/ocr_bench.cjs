@@ -2,7 +2,8 @@
 // saves every word with the reader's confidence. tests/ocr-measure.test.ts then scores each run.
 // Usage: npm i --no-save sharp && node scripts/ocr_bench.cjs ../data/XWines_Test_100_labels out-dir [variant…]
 // Variants: raw (as is), grey (greyscale + contrast stretch), big (grey, enlarged to 1800 px), big+rot (also
-// tries the picture turned a quarter each way when little is read).
+// tries the picture turned a quarter each way when little is read), wraw / wgrey (raw / grey, a narrow
+// picture first enlarged to 1200 px wide, as the app does).
 const { createWorker, createScheduler } = require("tesseract.js");
 const sharp = require("sharp");
 const fs = require("fs"), path = require("path");
@@ -12,6 +13,13 @@ const LANG = path.join(__dirname, "..", "public", "ocr"); // the model the app s
 
 async function prepare(file, v, rotate = 0) {
   let img = sharp(file).rotate(rotate || undefined);
+  if (v.startsWith("w")) {
+    // As the app does: a narrow picture (a small label) is enlarged to 1200 px wide before reading.
+    const { width } = await sharp(file).metadata();
+    if (width < 1000) img = img.resize({ width: 1200, kernel: "lanczos3" });
+    if (v === "wraw") return img.png().toBuffer();
+    img = sharp(await img.png().toBuffer());
+  }
   if (v === "raw") return img.png().toBuffer();
   img = img.greyscale().normalise({ lower: 1, upper: 99 });
   if (v === "inv") img = img.negate({ alpha: false });

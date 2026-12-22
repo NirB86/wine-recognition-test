@@ -10,6 +10,7 @@ import { db, ensureVintage, ensureWine } from "../lib/db";
 import { readLabelOnDevice } from "../lib/ocr";
 import { handoff } from "../lib/handoff";
 import { logOutcome, logScan } from "../lib/scanLog";
+import { combine, needsReread } from "../lib/reread";
 import { useCollectionKeys, useStatuses } from "../lib/hooks";
 import { search, type ScoredEntry } from "../lib/searchClient";
 import type { LabelReading } from "../lib/types";
@@ -92,11 +93,24 @@ export function Scan() {
         const small = await shrinkImage(p.blob);
         await db.photos.update(photoId, { blob: small }); // keep the smaller copy
         label = handoff.take(photoId); // the label cut from the camera picture, when it came from there
-        const r = await readAnyway(small, (why) => { fellBack = why; setNoClaude(why); }, (stage, share) => setProgress({ stage, share }), label);
+        const onProgress = (stage: "loading" | "reading", share: number) => setProgress({ stage, share });
+        let r = await readAnyway(small, (why) => { fellBack = why; setNoClaude(why); }, onProgress, label);
+        let h = await search.matchReading(r, inColl);
+        let reread = false;
+        const firstScore = Math.round(h[0]?.score ?? 0);
+        // A weak match from the phone's reader: read again with a small label enlarged (lib/reread.ts).
+        if (r.onDevice && needsReread(h)) {
+          reread = true;
+          try {
+            const r2 = await readLabelOnDevice(small, onProgress, label, true);
+            const c = combine(h, await search.matchReading(r2, inColl));
+            if (c.use === "second") r = r2;
+            h = c.list;
+          } catch { /* keep the first reading */ }
+        }
         const readMs = Date.now() - t0;
         setReading(r);
         setVintage(r.vintage ?? null);
-        const h = await search.matchReading(r, inColl);
         setHits(h);
         if (h[0] && h[0].score >= MATCH) setPick(h[0]);
         const why = fellBack as AiError | null;
@@ -104,7 +118,7 @@ export function Scan() {
           id: photoId, at, source: label ? "camera" : "photo", reader: r.onDevice ? "phone" : "claude", why: why?.message,
           read: (r.onDevice ? r.wine_name : `${r.producer} ${r.wine_name}`).slice(0, 160), vintage: r.vintage ?? null,
           suggestions: h.slice(0, 5).map((x) => ({ key: x.key, name: `${x.winery} ${x.name}`, score: Math.round(x.score) })),
-          readMs, totalMs: Date.now() - t0, outcome: "pending",
+          readMs, totalMs: Date.now() - t0, outcome: "pending", reread, firstScore,
         });
       } catch (e) {
         setError(e as Error);
