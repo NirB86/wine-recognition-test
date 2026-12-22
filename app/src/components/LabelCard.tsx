@@ -71,6 +71,24 @@ export function MiniFace({ item }: { item: CollItem }) {
   );
 }
 
+/** A small square of the label for list rows: the photo, or the label's colours with the wine's initial. */
+export function LabelThumb({ item, size = 44 }: { item: CollItem; size?: number }) {
+  const { w } = item;
+  const [bg, ink] = labelColours(w.key, w.type);
+  const photoId = w.labelPhotoId ?? item.tastings.find((t) => t.photoIds?.length)?.photoIds?.[0];
+  const photo = usePhotoUrl(photoId);
+  return (
+    <div aria-hidden="true" style={{ width: size, height: size * 1.25, background: bg, color: ink, flexShrink: 0, padding: photo ? 0 : 3,
+      boxShadow: "2px 3px 0 rgba(0,0,0,.12)" }}>
+      {photo ? <img src={photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : (
+        <div className="serif" style={{ height: "100%", border: `1px solid ${ink}`, display: "grid", placeItems: "center", fontSize: size * 0.5, fontWeight: 600, fontStyle: "italic" }}>
+          {(w.name || w.winery).trim().charAt(0).toUpperCase()}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function LabelCard({ item }: { item: CollItem }) {
   const { w } = item;
   const h = hash(w.key);

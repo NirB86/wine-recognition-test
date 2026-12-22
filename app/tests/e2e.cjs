@@ -189,6 +189,20 @@ const typeSearch = async (text) => {
     await page.screenshot({ path: S + '13b-wall.png' });
   });
 
+  await step('home views: list and by country', async () => {
+    await page.goto(BASE + '#/');
+    await page.getByRole('button', { name: /^All/ }).click();
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    await page.locator('.wine-row', { hasText: 'Origem Merlot' }).first().waitFor();
+    await page.screenshot({ path: S + '13c-list.png', fullPage: true });
+    await page.reload();
+    await page.locator('.wine-row').first().waitFor(); // remembered
+    await page.getByRole('button', { name: 'By country', exact: true }).click();
+    await page.locator('.country-head', { hasText: 'Brazil' }).waitFor();
+    await page.getByRole('button', { name: 'Labels', exact: true }).click();
+    await page.locator('.label-card').first().waitFor();
+  });
+
   await step('find by criteria', async () => {
     await page.goto(BASE + '#/find');
     await page.getByRole('button', { name: 'Red', exact: true }).click();

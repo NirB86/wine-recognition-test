@@ -7,6 +7,7 @@ import { cleanPasted } from "../lib/text";
 import { Link, useNavigate } from "react-router-dom";
 import { CameraIcon, GearIcon, PlusIcon } from "../components/Icons";
 import { LabelCard } from "../components/LabelCard";
+import { CellarByCountry, CellarList, HOME_VIEWS, getHomeView, setHomeView, type HomeView } from "../components/CellarViews";
 import { LogoMark, Wordmark } from "../components/Logo";
 import { Sunset } from "../components/Sunset";
 import { MiniFace } from "../components/LabelCard";
@@ -37,6 +38,7 @@ export function Home() {
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState(() => memo.get("home-filter") ?? "All");
   const [sort, setSort] = useState(() => memo.get("home-sort") ?? "recent");
+  const [view, setView] = useState<HomeView>(getHomeView);
   const [sync, setSync] = useState<SyncStatus | null>(null);
   useEffect(() => onStatus(setSync), []);
   const canPaste = typeof navigator !== "undefined" && !!navigator.clipboard?.readText;
@@ -228,13 +230,19 @@ export function Home() {
           ))}
         </div>
       )}
-      {all.length > 1 && (
-        <div className="row" style={{ justifyContent: "flex-end", padding: "10px 20px 0" }}>
-          <label className="row gap-6 tiny muted">Sort
+      {all.length > 0 && (
+        <div className="row" style={{ justifyContent: "space-between", alignItems: "center", padding: "10px 20px 0" }}>
+          <div className="view-switch" role="group" aria-label="View">
+            {HOME_VIEWS.map((x) => (
+              <button key={x.v} className={view === x.v ? "on" : ""} aria-pressed={view === x.v} aria-label={x.label} title={x.label}
+                onClick={() => { setView(x.v); setHomeView(x.v); }}>{x.icon}</button>
+            ))}
+          </div>
+          {all.length > 1 && <label className="row gap-6 tiny muted">Sort
             <select aria-label="Sort the wall" value={sort} onChange={(e) => setSort(e.target.value)} className="sort-select">
               {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
             </select>
-          </label>
+          </label>}
         </div>
       )}
       {items && all.length === 0 && (
@@ -252,9 +260,15 @@ export function Home() {
         </div>
       )}
       {all.length > 0 && shown.length === 0 && <p className="pad muted small" style={{ paddingTop: 20 }}>None here yet.</p>}
-      <div className="wall" style={{ padding: "22px 24px 8px" }}>
-        {shown.map((i) => <LabelCard key={i.w.key} item={i} />)}
-      </div>
+      {view === "labels" ? (
+        <div className="wall" style={{ padding: "22px 24px 8px" }}>
+          {shown.map((i) => <LabelCard key={i.w.key} item={i} />)}
+        </div>
+      ) : shown.length > 0 && (
+        <div style={{ padding: "16px 20px 8px" }}>
+          {view === "list" ? <CellarList items={shown} /> : <CellarByCountry items={shown} />}
+        </div>
+      )}
 
       <div className="dock">
         <button className="dock-field" onClick={openSearch} aria-label="Search: have I tasted it?">have I tasted it?</button>
