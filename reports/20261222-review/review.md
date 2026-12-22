@@ -39,3 +39,21 @@ Written after testing the app on an iPhone, inside the Claude app's preview.
 11. **First load is heavy:** the wine list, plus the world map (about 240 KB compressed, loaded only when you open the map). After that it's cached for offline use.
 12. **Not yet checked on a real iPhone:** the keyboard fix and the camera were tested in a phone-sized Chrome window, not on an iPhone.
 13. **A large cellar:** the wall has filters but no sort or grouping (by country or vintage). It may need them past about 100 bottles.
+
+## Round 2 (after the walk-through review)
+
+Decisions: **My cellar is both** a tasting journal and a stock list. **Stars carry WSET quality words**: 1 Poor, 2 Acceptable, 3 Good, 4 Very good, 5 Outstanding. A wine's score is the average of its tastings.
+
+Done:
+- **Bottles in stock** per vintage, set with − / + on the wine's page, along with price, shop, a drinking window ("Ready to drink" / "Wait until…") and who recommended it. The wall shows ×N on the label and has an **In stock** filter. A new tasting offers "Opened a bottle from my cellar", which takes one off the count.
+- **Merge with another wine**, for duplicates. Tastings, bottles, notes and the label photo move to the wine you keep.
+- **Wall sorting**: newest, best rated, country, vintage or name.
+- **Sync status** under the counts: "Backed up to your account", or "Only on this phone: sign in to back up".
+- **First-run steps** on an empty cellar.
+- **Result screen**: a shorter picture; grape, style and alcohol up front; a note when you own bottles; ‹ for Back; clearer button names ("Wine page").
+- **Tasting form**: a quick note (stars, aromas, notes, photos), with **More detail** (WSET appearance, intensity, palate, finish) and **The moment** folded away. The option buttons are bigger, and only the first 10 aromas show until you ask for more.
+- **Notes screen**: one **Filter** button opens a panel; filters you've chosen show as removable chips.
+- **Settings**: Account first, then Your data, then **Text size** (Normal / Large / Larger), with Label reading under Advanced.
+- **Taste profile** (from Notes): styles, grapes, countries, regions, aromas, your best wines.
+- **Share a tasting as a picture** (from an existing tasting).
+- Lists use drawn labels instead of identical region pictures. The country name is no longer repeated. Wikipedia lookups give up after 5 seconds.

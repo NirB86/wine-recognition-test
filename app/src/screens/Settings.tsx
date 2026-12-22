@@ -6,6 +6,7 @@ import { BackIcon } from "../components/Icons";
 import { getSetting, setSetting, today } from "../lib/db";
 import { download, exportAll, importAll } from "../lib/exportData";
 import { syncNow } from "../lib/sync";
+import { applyTextSize, getTextSize, TEXT_SIZES, type TextSize } from "../lib/textSize";
 import { useDataset } from "../lib/hooks";
 
 export function Settings() {
@@ -21,6 +22,7 @@ export function Settings() {
   // When the clipboard can't be used (some previews block it), the export is shown to copy by hand.
   const [manual, setManual] = useState<"copy" | "paste" | null>(null);
   const [text, setText] = useState("");
+  const [size, setSize] = useState<TextSize>(getTextSize);
 
   async function bringIn(from: Blob | string) {
     try {
@@ -80,25 +82,6 @@ export function Settings() {
         <button onClick={() => (history.length > 1 ? nav(-1) : nav("/"))} className="icon-btn" aria-label="Back"><BackIcon /></button>
       </div>
       <div className="pad stack" style={{ gap: 28, paddingTop: 20, paddingBottom: 40 }}>
-        <section className="stack gap-12">
-          <span className="eyebrow">Label reading</span>
-          <p className="small muted">Photos are read by Claude once you're signed in below, under Account and sync. Nothing to set here.</p>
-          <details>
-            <summary className="small muted">Using your own Vercel server instead</summary>
-            <div className="stack gap-12" style={{ paddingTop: 12 }}>
-              <label className="stack gap-6">
-                <span className="label">Passcode (APP_PASSCODE)</span>
-                <input className="input" type="password" autoComplete="off" value={passcode} onChange={(e) => setPasscode(e.target.value)} />
-              </label>
-              <label className="stack gap-6">
-                <span className="label">Server address (leave empty for this site)</span>
-                <input className="input" inputMode="url" placeholder="https://…/api/claude" value={endpoint} onChange={(e) => setEndpoint(e.target.value)} />
-              </label>
-              <button className="btn primary" onClick={saveAi}>{saved ? "Saved" : "Save"}</button>
-            </div>
-          </details>
-        </section>
-
         <AccountSync />
 
         <section className="stack gap-12">
@@ -141,6 +124,35 @@ export function Settings() {
           )}
           {persisted && <span className="small muted">The browser keeps this data permanently.</span>}
           {usage && <span className="small muted">{usage}</span>}
+        </section>
+
+        <section className="stack gap-12">
+          <span className="eyebrow">Text size</span>
+          <div className="row gap-8" role="group" aria-label="Text size">
+            {TEXT_SIZES.map(([k, label]) => (
+              <button key={k} className={`chip ${size === k ? "on" : ""}`} aria-pressed={size === k} style={{ minHeight: 44, fontSize: k === "normal" ? 12 : k === "large" ? 14 : 16 }}
+                onClick={() => { setSize(k); applyTextSize(k); }}>{label}</button>
+            ))}
+          </div>
+        </section>
+
+        <section className="stack gap-12">
+          <span className="eyebrow">Advanced: label reading</span>
+          <p className="small muted">Labels are read on this phone. If Claude is turned on for this site, it reads them once you're signed in. Nothing to set here.</p>
+          <details>
+            <summary className="small muted">Using your own Vercel server instead</summary>
+            <div className="stack gap-12" style={{ paddingTop: 12 }}>
+              <label className="stack gap-6">
+                <span className="label">Passcode (APP_PASSCODE)</span>
+                <input className="input" type="password" autoComplete="off" value={passcode} onChange={(e) => setPasscode(e.target.value)} />
+              </label>
+              <label className="stack gap-6">
+                <span className="label">Server address (leave empty for this site)</span>
+                <input className="input" inputMode="url" placeholder="https://…/api/claude" value={endpoint} onChange={(e) => setEndpoint(e.target.value)} />
+              </label>
+              <button className="btn primary" onClick={saveAi}>{saved ? "Saved" : "Save"}</button>
+            </div>
+          </details>
         </section>
 
         <section className="stack gap-8">

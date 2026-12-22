@@ -13,14 +13,14 @@ const API = "https://en.wikipedia.org";
 
 async function searchTitle(q: string): Promise<string | null> {
   const u = `${API}/w/api.php?action=query&list=search&srlimit=3&format=json&origin=*&srsearch=${encodeURIComponent(q)}`;
-  const r = await fetch(u);
+  const r = await fetch(u, { signal: AbortSignal.timeout(5000) });
   if (!r.ok) return null;
   const hits: { title: string }[] = (await r.json())?.query?.search ?? [];
   return hits[0]?.title ?? null;
 }
 
 async function summary(title: string): Promise<WikiStory | null> {
-  const r = await fetch(`${API}/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, "_"))}`);
+  const r = await fetch(`${API}/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, "_"))}`, { signal: AbortSignal.timeout(5000) });
   if (!r.ok) return null;
   const d = await r.json();
   if (d.type === "disambiguation" || !d.extract) return null;

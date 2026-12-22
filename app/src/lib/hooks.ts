@@ -16,7 +16,7 @@ export function useDataset() {
 /** Keys of wines tasted or wanted. */
 export function useCollectionKeys(): string[] {
   return useLiveQuery(async () => {
-    const [t, v] = await Promise.all([db.tastings.toArray(), db.vintages.filter((x) => x.want).toArray()]);
+    const [t, v] = await Promise.all([db.tastings.toArray(), db.vintages.filter((x) => x.want || (x.bottles ?? 0) > 0).toArray()]);
     return [...new Set([...t.map((x) => x.wineKey), ...v.map((x) => x.wineKey)])];
   }, []) ?? [];
 }
@@ -45,6 +45,7 @@ export function useTastings(key: string | undefined): Tasting[] {
 export interface WineStatus {
   tasted: boolean;
   want: boolean;
+  bottles: number;
   avg: number | null;
 }
 
@@ -52,14 +53,17 @@ export interface WineStatus {
 export function useStatuses(): Map<string, WineStatus> {
   return useLiveQuery(async () => {
     const m = new Map<string, WineStatus>();
-    const get = (k: string) => m.get(k) ?? (m.set(k, { tasted: false, want: false, avg: null }), m.get(k)!);
+    const get = (k: string) => m.get(k) ?? (m.set(k, { tasted: false, want: false, bottles: 0, avg: null }), m.get(k)!);
     const [t, v] = await Promise.all([db.tastings.toArray(), db.vintages.toArray()]);
     const by = new Map<string, number[]>();
     for (const x of t) {
       get(x.wineKey).tasted = true;
       by.set(x.wineKey, [...(by.get(x.wineKey) ?? []), x.rating]);
     }
-    for (const x of v) if (x.want) get(x.wineKey).want = true;
+    for (const x of v) {
+      if (x.want) get(x.wineKey).want = true;
+      if ((x.bottles ?? 0) > 0) get(x.wineKey).bottles += x.bottles!;
+    }
     for (const [k, rs] of by) get(k).avg = avg(rs);
     return m;
   }, []) ?? new Map();

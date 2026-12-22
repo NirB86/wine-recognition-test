@@ -187,6 +187,73 @@ const typeSearch = async (text) => {
     await page.getByRole('heading', { name: 'Tasting notes' }).waitFor();
   });
 
+  await step('bottles in stock, drinking window, wall badge', async () => {
+    await page.goto(BASE + '#/collection');
+    await page.getByText('Origem Merlot').first().click();
+    await page.getByRole('button', { name: 'One bottle more' }).click();
+    await page.getByRole('button', { name: 'One bottle more' }).click();
+    await page.getByText('2 bottles', { exact: true }).waitFor();
+    await page.getByRole('button', { name: /Price, shop, when to drink/ }).click();
+    await page.getByLabel('Price a bottle').fill('89');
+    await page.getByLabel('Drink from').fill('2020');
+    await page.getByLabel('Drink by').fill('2099');
+    await page.locator('.sheet').getByRole('button', { name: 'Save', exact: true }).click();
+    await page.getByText('Ready to drink').waitFor();
+    await page.getByText(/89 a bottle/).waitFor();
+    await page.screenshot({ path: S + '17-stock.png', fullPage: true });
+    await page.goto(BASE + '#/');
+    await page.getByRole('button', { name: 'In stock' }).click();
+    await page.getByRole('link', { name: /2 bottles in stock/ }).waitFor();
+    await page.getByText(/2 in stock/).waitFor();
+    await page.getByLabel('Sort the wall').selectOption('rating');
+    await page.screenshot({ path: S + '18-wall-stock.png' });
+  });
+
+  await step('tasting: quick note, rating word, opened a bottle', async () => {
+    await page.goto(BASE + '#/collection');
+    await page.getByText('Origem Merlot').first().click();
+    await page.getByRole('link', { name: 'Add a tasting' }).click();
+    await page.getByRole('button', { name: '4 stars' }).click();
+    await page.getByText('Very good', { exact: true }).waitFor();
+    if (await page.getByText('Depth of colour').count()) throw new Error('detail should start folded');
+    await page.getByRole('button', { name: /More detail/ }).click();
+    await page.getByText('Depth of colour').waitFor();
+    await page.getByLabel('Notes').fill('second bottle, still lovely');
+    const box = page.getByRole('checkbox', { name: /Opened a bottle from my cellar/ });
+    if (!(await box.isChecked())) throw new Error('opened box should start ticked');
+    await page.screenshot({ path: S + '19-tasting-quick.png', fullPage: true });
+    await page.getByRole('button', { name: 'Save tasting' }).click();
+    await page.waitForURL(/details/);
+    await page.getByText('1 bottle', { exact: true }).waitFor();
+    await page.getByText(/average of 2 tastings/).waitFor();
+  });
+
+  await step('share a tasting as a picture', async () => {
+    await page.locator('a[href*="/taste?"][href*="id="]').first().click();
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Share as a picture' }).click()]);
+    const out = S + '20-share.png';
+    await dl.saveAs(out);
+    console.log('     share picture saved', require('fs').statSync(out).size, 'bytes');
+  });
+
+  await step('notes: filter panel', async () => {
+    await page.goto(BASE + '#/collection');
+    await page.getByRole('button', { name: /^Filter/ }).click();
+    await page.locator('.sheet').getByRole('button', { name: /^Red$/ }).click();
+    await page.locator('.sheet').getByRole('button', { name: /^Show \d+ wines?$/ }).click();
+    await page.getByRole('button', { name: 'Remove filter Red' }).waitFor();
+    await page.screenshot({ path: S + '21-notes-filter.png' });
+    await page.getByRole('button', { name: 'Remove filter Red' }).click();
+  });
+
+  await step('taste profile', async () => {
+    await page.goto(BASE + '#/collection');
+    await page.getByRole('link', { name: /Your taste profile/ }).click();
+    await page.getByRole('heading', { name: 'Taste profile' }).waitFor();
+    await page.getByText('Merlot').first().waitFor();
+    await page.screenshot({ path: S + '22-profile.png', fullPage: true });
+  });
+
   await step('move wines by copy and paste', async () => {
     // Copy with the clipboard blocked (as in a preview): the export is shown to copy by hand.
     await page.goto(BASE + '#/settings');
@@ -241,6 +308,34 @@ const typeSearch = async (text) => {
     await page.getByText('Your tastings').waitFor();
     await page.getByRole('heading', { name: /Terroir Merlot/ }).waitFor();
     await page.screenshot({ path: S + '16-moved.png' });
+  });
+
+  await step('merge a duplicate wine', async () => {
+    await page.goto(BASE + '#/collection');
+    await page.getByText('Origem Merlot').first().click();
+    await page.getByRole('button', { name: 'Merge with another wine' }).click();
+    await page.getByLabel('Search for the wine it duplicates').fill('casa valduga terroir merlot');
+    await page.getByRole('button', { name: /Terroir Merlot/ }).first().click();
+    await page.getByRole('button', { name: 'Merge into this wine' }).click();
+    await page.waitForURL(/details/);
+    await page.getByRole('heading', { name: /Terroir Merlot/ }).waitFor();
+    await page.getByText(/average of 2 tastings/).waitFor();
+    await page.goto(BASE + '#/collection');
+    await page.getByText('Terroir Merlot').first().waitFor();
+    if (await page.getByText('Origem Merlot').count()) throw new Error('duplicate still listed');
+  });
+
+  await step('text size', async () => {
+    await page.goto(BASE + '#/settings');
+    await page.getByRole('button', { name: 'Larger' }).click();
+    const z = await page.evaluate(() => document.documentElement.style.zoom);
+    if (z !== '1.25') throw new Error('zoom ' + z);
+    await page.goto(BASE + '#/');
+    await page.screenshot({ path: S + '23-larger-text.png' });
+    const sw = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+    if (!sw) throw new Error('page wider than the screen at larger text');
+    await page.goto(BASE + '#/settings');
+    await page.getByRole('button', { name: 'Normal' }).click();
   });
 
   await step('offline: app and search still work', async () => {

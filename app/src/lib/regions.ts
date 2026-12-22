@@ -118,7 +118,8 @@ export function regionTheme(region: string | undefined, country: string | undefi
   const [localCountry, base, motif, flag, flagDir] = c ?? [
     country || "Private", PALETTE[h % PALETTE.length], MOTIFS[h % MOTIFS.length], ["#6A5860"], "row" as const,
   ];
-  const sub = c && localCountry !== country ? country! : "";
+  // The country already shows above the region name (in its own language); no English repeat.
+  const sub = "";
   return {
     country: localCountry,
     local: region || country || "Unknown region",

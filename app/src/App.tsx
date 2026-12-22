@@ -11,6 +11,7 @@ import { MapScreen } from "./screens/Map";
 import { PrivateWine } from "./screens/PrivateWine";
 import { Result } from "./screens/Result";
 import { Scan } from "./screens/Scan";
+import { Profile } from "./screens/Profile";
 import { Settings } from "./screens/Settings";
 import { TastingForm } from "./screens/Tasting";
 import { WineCard } from "./screens/WineCard";
@@ -52,6 +53,7 @@ function Shell() {
         <Route path="/find" element={<Find />} />
         <Route path="/add" element={<PrivateWine />} />
         <Route path="/settings" element={<Settings />} />
+        <Route path="/profile" element={<Profile />} />
         <Route path="/wine/:key" element={<Result />} />
         <Route path="/wine/:key/details" element={<WineCard />} />
         <Route path="/wine/:key/taste" element={<TastingForm />} />

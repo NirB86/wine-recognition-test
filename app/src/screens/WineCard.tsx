@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { LeafletMap } from "../components/LeafletMap";
 import { RegionHero } from "../components/RegionHero";
+import { CellarBox } from "../components/CellarBox";
+import { MiniLabel } from "../components/LabelCard";
+import { MergeWine } from "../components/MergeWine";
 import { Sheet } from "../components/Sheet";
 import { VintagePicker } from "./Scan";
 import { BackIcon, CameraIcon, SearchIcon } from "../components/Icons";
@@ -15,7 +18,7 @@ import { regionPosition, type LatLng } from "../lib/geo";
 import { useCollectionKeys, useTastings, useWine, type AnyWine } from "../lib/hooks";
 import { regionTheme } from "../lib/regions";
 import { search, type WineEntry } from "../lib/searchClient";
-import { vintageLabel } from "../lib/types";
+import { ratingWord, vintageLabel } from "../lib/types";
 import { regionStory, wineryStory, type WikiStory } from "../lib/wiki";
 
 function Fact({ k, v }: { k: string; v: string }) {
@@ -126,14 +129,18 @@ export function WineCard() {
   const labelRef = useRef<HTMLInputElement>(null);
   const [pickVintage, setPickVintage] = useState(false);
   const [askRemove, setAskRemove] = useState(false);
+  const [merging, setMerging] = useState(false);
   const stored = useLiveQuery(async () => !!(await db.wines.get(key)), [key]);
 
   useEffect(() => {
     if (!w) return;
     regionStory(w.region || w.country, w.country).then(setRegion);
+    // Without a connection to Wikipedia (some previews block it), stop waiting after a few seconds.
+    const giveUp = setTimeout(() => setRegion((r) => (r === undefined ? null : r)), 6000);
     if (w.source === "xwines") wineryStory(w.winery).then(setWinery);
     regionPosition(w.region, w.country).then(setPos);
     search.similar(w.key, inColl).then(setSimilar).catch(() => {});
+    return () => clearTimeout(giveUp);
   }, [w?.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading) return <div className="screen pad top"><Spinner label="Loading…" /></div>;
@@ -168,7 +175,7 @@ export function WineCard() {
   return (
     <div className="screen">
       <div style={{ position: "relative" }}>
-        <RegionHero theme={theme} height={340} />
+        <RegionHero theme={theme} height={230} />
         <button onClick={() => (history.length > 1 ? nav(-1) : nav("/"))} className="icon-btn" aria-label="Back"
           style={{ position: "absolute", top: "calc(16px + env(safe-area-inset-top))", right: 16 }}><BackIcon /></button>
         <button onClick={() => labelRef.current?.click()} aria-label={labelId ? "Replace label photo" : "Add a label photo"}
@@ -185,6 +192,10 @@ export function WineCard() {
           <h1 className="serif" style={{ fontSize: 30, lineHeight: 1.08 }}>{w.winery} {w.name}</h1>
           <span className="small muted">{w.winery} · {w.type}{w.source === "private" ? " · Private wine" : ""}</span>
           {w.source === "private" && <Link to={`/add?edit=${encodeURIComponent(w.key)}`} className="small" style={{ alignSelf: "flex-start" }}>Edit details</Link>}
+          {tastings.length > 0 && (() => {
+            const a = avg(tastings.map((t) => t.rating))!;
+            return <span className="small" style={{ marginTop: 4 }}><b className="gold">★ {a}</b> · {ratingWord(a)} <span className="muted">· {tastings.length === 1 ? "1 tasting" : `average of ${tastings.length} tastings`}</span></span>;
+          })()}
         </div>
 
         <div className="chips">
@@ -200,6 +211,8 @@ export function WineCard() {
           })}
           <button className="chip add" style={{ minHeight: 44 }} onClick={() => setPickVintage(true)}>+ Vintage</button>
         </div>
+
+        <CellarBox w={w} year={year} v={vintage} onPickVintage={() => setPickVintage(true)} />
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 1, background: "var(--border)", borderRadius: 16, overflow: "hidden" }}>
           <Fact k="Grape" v={w.grapes?.length ? w.grapes.slice(0, 2).join(", ") + (w.grapes.length > 2 ? "…" : "") : "—"} />
@@ -258,7 +271,7 @@ export function WineCard() {
             <div className="hscroll noscroll" style={{ marginRight: -20 }}>
               {similar.map(({ entry: e, reason }) => (
                 <Link key={e.key} to={`/wine/${encodeURIComponent(e.key)}`} className="tile" style={{ width: 140, gap: 6 }}>
-                  <RegionHero region={e.region} country={e.country} size="tile" height={160} radius={14} />
+                  <MiniLabel wineKey={e.key} type={e.type} winery={e.winery} name={e.name} width={140} height={170} />
                   <span className="tile-title">{e.winery} {e.name}</span>
                   <span className="tiny muted">{reason}</span>
                 </Link>
@@ -272,7 +285,14 @@ export function WineCard() {
           <Link to={`/wine/${encodeURIComponent(key)}/taste${year !== null ? `?v=${year}` : ""}`} className="btn primary" style={{ flex: 1.3 }}>Add a tasting</Link>
         </div>
         {stored && (
-          <button className="btn link" style={{ color: "var(--danger)", alignSelf: "center" }} onClick={() => setAskRemove(true)}>Remove from my cellar</button>
+          <div className="row gap-16" style={{ justifyContent: "center", flexWrap: "wrap" }}>
+            <button className="btn link" onClick={() => setMerging(true)}>Merge with another wine</button>
+            <button className="btn link" style={{ color: "var(--danger)" }} onClick={() => setAskRemove(true)}>Remove from my cellar</button>
+          </div>
+        )}
+        {merging && (
+          <MergeWine fromKey={w.key} fromName={`${w.winery} ${w.name}`} onClose={() => setMerging(false)}
+            onDone={(k) => { setMerging(false); nav(`/wine/${encodeURIComponent(k)}/details`, { replace: true }); }} />
         )}
         {askRemove && (
           <Sheet title="Remove this wine?" onClose={() => setAskRemove(false)}>

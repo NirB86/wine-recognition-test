@@ -13,8 +13,10 @@ import { createRoot } from "react-dom/client";
 import { registerSW } from "virtual:pwa-register";
 import { App } from "./App";
 import { startSync } from "./lib/sync";
+import { applyTextSize } from "./lib/textSize";
 
 registerSW({ immediate: true });
+applyTextSize();
 // Safari ignores user-scalable=no; stopping its pinch gesture keeps the page at its size.
 // (The map still zooms: it handles touches itself.)
 for (const g of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(g, (e) => e.preventDefault(), { passive: false });

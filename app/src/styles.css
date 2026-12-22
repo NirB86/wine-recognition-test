@@ -114,6 +114,10 @@ h1, h2, h3, p { margin: 0; }
 .chip.on { background: var(--text); color: var(--bg); }
 .chip.add { border-style: dashed; border-color: var(--dashed); color: var(--muted); background: transparent; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chips.big .chip { min-height: 44px; font-size: 13px; padding: 8px 14px; }
+/* A section that opens and closes (tasting form). */
+.fold { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 52px; padding: 0 16px; border: 1.5px solid var(--border-strong); border-radius: 10px; background: var(--surface); font-size: 15px; font-weight: 600; text-align: left; }
+.fold .muted { font-weight: 400; font-size: 13px; }
 
 /* Cards */
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px; box-shadow: 0 1px 0 rgba(43,38,34,0.12); }
@@ -157,6 +161,7 @@ h1, h2, h3, p { margin: 0; }
 .wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 12px; row-gap: 18px; }
 .label-card { display: flex; flex-direction: column; gap: 5px; color: var(--text); }
 .label-card .face { aspect-ratio: 3 / 4; position: relative; box-shadow: 0 1px 0 rgba(43,38,34,0.3), 0 4px 10px rgba(43,38,34,0.12); }
+.label-card .bottles-badge { position: absolute; bottom: -8px; left: -6px; font-family: var(--mono); font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 3px; background: var(--text); color: var(--bg); }
 .label-card .stamp { position: absolute; top: -9px; right: -9px; width: 32px; height: 32px; font-size: 11px; background: var(--bg); color: var(--gold); transform: rotate(-10deg); }
 /* The search bar docked above the bottom navigation */
 .dock { position: fixed; left: 50%; transform: translateX(-50%); width: calc(100% - 32px); max-width: 448px;
@@ -178,3 +183,13 @@ body.searching .nav { display: none; }
 .sheet { width: 100%; max-width: 480px; max-height: 85dvh; overflow-y: auto; background: var(--bg); border-top: 1px solid var(--border-strong);
   border-radius: 14px 14px 0 0; padding: 18px 20px calc(22px + env(safe-area-inset-bottom)); }
 .sheet-back.full { background: var(--bg); display: block; overflow-y: auto; }
+
+/* First-run steps on an empty cellar. */
+.steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--soft); }
+.steps li::marker { font-family: var(--mono); color: var(--gold); }
+
+/* Grape / style / alcohol in one row (result screen). */
+.facts-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+
+.sort-select { border: 0; background: transparent; font-family: var(--mono); font-size: 16px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text); padding: 6px 0; min-height: 36px; }
+.dock-field { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }

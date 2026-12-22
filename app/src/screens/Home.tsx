@@ -11,7 +11,8 @@ import { colourDot } from "../components/bits";
 import { savePhoto } from "../lib/db";
 import { useCollectionKeys, useDataset, useStatuses } from "../lib/hooks";
 import { search, type ScoredEntry } from "../lib/searchClient";
-import { useCollection } from "./Collection";
+import { useCollection, type CollItem } from "./Collection";
+import { onStatus, type SyncStatus } from "../lib/sync";
 
 // Remembers the search and filter for this visit. Some frames refuse storage: then it just forgets.
 const memo = {
@@ -31,6 +32,9 @@ export function Home() {
   const [hits, setHits] = useState<ScoredEntry[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState(() => memo.get("home-filter") ?? "All");
+  const [sort, setSort] = useState(() => memo.get("home-sort") ?? "recent");
+  const [sync, setSync] = useState<SyncStatus | null>(null);
+  useEffect(() => onStatus(setSync), []);
   const canPaste = typeof navigator !== "undefined" && !!navigator.clipboard?.readText;
   const fileRef = useRef<HTMLInputElement>(null);
   const qRef = useRef<HTMLInputElement>(null);
@@ -88,6 +92,7 @@ export function Home() {
   }, [q, inColl.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => memo.set("home-filter", filter), [filter]);
+  useEffect(() => memo.set("home-sort", sort), [sort]);
 
   async function onPhoto(f: File | undefined) {
     if (!f) return;
@@ -95,10 +100,11 @@ export function Home() {
     nav(`/scan/${id}`);
   }
 
-  const all = (items ?? []).slice().sort((a, b) => b.last.localeCompare(a.last));
-  const filters = FILTERS.filter((f) => f.id === "All" || f.id === "want" || all.some((i) => f.test(i.w.type, i.want)));
+  const all = (items ?? []).slice().sort(SORTS[sort]?.cmp ?? SORTS.recent.cmp);
+  const filters = FILTERS.filter((f) => f.id === "All" || all.some((i) => f.test(i)));
   const active = filters.find((f) => f.id === filter) ?? FILTERS[0];
-  const shown = all.filter((i) => active.test(i.w.type, i.want));
+  const shown = all.filter((i) => active.test(i));
+  const inStock = all.reduce((n, i) => n + i.bottles, 0);
   const tastings = all.reduce((n, i) => n + i.tastings.length, 0);
   const countries = new Set(all.map((i) => i.w.country).filter(Boolean)).size;
 
@@ -158,7 +164,8 @@ export function Home() {
           </Link>
         </div>
         <h1 className="display" style={{ fontSize: 38, lineHeight: 1.05 }}>My cellar</h1>
-        {all.length > 0 && <span className="mono small muted">{all.length} {all.length === 1 ? "bottle" : "bottles"} · {tastings} {tastings === 1 ? "tasting" : "tastings"} · {countries} {countries === 1 ? "country" : "countries"}</span>}
+        {all.length > 0 && <span className="mono small muted">{all.length} {all.length === 1 ? "wine" : "wines"}{inStock ? ` · ${inStock} in stock` : ""} · {tastings} {tastings === 1 ? "tasting" : "tastings"} · {countries} {countries === 1 ? "country" : "countries"}</span>}
+        {all.length > 0 && sync && <SyncLine s={sync} />}
       </div>
 
       {all.length > 0 && (
@@ -171,10 +178,26 @@ export function Home() {
           ))}
         </div>
       )}
+      {all.length > 1 && (
+        <div className="row" style={{ justifyContent: "flex-end", padding: "10px 20px 0" }}>
+          <label className="row gap-6 tiny muted">Sort
+            <select aria-label="Sort the wall" value={sort} onChange={(e) => setSort(e.target.value)} className="sort-select">
+              {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+            </select>
+          </label>
+        </div>
+      )}
       {items && all.length === 0 && (
-        <div className="pad stack gap-10" style={{ paddingTop: 22 }}>
+        <div className="pad stack gap-14" style={{ paddingTop: 22 }}>
           <p className="hand" style={{ fontSize: 26, lineHeight: 1.1 }}>Your cellar is empty, for now.</p>
-          <p className="muted small">Scan a label or search below, then tap <b>Tasting it now</b> or <b>Want to try</b>. Each wine joins the wall, with its label.</p>
+          <ol className="steps">
+            <li><b>Find the wine.</b> Scan the label with the camera, or type its name below.</li>
+            <li><b>Rate it.</b> Tap <b>Tasting it now</b> and give it stars, or <b>Want to try</b> to keep it for later.</li>
+            <li><b>It joins your wall</b>, with its label. Own bottles? Add them on the wine's page.</li>
+          </ol>
+          {sync && (sync.state === "signed-out" || sync.state === "off") && (
+            <p className="small muted">Your wines are kept on this phone. <Link to="/settings">Sign in</Link> to back them up.</p>
+          )}
           <Link to="/find" className="small">Or find a wine by colour, country and grape</Link>
         </div>
       )}
@@ -196,12 +219,36 @@ export function Home() {
   );
 }
 
-const FILTERS: { id: string; label: string; test: (type: string, want: boolean) => boolean }[] = [
+const FILTERS: { id: string; label: string; test: (i: CollItem) => boolean }[] = [
   { id: "All", label: "All", test: () => true },
-  { id: "Red", label: "Red", test: (t) => t === "Red" },
-  { id: "White", label: "White", test: (t) => t === "White" },
-  { id: "Rosé", label: "Rosé", test: (t) => t === "Rosé" },
-  { id: "Sparkling", label: "Sparkling", test: (t) => t === "Sparkling" },
-  { id: "Sweet", label: "Sweet & fortified", test: (t) => t === "Dessert" || t === "Fortified" || t === "Dessert/Port" },
-  { id: "want", label: "Want to try", test: (_t, want) => want },
+  { id: "stock", label: "In stock", test: (i) => i.bottles > 0 },
+  { id: "want", label: "Want to try", test: (i) => i.want },
+  { id: "Red", label: "Red", test: (i) => i.w.type === "Red" },
+  { id: "White", label: "White", test: (i) => i.w.type === "White" },
+  { id: "Rosé", label: "Rosé", test: (i) => i.w.type === "Rosé" },
+  { id: "Sparkling", label: "Sparkling", test: (i) => i.w.type === "Sparkling" },
+  { id: "Sweet", label: "Sweet & fortified", test: (i) => ["Dessert", "Fortified", "Dessert/Port"].includes(i.w.type) },
 ];
+
+const byName = (a: CollItem, b: CollItem) => `${a.w.winery} ${a.w.name}`.localeCompare(`${b.w.winery} ${b.w.name}`);
+const SORTS: Record<string, { label: string; cmp: (a: CollItem, b: CollItem) => number }> = {
+  recent: { label: "Newest", cmp: (a, b) => b.last.localeCompare(a.last) },
+  rating: { label: "Best rated", cmp: (a, b) => (b.rating ?? -1) - (a.rating ?? -1) || byName(a, b) },
+  country: { label: "Country", cmp: (a, b) => (a.w.country || "~").localeCompare(b.w.country || "~") || byName(a, b) },
+  vintage: { label: "Vintage", cmp: (a, b) => (b.lastYear ?? -1) - (a.lastYear ?? -1) || byName(a, b) },
+  name: { label: "Name", cmp: byName },
+};
+
+/** One line under the counts: is this cellar backed up? */
+function SyncLine({ s }: { s: SyncStatus }) {
+  const [dot, text, link] =
+    s.state === "ok" ? ["var(--green, #2F5D44)", "Backed up to your account", false]
+      : s.state === "syncing" ? ["var(--muted)", "Syncing…", false]
+        : s.state === "offline" ? ["var(--muted)", "Offline: will sync when back online", false]
+          : s.state === "error" ? ["var(--danger)", "Sync problem", true]
+            : ["var(--gold)", "Only on this phone: sign in to back up", true];
+  const body = <><span style={{ width: 8, height: 8, borderRadius: 4, background: dot, display: "inline-block" }} />{text}</>;
+  return link
+    ? <Link to="/settings" className="row gap-6 tiny" style={{ alignSelf: "flex-start" }}>{body}</Link>
+    : <span className="row gap-6 tiny muted">{body}</span>;
+}

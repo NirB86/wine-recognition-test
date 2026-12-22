@@ -107,6 +107,51 @@ export async function moveTasting(id: string, to: WineEntry | StoredWine, year: 
   await db.tastings.update(id, { wineKey: target.key, year, updatedAt: now() });
 }
 
+/**
+ * Merge a duplicate into another wine: every tasting, vintage (want, bottles, notes) and label photo
+ * goes to the target, then the duplicate leaves the cellar.
+ */
+export async function mergeWine(fromKey: string, to: WineEntry | StoredWine) {
+  if (fromKey === to.key) return;
+  const target = await ensureWine(to);
+  const from = await db.wines.get(fromKey);
+  const [vs, ts] = await Promise.all([db.vintages.where("wineKey").equals(fromKey).toArray(), db.tastings.where("wineKey").equals(fromKey).toArray()]);
+  for (const v of vs) {
+    const into = await db.vintages.get(`${target.key}|${v.year}`);
+    await ensureVintage(target.key, v.year, {
+      want: (into?.want ?? false) || v.want,
+      bottles: (into?.bottles ?? 0) + (v.bottles ?? 0) || undefined,
+      labelPhotoId: into?.labelPhotoId ?? v.labelPhotoId,
+      price: into?.price ?? v.price, shop: into?.shop ?? v.shop,
+      drinkFrom: into?.drinkFrom ?? v.drinkFrom, drinkTo: into?.drinkTo ?? v.drinkTo,
+      recommendedBy: into?.recommendedBy ?? v.recommendedBy,
+    });
+  }
+  for (const t of ts) await db.tastings.update(t.id, { wineKey: target.key, updatedAt: now() });
+  if (from?.labelPhotoId && !target.labelPhotoId) await db.wines.update(target.key, { labelPhotoId: from.labelPhotoId });
+  // Remove the duplicate itself (its tastings and photos now belong to the target).
+  await db.transaction("rw", [db.wines, db.vintages, db.kv], async () => {
+    const at = now();
+    await db.vintages.bulkDelete(vs.map((v) => v.id));
+    await db.kv.bulkPut(vs.map((v) => ({ key: `deleted:vintages|${v.id}`, value: at })));
+    if (from) {
+      await db.wines.delete(fromKey);
+      await db.kv.put({ key: `deleted:wines|${fromKey}`, value: at });
+    }
+    await db.kv.delete(`summary:${fromKey}`);
+  });
+  onLocalChange();
+  return target;
+}
+
+/** Change the bottles owned of one vintage by delta (never below 0). */
+export async function changeBottles(wine: WineEntry | StoredWine, year: number, delta: number) {
+  const w = await ensureWine(wine);
+  const v = await db.vintages.get(`${w.key}|${year}`);
+  const n = Math.max(0, (v?.bottles ?? 0) + delta);
+  return ensureVintage(w.key, year, { bottles: n });
+}
+
 export const uid = () =>
   (crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
 export const now = () => new Date().toISOString();
@@ -143,7 +188,7 @@ export async function savePhoto(blob: Blob): Promise<string> {
 
 /** Keys of every wine the user has tasted or wants to try. */
 export async function collectionKeys(): Promise<string[]> {
-  const [t, v] = await Promise.all([db.tastings.orderBy("wineKey").uniqueKeys(), db.vintages.filter((x) => x.want).toArray()]);
+  const [t, v] = await Promise.all([db.tastings.orderBy("wineKey").uniqueKeys(), db.vintages.filter((x) => x.want || (x.bottles ?? 0) > 0).toArray()]);
   return [...new Set([...(t as string[]), ...v.map((x) => x.wineKey)])];
 }
 

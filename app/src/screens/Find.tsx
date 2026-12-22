@@ -1,7 +1,7 @@
 // Search by criteria (colour, country, grape). Your own wines first, then X-Wines, at most 10 at a time.
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { RegionHero } from "../components/RegionHero";
+import { MiniLabel } from "../components/LabelCard";
 import { BackIcon } from "../components/Icons";
 import { SuggestField } from "../components/Suggest";
 import { Spinner, stars } from "../components/bits";
@@ -89,7 +89,7 @@ export function Find() {
           <div className="grid2">
             {mine.slice(0, showAnyway ? undefined : MAX).map((i) => (
               <Tile key={i.w.key} to={`/wine/${encodeURIComponent(i.w.key)}/details${i.lastYear !== null ? `?v=${i.lastYear}` : ""}`}
-                title={`${i.w.winery} ${i.w.name}`} region={i.w.region} country={i.w.country}
+                title={`${i.w.winery} ${i.w.name}`} region={i.w.region} country={i.w.country} wineKey={i.w.key} type={i.w.type} winery={i.w.winery} name={i.w.name}
                 sub={i.rating !== null ? stars(i.rating) : "Want to try"} gold={i.rating !== null} />
             ))}
           </div>
@@ -108,7 +108,7 @@ export function Find() {
           ) : (
             <div className="grid2">
               {others.slice(0, MAX).map((e) => (
-                <Tile key={e.key} to={`/wine/${encodeURIComponent(e.key)}/details`} title={`${e.winery} ${e.name}`} region={e.region} country={e.country}
+                <Tile key={e.key} to={`/wine/${encodeURIComponent(e.key)}/details`} title={`${e.winery} ${e.name}`} region={e.region} country={e.country} wineKey={e.key} type={e.type} winery={e.winery} name={e.name}
                   sub={[e.type, e.grapes.slice(0, 2).join(", ")].filter(Boolean).join(" · ")} />
               ))}
             </div>
@@ -119,10 +119,13 @@ export function Find() {
   );
 }
 
-function Tile({ to, title, region, country, sub, gold }: { to: string; title: string; region: string; country: string; sub: string; gold?: boolean }) {
+function Tile({ to, title, region, country, sub, gold, wineKey, type, winery, name }: {
+  to: string; title: string; region: string; country: string; sub: string; gold?: boolean; wineKey: string; type: string; winery: string; name: string;
+}) {
   return (
     <Link to={to} className="stack gap-6" style={{ color: "var(--text)" }}>
-      <RegionHero region={region} country={country} size="tile" height={130} radius={14} />
+      <MiniLabel wineKey={wineKey} type={type} winery={winery} name={name} width="100%" height={150} />
+      <span className="tiny muted">{[region, country].filter(Boolean).join(", ")}</span>
       <span className="tile-title">{title}</span>
       <span className={`tiny ${gold ? "gold" : "muted"}`} style={{ fontWeight: 500 }}>{sub}</span>
     </Link>

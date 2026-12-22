@@ -42,6 +42,17 @@ export interface Vintage {
   year: number;
   want: boolean;
   labelPhotoId?: string;
+  /** Bottles of this vintage you own (the stock list). Opening one for a tasting takes one off. */
+  bottles?: number;
+  /** Price paid (stock) or seen (want to try), per bottle, in your own currency. */
+  price?: number;
+  /** Where it was bought, or where you saw it. */
+  shop?: string;
+  /** Best drunk between these years. */
+  drinkFrom?: number;
+  drinkTo?: number;
+  /** Want to try: who recommended it. */
+  recommendedBy?: string;
   updatedAt: string;
 }
 
@@ -85,3 +96,10 @@ export interface Photo {
 }
 
 export const vintageLabel = (year: number) => (year ? String(year) : "NV");
+
+/** WSET quality words for the stars (Systematic Approach to Tasting, quality conclusion). */
+export const RATING_WORDS = ["", "Poor", "Acceptable", "Good", "Very good", "Outstanding"] as const;
+export function ratingWord(r: number | null | undefined): string {
+  if (!r) return "";
+  return RATING_WORDS[Math.min(5, Math.max(1, Math.floor(r)))];
+}

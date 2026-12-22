@@ -22,15 +22,35 @@ function hash(s: string) {
   return Math.abs(h);
 }
 
+/** Paper and ink for a drawn label: by colour of wine, varied by the wine's key. */
+export function labelColours(key: string, wineType: string): [string, string] {
+  const type = wineType === "Dessert/Port" ? "Fortified" : wineType;
+  const papers = PAPERS[type] ?? PAPERS.Red;
+  return papers[hash(key) % papers.length];
+}
+
+/** A small drawn label, for lists of wines that aren't in the cellar (suggestions, search by style). */
+export function MiniLabel({ wineKey, type, winery, name, width = 140, height = 170 }: {
+  wineKey: string; type: string; winery: string; name: string; width?: number | string; height?: number;
+}) {
+  const [bg, ink] = labelColours(wineKey, type);
+  return (
+    <div aria-hidden="true" style={{ width, height, background: bg, color: ink, padding: 7, borderRadius: 3, boxShadow: "0 1px 2px rgba(0,0,0,.18), 0 6px 14px rgba(0,0,0,.12)", flexShrink: 0 }}>
+      <div style={{ height: "100%", border: `1px solid ${ink}`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, textAlign: "center", padding: 6, overflow: "hidden" }}>
+        <span style={{ fontSize: 8, letterSpacing: "0.12em", textTransform: "uppercase", fontWeight: 600, lineHeight: 1.25 }}>{winery}</span>
+        <span className="serif" style={{ fontSize: 16, lineHeight: 1.05, fontWeight: 600, overflowWrap: "anywhere" }}>{name}</span>
+      </div>
+    </div>
+  );
+}
+
 /** 4.5 → "4½" */
 export const stampText = (r: number) => `${Math.floor(r)}${r % 1 >= 0.5 ? "½" : ""}`;
 
 export function LabelCard({ item }: { item: CollItem }) {
   const { w } = item;
   const h = hash(w.key);
-  const type = w.type === "Dessert/Port" ? "Fortified" : w.type;
-  const papers = PAPERS[type] ?? PAPERS.Red;
-  const [bg, ink] = papers[h % papers.length];
+  const [bg, ink] = labelColours(w.key, w.type);
   const photoId = w.labelPhotoId ?? item.tastings.find((t) => t.photoIds?.length)?.photoIds?.[0];
   const photo = usePhotoUrl(photoId);
   const year = item.lastYear;
@@ -39,7 +59,7 @@ export function LabelCard({ item }: { item: CollItem }) {
   const note = raw.length > 34 ? `${raw.slice(0, 32).trimEnd()}…` : raw;
   return (
     <Link to={`/wine/${encodeURIComponent(w.key)}/details${year !== null ? `?v=${year}` : ""}`} className="label-card"
-      aria-label={`${w.winery} ${w.name}${year ? ` ${vintageLabel(year)}` : ""}${item.rating !== null ? `, rated ${item.rating}` : item.want ? ", want to try" : ""}`}>
+      aria-label={`${w.winery} ${w.name}${year ? ` ${vintageLabel(year)}` : ""}${item.rating !== null ? `, rated ${item.rating}` : item.want ? ", want to try" : ""}${item.bottles ? `, ${item.bottles} ${item.bottles === 1 ? "bottle" : "bottles"} in stock` : ""}`}>
       <div className="face" style={{ background: bg, color: ink, transform: `rotate(${TILTS[h % TILTS.length]})`, padding: photo ? 0 : 7 }}>
         {photo ? (
           <img src={photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
@@ -50,6 +70,7 @@ export function LabelCard({ item }: { item: CollItem }) {
             {year ? <span className="mono" style={{ fontSize: 10 }}>{vintageLabel(year)}</span> : null}
           </div>
         )}
+        {item.bottles > 0 && <span className="bottles-badge" aria-hidden="true">×{item.bottles}</span>}
         {item.rating !== null ? <span className="stamp" aria-hidden="true">{stampText(item.rating)}</span>
           : item.want ? <span className="stamp" aria-hidden="true" style={{ fontSize: 9 }}>try</span> : null}
       </div>

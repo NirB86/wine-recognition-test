@@ -3,6 +3,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { SearchIcon } from "../components/Icons";
+import { Sheet } from "../components/Sheet";
 import { stampText } from "../components/LabelCard";
 import { fmtDate } from "../components/bits";
 import { avg, db } from "../lib/db";
@@ -14,6 +15,8 @@ export interface CollItem {
   w: StoredWine;
   tastings: Tasting[];
   want: boolean;
+  /** Bottles owned, all vintages. */
+  bottles: number;
   rating: number | null;
   lastYear: number | null;
   last: string; // latest activity, for sorting
@@ -25,13 +28,15 @@ export function useCollection(): CollItem[] | undefined {
     const byWine = new Map<string, Tasting[]>();
     for (const t of tastings) byWine.set(t.wineKey, [...(byWine.get(t.wineKey) ?? []), t]);
     const wants = new Set(vintages.filter((v) => v.want).map((v) => v.wineKey));
+    const stock = new Map<string, number>();
+    for (const v of vintages) if ((v.bottles ?? 0) > 0) stock.set(v.wineKey, (stock.get(v.wineKey) ?? 0) + v.bottles!);
     return wines
-      .filter((w) => byWine.has(w.key) || wants.has(w.key))
+      .filter((w) => byWine.has(w.key) || wants.has(w.key) || stock.has(w.key))
       .map((w) => {
         const ts = (byWine.get(w.key) ?? []).sort((a, b) => b.date.localeCompare(a.date));
         const vs = vintages.filter((v) => v.wineKey === w.key).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
         return {
-          w, tastings: ts, want: wants.has(w.key), rating: avg(ts.map((t) => t.rating)),
+          w, tastings: ts, want: wants.has(w.key), bottles: stock.get(w.key) ?? 0, rating: avg(ts.map((t) => t.rating)),
           lastYear: ts[0]?.year ?? vs[0]?.year ?? null,
           last: [ts[0]?.date ?? "", vs[0]?.updatedAt ?? "", w.createdAt].sort().reverse()[0],
         };
@@ -39,6 +44,7 @@ export function useCollection(): CollItem[] | undefined {
   }, []);
 }
 
+const SORT_NAMES: Record<string, string> = { recent: "Recent", rating: "Rating", name: "Name" };
 const COLOURS = ["All", "Red", "White", "Rosé", "Orange", "Sparkling", "Dessert", "Fortified"];
 const matchesColour = (type: string, c: string) =>
   c === "All" || type === c || (c === "Fortified" && type === "Dessert/Port") || (c === "Dessert" && type === "Dessert/Port");
@@ -47,6 +53,7 @@ export function Collection() {
   const items = useCollection();
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState("");
+  const [filtering, setFiltering] = useState(false);
   const colour = params.get("colour") ?? "All";
   const country = params.get("country") ?? "";
   const grape = params.get("grape") ?? "";
@@ -71,10 +78,16 @@ export function Collection() {
     .filter((i) => !country || i.w.country === country)
     .filter((i) => !grape || i.w.grapes.includes(grape))
     .filter((i) => !region || `${i.w.region}|${i.w.country}` === region)
-    .filter((i) => !status || (status === "tasted" ? i.tastings.length > 0 : status === "want" ? i.want : i.tastings.some((t) => !t.complete)))
+    .filter((i) => !status || (status === "tasted" ? i.tastings.length > 0 : status === "want" ? i.want : status === "stock" ? i.bottles > 0 : i.tastings.some((t) => !t.complete)))
     .filter((i) => !qn || norm([i.w.winery, i.w.name, i.w.region, i.w.country, i.w.grapes.join(" "),
       ...i.tastings.flatMap((t) => [t.place, t.people, t.food, t.occasion, t.notes, t.aromas.join(" "), t.aromaOther])].join(" ")).includes(qn))
     .sort((a, b) => sort === "rating" ? (b.rating ?? -1) - (a.rating ?? -1) : sort === "name" ? `${a.w.winery} ${a.w.name}`.localeCompare(`${b.w.winery} ${b.w.name}`) : b.last.localeCompare(a.last));
+  const STATUS_NAMES: Record<string, string> = { tasted: "Tasted", want: "Want to try", stock: "In stock", unfinished: "To finish" };
+  const active: [string, string][] = [
+    colour !== "All" ? ["colour", colour] : null, country ? ["country", country] : null, grape ? ["grape", grape] : null,
+    status ? ["status", STATUS_NAMES[status] ?? status] : null, region ? ["region", region.split("|")[0] || region.split("|")[1]] : null,
+  ].filter((x): x is [string, string] => !!x);
+  const activeCount = active.length;
   const unfinished = all.filter((i) => i.tastings.some((t) => !t.complete)).length;
 
   return (
@@ -91,29 +104,47 @@ export function Collection() {
           <input id="cq" placeholder="Name, place, people, food…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
       </div>
-      <div className="noscroll row gap-8" style={{ overflowX: "auto", padding: "14px 20px 0" }}>
-        {COLOURS.map((c) => (
-          <button key={c} className={`chip ${colour === c ? "on" : ""}`} aria-pressed={colour === c} onClick={() => set("colour", c === "All" ? "" : c)}
-            style={{ fontSize: 13, fontWeight: 600, height: 38, minHeight: 38, flexShrink: 0, background: colour === c ? undefined : "transparent" }}>
-            <span style={{ width: 10, height: 10, borderRadius: 999, background: c === "All" ? "#5E5650" : COLOUR_DOT[c] }} />{c}
-          </button>
+      <div className="row gap-8" style={{ padding: "12px 20px 0", flexWrap: "wrap" }}>
+        <button className={`chip ${activeCount ? "on" : ""}`} onClick={() => setFiltering(true)} style={{ minHeight: 40 }}>
+          Filter{activeCount ? ` · ${activeCount}` : ""}
+        </button>
+        <button className="chip" onClick={() => setFiltering(true)} style={{ minHeight: 40 }}>Sort: {SORT_NAMES[sort] ?? "Recent"}</button>
+        {active.map(([k, label]) => (
+          <button key={k} className="chip" style={{ minHeight: 40, background: "var(--gold-bg)" }} onClick={() => set(k, "")} aria-label={`Remove filter ${label}`}>{label} ✕</button>
         ))}
       </div>
-      <div className="noscroll row gap-8" style={{ overflowX: "auto", padding: "10px 20px 0" }}>
-        {[
-          { k: "country", label: "Country", opts: countries.map((c) => [c, c]) },
-          { k: "grape", label: "Grape", opts: grapes.map((g) => [g, g]) },
-          { k: "status", label: "Tasted / Want", opts: [["tasted", "Tasted"], ["want", "Want to try"], ["unfinished", "Finish later"]] },
-          { k: "sort", label: "Sort", opts: [["recent", "Recent"], ["rating", "Rating"], ["name", "Name"]] },
-        ].map(({ k, label, opts }) => (
-          <select key={k} aria-label={label} className="select" value={params.get(k) ?? (k === "sort" ? "recent" : "")} onChange={(e) => set(k, e.target.value)}
-            style={{ width: "auto", height: 36, fontSize: 13, background: params.get(k) && k !== "sort" ? "var(--gold-bg)" : "transparent", flexShrink: 0 }}>
-            {k !== "sort" && <option value="">{label} ▾</option>}
-            {opts.map(([v, l]) => <option key={v} value={v}>{k === "sort" ? `Sort: ${l}` : l}</option>)}
-          </select>
-        ))}
-        {region && <button className="chip on" style={{ height: 36, minHeight: 36, fontSize: 13, flexShrink: 0 }} onClick={() => set("region", "")}>{region.split("|")[0] || region.split("|")[1]} ✕</button>}
-      </div>
+      {filtering && (
+        <Sheet title="Filter and sort" onClose={() => setFiltering(false)}>
+          <div className="stack gap-8">
+            <span className="caps">Colour</span>
+            <div className="chips">
+              {COLOURS.map((c) => (
+                <button key={c} className={`chip ${colour === c ? "on" : ""}`} aria-pressed={colour === c} onClick={() => set("colour", c === "All" ? "" : c)}>
+                  <span style={{ width: 10, height: 10, borderRadius: 999, background: c === "All" ? "#5E5650" : COLOUR_DOT[c] }} />{c}
+                </button>
+              ))}
+            </div>
+          </div>
+          {[
+            { k: "country", label: "Country", opts: countries.map((c) => [c, c]) },
+            { k: "grape", label: "Grape", opts: grapes.map((g) => [g, g]) },
+            { k: "status", label: "Show", opts: [["tasted", "Tasted"], ["want", "Want to try"], ["stock", "In stock"], ["unfinished", "To finish"]] },
+            { k: "sort", label: "Sort", opts: [["recent", "Recent"], ["rating", "Rating"], ["name", "Name"]] },
+          ].map(({ k, label, opts }) => (
+            <label key={k} className="stack gap-6">
+              <span className="caps">{label}</span>
+              <select aria-label={label} className="select" value={params.get(k) ?? (k === "sort" ? "recent" : "")} onChange={(e) => set(k, e.target.value)}>
+                {k !== "sort" && <option value="">Any</option>}
+                {opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </label>
+          ))}
+          <div className="row gap-10">
+            {activeCount > 0 && <button className="btn" style={{ flex: 1 }} onClick={() => { setParams(new URLSearchParams(sort !== "recent" ? { sort } : {}), { replace: true }); }}>Clear filters</button>}
+            <button className="btn primary" style={{ flex: 1.4 }} onClick={() => setFiltering(false)}>Show {shown.length} {shown.length === 1 ? "wine" : "wines"}</button>
+          </div>
+        </Sheet>
+      )}
 
       {unfinished > 0 && status !== "unfinished" && (
         <button className="notice" style={{ margin: "14px 20px 0", textAlign: "left", border: 0 }} onClick={() => set("status", "unfinished")}>
@@ -127,6 +158,7 @@ export function Collection() {
         </p>
       )}
       {items && all.length > 0 && shown.length === 0 && <p className="pad muted small" style={{ paddingTop: 24 }}>No wines match these filters.</p>}
+      {all.some((i) => i.tastings.length) && <Link to="/profile" className="pad small" style={{ display: "block", paddingTop: 14 }}>Your taste profile: favourite grapes, regions and styles ›</Link>}
 
       <div className="stack" style={{ padding: "10px 20px 24px" }}>
         {shown.map((i) => {

@@ -1,0 +1,107 @@
+// "In your cellar": bottles owned of one vintage, with price, shop, drinking window and, for the
+// want list, who recommended it. Shown on the wine's page for the vintage that is selected.
+import { useState } from "react";
+import { changeBottles, ensureVintage, ensureWine } from "../lib/db";
+import type { AnyWine } from "../lib/hooks";
+import { vintageLabel, type Vintage } from "../lib/types";
+import { Sheet } from "./Sheet";
+
+/** "Ready to drink", "Wait until 2028", "Drink soon" or nothing. */
+export function drinkWindow(v?: Pick<Vintage, "drinkFrom" | "drinkTo">, thisYear = new Date().getFullYear()): string {
+  if (!v || (!v.drinkFrom && !v.drinkTo)) return "";
+  if (v.drinkFrom && thisYear < v.drinkFrom) return `Wait until ${v.drinkFrom}`;
+  if (v.drinkTo && thisYear > v.drinkTo) return "Past its window: drink soon";
+  if (v.drinkTo && thisYear === v.drinkTo) return "Last year of its window";
+  return "Ready to drink";
+}
+
+export function CellarBox({ w, year, v, onPickVintage }: { w: AnyWine; year: number | null; v?: Vintage; onPickVintage: () => void }) {
+  const [edit, setEdit] = useState(false);
+  const n = v?.bottles ?? 0;
+  const want = !!v?.want;
+
+  if (year === null) {
+    return (
+      <div className="card row gap-12" style={{ justifyContent: "space-between" }}>
+        <span className="small">Own a bottle, or want to try it?</span>
+        <button className="btn" style={{ height: 40 }} onClick={onPickVintage}>Pick the vintage</button>
+      </div>
+    );
+  }
+
+  const window = drinkWindow(v);
+  const facts = [
+    v?.price ? `${v.price} a bottle` : "",
+    v?.shop ? (n > 0 ? `from ${v.shop}` : `seen at ${v.shop}`) : "",
+    v?.recommendedBy ? `recommended by ${v.recommendedBy}` : "",
+  ].filter(Boolean).join(" · ");
+
+  return (
+    <div className="card stack gap-12" aria-label="In your cellar">
+      <div className="row gap-12" style={{ justifyContent: "space-between" }}>
+        <div className="stack gap-2">
+          <span className="caps">In your cellar · {vintageLabel(year)}</span>
+          <span style={{ fontSize: 15, fontWeight: 600 }}>{n ? `${n} ${n === 1 ? "bottle" : "bottles"}` : "No bottles"}</span>
+        </div>
+        <div className="row gap-6">
+          <button className="btn" style={{ width: 44, height: 44, padding: 0, fontSize: 20 }} aria-label="One bottle less" disabled={!n}
+            onClick={() => changeBottles(w, year, -1)}>−</button>
+          <button className="btn" style={{ width: 44, height: 44, padding: 0, fontSize: 20 }} aria-label="One bottle more"
+            onClick={() => changeBottles(w, year, +1)}>+</button>
+        </div>
+      </div>
+      {(window || facts) && (
+        <div className="stack gap-2">
+          {window && <span className="small" style={{ fontWeight: 600, color: window.startsWith("Ready") ? "var(--green, #2F5D44)" : "var(--gold)" }}>{window}</span>}
+          {facts && <span className="tiny muted">{facts}</span>}
+        </div>
+      )}
+      <div className="row gap-8" style={{ flexWrap: "wrap" }}>
+        <button className={`chip ${want ? "on" : ""}`} aria-pressed={want} style={{ minHeight: 40 }}
+          onClick={async () => { await ensureWine(w); await ensureVintage(w.key, year, { want: !want }); }}>
+          {want ? "✓ On my want list" : "+ Want to try"}
+        </button>
+        <button className="chip" style={{ minHeight: 40 }} onClick={() => setEdit(true)}>Price, shop, when to drink…</button>
+      </div>
+      {edit && <BottleDetails w={w} year={year} v={v} onClose={() => setEdit(false)} />}
+    </div>
+  );
+}
+
+function BottleDetails({ w, year, v, onClose }: { w: AnyWine; year: number; v?: Vintage; onClose: () => void }) {
+  const [price, setPrice] = useState(v?.price ? String(v.price) : "");
+  const [shop, setShop] = useState(v?.shop ?? "");
+  const [from, setFrom] = useState(v?.drinkFrom ? String(v.drinkFrom) : "");
+  const [to, setTo] = useState(v?.drinkTo ? String(v.drinkTo) : "");
+  const [by, setBy] = useState(v?.recommendedBy ?? "");
+  const num = (s: string) => (s.trim() && !Number.isNaN(Number(s)) ? Number(s) : undefined);
+
+  async function save() {
+    await ensureWine(w);
+    await ensureVintage(w.key, year, {
+      price: num(price.replace(",", ".")), shop: shop.trim() || undefined,
+      drinkFrom: num(from), drinkTo: num(to), recommendedBy: by.trim() || undefined,
+    });
+    onClose();
+  }
+
+  return (
+    <Sheet title={`${w.name} ${vintageLabel(year)}`} onClose={onClose}>
+      <div className="row gap-10">
+        <label className="stack gap-6 grow"><span className="caps">Price a bottle</span>
+          <input className="input" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="e.g. 89" /></label>
+        <label className="stack gap-6 grow"><span className="caps">Shop / where seen</span>
+          <input className="input" value={shop} onChange={(e) => setShop(e.target.value)} placeholder="Shop, restaurant…" /></label>
+      </div>
+      <div className="row gap-10">
+        <label className="stack gap-6 grow"><span className="caps">Drink from</span>
+          <input className="input" inputMode="numeric" value={from} onChange={(e) => setFrom(e.target.value)} placeholder={year ? String(year + 2) : "year"} /></label>
+        <label className="stack gap-6 grow"><span className="caps">Drink by</span>
+          <input className="input" inputMode="numeric" value={to} onChange={(e) => setTo(e.target.value)} placeholder={year ? String(year + 8) : "year"} /></label>
+      </div>
+      <label className="stack gap-6"><span className="caps">Recommended by</span>
+        <input className="input" value={by} onChange={(e) => setBy(e.target.value)} placeholder="A friend, a sommelier, a review…" /></label>
+      <button className="btn primary" onClick={save}>Save</button>
+    </Sheet>
+  );
+}

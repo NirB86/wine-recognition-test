@@ -8,15 +8,16 @@ import { Photo, Spinner } from "../components/bits";
 import { Sheet } from "../components/Sheet";
 import { MoveTasting } from "../components/MoveTasting";
 import { VintagePicker } from "./Scan";
-import { db, deleteTasting, ensureVintage, ensureWine, now, savePhoto, today, uid } from "../lib/db";
+import { changeBottles, db, deleteTasting, ensureVintage, ensureWine, now, savePhoto, today, uid } from "../lib/db";
 import { useWine } from "../lib/hooks";
+import { shareTasting } from "../lib/shareCard";
 import { regionTheme } from "../lib/regions";
 import { COLOURS_FOR, PALATE_FOR, PALATE_NAMES, aromasFor, styleOf } from "../lib/tasting";
-import { vintageLabel, type Palate, type Tasting } from "../lib/types";
+import { ratingWord, vintageLabel, type Palate, type Tasting } from "../lib/types";
 
 function Choice<T extends string>({ options, value, onChange, label }: { options: readonly T[]; value?: T; onChange: (v?: T) => void; label: string }) {
   return (
-    <div className="chips" role="group" aria-label={label}>
+    <div className="chips big" role="group" aria-label={label}>
       {options.map((o) => (
         <button key={o} className={`chip ${value === o ? "on" : ""}`} aria-pressed={value === o} onClick={() => onChange(value === o ? undefined : o)}>{o}</button>
       ))}
@@ -44,6 +45,12 @@ export function TastingForm() {
   const [askDelete, setAskDelete] = useState(false);
   const [moving, setMoving] = useState(false);
   const photoRef = useRef<HTMLInputElement>(null);
+  const [allAromas, setAllAromas] = useState(false);
+  const [detail, setDetail] = useState<boolean | null>(null); // null: decide from the tasting
+  const [moment, setMoment] = useState<boolean | null>(null);
+  const [opened, setOpened] = useState(true);
+  const vintageId = year !== null ? `${key}|${year}` : "";
+  const stock = useLiveQuery(async () => (vintageId ? (await db.vintages.get(vintageId))?.bottles ?? 0 : 0), [vintageId]) ?? 0;
 
   useEffect(() => {
     if (t) return;
@@ -88,6 +95,7 @@ export function TastingForm() {
     }
     await ensureWine(w);
     await ensureVintage(w.key, year, { want: false });
+    if (!editId && stock > 0 && opened) await changeBottles(w, year, -1); // opened one from the cellar
     await db.tastings.put({ ...t, year, complete: complete || t.complete, updatedAt: now() });
     navigator.storage?.persist?.().catch(() => {}); // ask the browser not to evict the collection
     nav(complete ? `/wine/${encodeURIComponent(w.key)}/details?v=${year}` : "/", { replace: true });
@@ -112,6 +120,11 @@ export function TastingForm() {
   const aromas = [...new Set([...styleAromas, ...t.aromas])];
   const palate = [...new Set([...PALATE_FOR[style], ...(Object.keys(t.palate) as (keyof Palate)[]).filter((k) => t.palate[k])])];
   const grapeNames = w.grapes?.filter(Boolean).slice(0, 2).join(" and ");
+  const shownAromas = allAromas ? aromas : [...new Set([...aromas.slice(0, Math.max(10, typical.length)), ...t.aromas])];
+  const hasDetail = !!(t.colour || t.appearance || t.intensity || t.finish || Object.values(t.palate).some(Boolean));
+  const hasMoment = !!(t.place || t.people || t.food || t.occasion || t.date !== today());
+  const showDetail = detail ?? hasDetail;
+  const showMoment = moment ?? hasMoment;
 
   return (
     <div className="screen pad top stack gap-22" style={{ paddingTop: "calc(36px + env(safe-area-inset-top))", paddingBottom: 32 }}>
@@ -146,31 +159,46 @@ export function TastingForm() {
         </div>
         <button className="chip" onClick={toggleHalf} aria-pressed={half}
           style={{ alignSelf: "flex-start", fontSize: 13, fontWeight: 500, padding: "6px 12px", minHeight: 36, ...(half ? { background: "var(--gold-bg)" } : {}) }}>+ ½ star</button>
+        {t.rating > 0 && <span className="small" style={{ fontWeight: 600 }}>{ratingWord(t.rating)}</span>}
         {error && <span className="small" style={{ color: "var(--danger)" }}>{error}</span>}
+        <span className="tiny muted">1 Poor · 2 Acceptable · 3 Good · 4 Very good · 5 Outstanding (WSET quality)</span>
       </div>
 
-      <section className="stack gap-10">
-        <h2 style={{ fontSize: 15, fontWeight: 600 }}>Appearance</h2>
-        <Choice label="Colour" options={COLOURS_FOR[style]} value={t.colour} onChange={(v) => set({ colour: v })} />
-        <span className="label">Depth of colour</span>
-        <Choice label="Depth of colour" options={["Pale", "Medium", "Deep"] as const} value={t.appearance} onChange={(v) => set({ appearance: v })} />
-      </section>
 
       <section className="stack gap-10">
         <h2 style={{ fontSize: 15, fontWeight: 600 }}>Nose: aromas</h2>
         {typical.length > 0 && <span className="small muted">The first ones are typical of {grapeNames}.</span>}
-        <div className="chips">
-          {aromas.map((a) => {
+        <div className="chips big">
+          {shownAromas.map((a) => {
             const on = t.aromas.includes(a);
             return (
               <button key={a} className={`chip ${on ? "on" : ""}`} aria-pressed={on}
                 onClick={() => set({ aromas: on ? t.aromas.filter((x) => x !== a) : [...t.aromas, a] })}>{a}</button>
             );
           })}
+          {!allAromas && aromas.length > shownAromas.length && <button className="chip add" onClick={() => setAllAromas(true)}>More aromas…</button>}
           <button className="chip add" onClick={() => setOtherOpen(true)}>+ Other</button>
         </div>
         {otherOpen && <input className="input" placeholder="Other aromas, in your words" aria-label="Other aromas" value={t.aromaOther ?? ""} onChange={(e) => set({ aromaOther: e.target.value })} />}
-        <span className="label">Intensity</span>
+      </section>
+
+      <section className="stack gap-10">
+        <h2 style={{ fontSize: 15, fontWeight: 600 }}>Notes</h2>
+        <textarea className="textarea" rows={3} aria-label="Notes" placeholder="What will you want to remember?" value={t.notes ?? ""} onChange={(e) => set({ notes: e.target.value })} />
+      </section>
+
+      <button className="fold" aria-expanded={showDetail} onClick={() => setDetail(!showDetail)}>
+        <span>More detail <span className="muted">· colour, palate, finish (WSET)</span></span><span aria-hidden="true">{showDetail ? "−" : "+"}</span>
+      </button>
+      {showDetail && (<>
+      <section className="stack gap-10">
+        <h2 style={{ fontSize: 15, fontWeight: 600 }}>Appearance</h2>
+        <Choice label="Colour" options={COLOURS_FOR[style]} value={t.colour} onChange={(v) => set({ colour: v })} />
+        <span className="label">Depth of colour</span>
+        <Choice label="Depth of colour" options={["Pale", "Medium", "Deep"] as const} value={t.appearance} onChange={(v) => set({ appearance: v })} />
+      </section>
+      <section className="stack gap-10">
+        <h2 style={{ fontSize: 15, fontWeight: 600 }}>Nose: intensity</h2>
         <Choice label="Intensity" options={["Light", "Medium", "Pronounced"] as const} value={t.intensity} onChange={(v) => set({ intensity: v })} />
       </section>
 
@@ -183,7 +211,7 @@ export function TastingForm() {
               {[1, 2, 3, 4, 5].map((n) => (
                 <button key={n} aria-label={`${PALATE_NAMES[p]} ${n} of 5`} aria-pressed={t.palate[p] === n}
                   onClick={() => set({ palate: { ...t.palate, [p]: t.palate[p] === n ? undefined : n } })}
-                  style={{ height: 28, borderRadius: 6, border: 0, background: n <= (t.palate[p] ?? 0) ? "var(--gold)" : "var(--border-2)" }} />
+                  style={{ height: 40, borderRadius: 6, border: 0, background: n <= (t.palate[p] ?? 0) ? "var(--gold)" : "var(--border-2)" }} />
               ))}
             </div>
           </div>
@@ -195,9 +223,14 @@ export function TastingForm() {
         <h2 style={{ fontSize: 15, fontWeight: 600 }}>Finish</h2>
         <Choice label="Finish" options={["Short", "Medium", "Long"] as const} value={t.finish} onChange={(v) => set({ finish: v })} />
       </section>
+      </>)}
 
+      <button className="fold" aria-expanded={showMoment} onClick={() => setMoment(!showMoment)}>
+        <span>The moment <span className="muted">· when, where, who, food</span></span><span aria-hidden="true">{showMoment ? "−" : "+"}</span>
+      </button>
+
+      {showMoment && (
       <section className="stack gap-12">
-        <h2 style={{ fontSize: 15, fontWeight: 600 }}>The moment</h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
           <label className="stack gap-4"><span className="label">Date</span>
             <input className="input" type="date" value={t.date} max={today()} onChange={(e) => set({ date: e.target.value || today() })} /></label>
@@ -210,9 +243,10 @@ export function TastingForm() {
         </div>
         <label className="stack gap-4"><span className="label">Occasion</span>
           <input className="input" placeholder="Birthday, Friday dinner…" value={t.occasion ?? ""} onChange={(e) => set({ occasion: e.target.value })} /></label>
-        <label className="stack gap-4"><span className="label">Notes</span>
-          <textarea className="textarea" rows={3} placeholder="What will you want to remember?" value={t.notes ?? ""} onChange={(e) => set({ notes: e.target.value })} /></label>
-        {t.photoIds.length > 0 && (
+      </section>
+      )}
+
+      <section className="stack gap-12">        {t.photoIds.length > 0 && (
           <div className="row gap-8" style={{ flexWrap: "wrap" }}>
             {t.photoIds.map((id) => (
               <button key={id} onClick={() => set({ photoIds: t.photoIds.filter((x) => x !== id) })} aria-label="Remove photo"
@@ -231,8 +265,20 @@ export function TastingForm() {
       </section>
 
       <div className="stack gap-10">
+        {!editId && stock > 0 && (
+          <label className="row gap-10 small" style={{ minHeight: 44 }}>
+            <input type="checkbox" checked={opened} onChange={(e) => setOpened(e.target.checked)} style={{ width: 22, height: 22 }} />
+            Opened a bottle from my cellar ({stock} left, will be {stock - 1})
+          </label>
+        )}
         <button className="btn primary" style={{ borderRadius: 12 }} onClick={() => save(true)}>Save tasting</button>
         <button className="btn link" onClick={() => save(false)}>Save now, finish later</button>
+        {editId && existing && t.rating > 0 && (
+          <button className="btn" onClick={async () => {
+            const r = await shareTasting({ ...w, labelPhotoId: (w as { labelPhotoId?: string }).labelPhotoId }, { ...t, year: year ?? t.year });
+            if (r === "saved") setError("The picture was saved: look in your Downloads.");
+          }}>Share as a picture</button>
+        )}
         {editId && <button className="btn link" style={{ color: "var(--danger)" }} onClick={() => setAskDelete(true)}>Delete tasting</button>}
         {editId && existing && <button className="btn link" onClick={async () => {
           // Keep what was changed on this form before moving it.

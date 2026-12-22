@@ -3,13 +3,14 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { RegionHero } from "../components/RegionHero";
-import { BookmarkIcon, CheckIcon, ChevronIcon, CloseIcon, StarIcon } from "../components/Icons";
+import { BackIcon, BookmarkIcon, CheckIcon, ChevronIcon, StarIcon } from "../components/Icons";
 import { Spinner, fmtDate, stars } from "../components/bits";
 import { VintagePicker } from "./Scan";
 import { avg, db, ensureVintage, ensureWine } from "../lib/db";
 import { useTastings, useWine, type AnyWine } from "../lib/hooks";
 import { norm } from "../lib/normalize";
-import { vintageLabel, type Tasting } from "../lib/types";
+import { ratingWord, vintageLabel, type Tasting } from "../lib/types";
+import type { WineEntry } from "../lib/searchClient";
 
 export function wineSubtitle(w: AnyWine) {
   return [w.type, w.grapes?.slice(0, 2).join(", ")].filter(Boolean).join(" · ");
@@ -79,6 +80,14 @@ export function Result() {
   const thisV = tastings.filter((t) => t.year === year);
   const otherV = tastings.filter((t) => t.year !== year);
   const want = vintages.find((v) => v.year === year)?.want ?? false;
+  const owned = vintages.reduce((n, v) => n + (v.bottles ?? 0), 0);
+  const ownedHere = vintages.find((v) => v.year === year)?.bottles ?? 0;
+  const body = (w as WineEntry).body;
+  const facts = [
+    ["Grape", w.grapes?.length ? w.grapes.slice(0, 2).join(", ") : ""],
+    ["Style", [body, w.type?.toLowerCase()].filter(Boolean).join(" ") || w.type],
+    ["Alcohol", w.abv ? `${w.abv}%` : ""],
+  ].filter(([, v]) => v);
   const otherYears = [...new Set(otherV.map((t) => t.year))];
 
   async function toggleWant() {
@@ -90,9 +99,9 @@ export function Result() {
   return (
     <div className="screen">
       <div style={{ position: "relative" }}>
-        <RegionHero region={w.region} country={w.country} height={240} />
-        <button onClick={() => (history.length > 1 ? nav(-1) : nav("/"))} className="icon-btn" aria-label="Close"
-          style={{ position: "absolute", top: "calc(16px + env(safe-area-inset-top))", right: 16 }}><CloseIcon /></button>
+        <RegionHero region={w.region} country={w.country} height={170} />
+        <button onClick={() => (history.length > 1 ? nav(-1) : nav("/"))} className="icon-btn" aria-label="Back"
+          style={{ position: "absolute", top: "calc(16px + env(safe-area-inset-top))", right: 16 }}><BackIcon /></button>
       </div>
 
       <div className="stack gap-16 grow" style={{ padding: "18px 20px 24px" }}>
@@ -108,6 +117,18 @@ export function Result() {
           {w.source === "private" && <span className="tiny muted">Private wine (added by you)</span>}
         </div>
 
+        {facts.length > 0 && (
+          <div className="facts-row">
+            {facts.map(([k, v]) => <div key={k} className="stack gap-2"><span className="caps">{k}</span><span className="small" style={{ fontWeight: 600 }}>{v}</span></div>)}
+          </div>
+        )}
+
+        {!askYear && owned > 0 && (
+          <div className="notice small">
+            🍷 {ownedHere ? `You have ${ownedHere} ${ownedHere === 1 ? "bottle" : "bottles"} of ${vintageLabel(year!)} in your cellar.` : `You have ${owned} ${owned === 1 ? "bottle" : "bottles"} of other vintages in your cellar.`}
+          </div>
+        )}
+
         {askYear && (
           <div className="card">
             <VintagePicker value={year} onChange={setYear} years={[...known, ...(w.vintages ?? [])]} label="Which vintage is it?" />
@@ -120,7 +141,7 @@ export function Result() {
               <span style={{ width: 32, height: 32, borderRadius: 999, background: "var(--green)", color: "var(--bg)", display: "grid", placeItems: "center", flexShrink: 0 }}><CheckIcon /></span>
               <div className="stack">
                 <span style={{ fontSize: 17, fontWeight: 600 }}>You've tasted this vintage</span>
-                <span className="small muted">{thisV.length} tasting{thisV.length > 1 ? "s" : ""} · average {stars(avg(thisV.map((t) => t.rating)))}</span>
+                <span className="small muted">{thisV.length} tasting{thisV.length > 1 ? "s" : ""} · {thisV.length > 1 ? "average " : ""}{stars(avg(thisV.map((t) => t.rating)))} {ratingWord(avg(thisV.map((t) => t.rating)))}</span>
               </div>
             </div>
             {thisV.slice(0, 3).map((t) => <TastingLine key={t.id} t={t} />)}
@@ -173,9 +194,9 @@ export function Result() {
           </div>
         )}
 
-        {!askYear && tastings.length === 0 && (
+        {!askYear && (
           <Link to={`/wine/${encodeURIComponent(key)}/details?v=${year}`} className="row notice" style={{ justifyContent: "space-between", color: "var(--text)" }}>
-            <span style={{ fontSize: 14 }}>The story of {w.region || w.country || "this region"} and this wine</span>
+            <span style={{ fontSize: 14 }}>Wine page: {w.region || w.country || "region"}, food, bottles{tastings.length ? ", all tastings" : ""}</span>
             <span className="gold row"><ChevronIcon /></span>
           </Link>
         )}
@@ -184,10 +205,10 @@ export function Result() {
           <div className="spacer row gap-10" style={{ paddingTop: 8 }}>
             {tastings.length === 0 ? (
               <button className="btn" style={{ flex: 1, ...(want ? { borderColor: "var(--gold)", color: "var(--gold)" } : {}) }} onClick={toggleWant} aria-pressed={want}>
-                <BookmarkIcon filled={want} />{want ? "On your list" : "Want to try"}
+                <BookmarkIcon filled={want} /><span style={{ whiteSpace: "nowrap" }}>{want ? "On my list" : "Want to try"}</span>
               </button>
             ) : (
-              <Link to={`/wine/${encodeURIComponent(key)}/details?v=${year}`} className="btn" style={{ flex: 1 }}>Details</Link>
+              <Link to={`/wine/${encodeURIComponent(key)}/details?v=${year}`} className="btn" style={{ flex: 1 }}>Wine page</Link>
             )}
             <Link to={`/wine/${encodeURIComponent(key)}/taste?v=${year}`} className="btn primary" style={{ flex: 1.4 }}>
               {tastings.length === 0 ? "Tasting it now" : "Add a tasting"}
