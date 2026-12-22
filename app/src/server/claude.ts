@@ -36,7 +36,8 @@ async function ask(env: ServerEnv, content: Anthropic.Beta.Messages.BetaContentB
 export async function handle(request: Request, env: ServerEnv, headers: Record<string, string> = {}): Promise<Response> {
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { ...headers, "content-type": "application/json" } });
-  if (!env("ANTHROPIC_API_KEY")) return json({ error: "Server is missing ANTHROPIC_API_KEY." }, 500);
+  // No key: Claude is switched off for this site (the free setup). The app then reads labels on the phone.
+  if (!env("ANTHROPIC_API_KEY")) return json({ error: "Claude isn't turned on for this site.", code: "not_configured" }, 503);
 
   let body: { task?: string; image?: string; wine?: Record<string, unknown> };
   try {

@@ -39,11 +39,11 @@ describe("api/claude", () => {
     expect(sent).toHaveLength(0);
   });
 
-  it("explains a missing API key", async () => {
+  it("says Claude is off when there's no API key (the free setup)", async () => {
     delete process.env.ANTHROPIC_API_KEY;
     const r = await call({ task: "label", image: "x" });
-    expect(r.status).toBe(500);
-    expect((await r.json()).error).toMatch(/ANTHROPIC_API_KEY/);
+    expect(r.status).toBe(503);
+    expect((await r.json()).code).toBe("not_configured");
   });
 
   it("reads a label with structured output", async () => {

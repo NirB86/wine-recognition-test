@@ -30,7 +30,7 @@ function Fact({ k, v }: { k: string; v: string }) {
 function Summary({ w }: { w: AnyWine }) {
   const cachedKv = useLiveQuery(() => db.kv.get(`summary:${w.key}`), [w.key]);
   const stored = (w as { summary?: { text: string } }).summary?.text ?? (cachedKv?.value as string | undefined);
-  const [state, setState] = useState<{ busy?: boolean; error?: string; setup?: boolean }>({});
+  const [state, setState] = useState<{ busy?: boolean; error?: string; setup?: boolean; off?: boolean }>({});
   const asked = useRef(false);
 
   async function write() {
@@ -41,7 +41,7 @@ function Summary({ w }: { w: AnyWine }) {
       if (await db.wines.get(w.key)) await db.wines.update(w.key, { summary: { text, at: now() } });
       setState({});
     } catch (e) {
-      setState({ error: (e as Error).message, setup: e instanceof AiError && (e.kind === "setup" || e.kind === "auth") });
+      setState({ error: (e as Error).message, setup: e instanceof AiError && (e.kind === "setup" || e.kind === "auth"), off: e instanceof AiError && e.kind === "off" });
     }
   }
   // Written once per wine, then kept on the device.
@@ -51,6 +51,8 @@ function Summary({ w }: { w: AnyWine }) {
     write();
   }, [cachedKv, stored]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Claude switched off for this site (no API key): leave the section out instead of showing an error.
+  if (!stored && state.off) return null;
   return (
     <div className="stack gap-10">
       <div className="row" style={{ justifyContent: "space-between", gap: 8 }}>

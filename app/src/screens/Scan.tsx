@@ -170,6 +170,7 @@ export function Scan() {
           <div className="notice stack gap-6">
             <span className="small">Read without Claude ({noClaude.message.replace(/\.$/, "")}). It gets about half of labels right, so check the match.</span>
             {(noClaude.kind === "setup" || noClaude.kind === "auth") && <Link to="/settings" className="small">Open Settings</Link>}
+            {noClaude.kind === "off" && <span className="small muted">Tip: on an iPhone, press and hold the text in a photo to copy it (Live Text), then tap Paste on the Cellar screen.</span>}
           </div>
         )}
 

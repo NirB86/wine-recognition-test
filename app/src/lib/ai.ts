@@ -8,7 +8,7 @@ import { functionAccess } from "./sync";
 import type { LabelReading } from "./types";
 
 export class AiError extends Error {
-  constructor(message: string, readonly kind: "setup" | "auth" | "network" | "server") {
+  constructor(message: string, readonly kind: "setup" | "auth" | "network" | "server" | "off") {
     super(message);
   }
 }
@@ -34,6 +34,7 @@ async function post<T>(body: unknown): Promise<T> {
   }
   const data = await res.json().catch(() => ({}));
   if (res.status === 401) throw new AiError(passcode ? "Wrong passcode. Check it in Settings." : "Sign in again under Settings → Account and sync.", "auth");
+  if (data.code === "not_configured") throw new AiError("Claude isn't turned on for this site", "off");
   if (!res.ok) throw new AiError(data.error || `Server error ${res.status}`, "server");
   return data as T;
 }
