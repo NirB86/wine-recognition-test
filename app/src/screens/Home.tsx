@@ -1,5 +1,6 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useRef, useState } from "react";
+import { cleanPasted } from "../lib/text";
 import { Link, useNavigate } from "react-router-dom";
 import { RegionHero } from "../components/RegionHero";
 import { CameraIcon, GearIcon, PlusIcon, SearchIcon } from "../components/Icons";
@@ -20,6 +21,18 @@ export function Home() {
   const [q, setQ] = useState(() => sessionStorage.getItem("home-q") ?? "");
   const [hits, setHits] = useState<ScoredEntry[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const canPaste = typeof navigator !== "undefined" && !!navigator.clipboard?.readText;
+
+  // For text copied from a label with the phone's own text recognition (Live Text, Google Lens).
+  async function pasteName() {
+    try {
+      const text = cleanPasted(await navigator.clipboard.readText());
+      if (text) setQ(text);
+    } catch {
+      // Not allowed: let them paste by hand.
+    }
+    document.getElementById("q")?.focus();
+  }
   const fileRef = useRef<HTMLInputElement>(null);
   const ds = useDataset();
   const inColl = useCollectionKeys();
@@ -81,6 +94,10 @@ export function Home() {
             <input id="q" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" autoCorrect="off"
               spellCheck={false} enterKeyHint="search" placeholder="Winery, wine, grape…" />
             {q && <button className="muted" style={{ background: "none", border: 0, padding: 4 }} onClick={() => setQ("")} aria-label="Clear">✕</button>}
+            {!q && canPaste && (
+              <button className="small" style={{ background: "none", border: 0, padding: "4px 2px", color: "var(--gold)", fontWeight: 600 }}
+                onClick={pasteName} aria-label="Paste a copied name">Paste</button>
+            )}
           </div>
         </div>
         <button className="btn primary" style={{ width: 50, padding: 0, flexShrink: 0 }} aria-label="Scan a label with the camera"
