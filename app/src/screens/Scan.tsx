@@ -15,14 +15,14 @@ import type { LabelReading } from "../lib/types";
 const MATCH = 80; // same threshold as the recognition test
 
 /** Claude, or when Claude can't be reached or isn't set up, the text reader on the phone. */
-async function readAnyway(photo: Blob, onFallback: (why: AiError) => void): Promise<LabelReading> {
+async function readAnyway(photo: Blob, onFallback: (why: AiError) => void, onProgress?: (stage: "loading" | "reading", share: number) => void): Promise<LabelReading> {
   try {
     return await readLabel(photo);
   } catch (e) {
     if (!(e instanceof AiError)) throw e;
     onFallback(e);
     try {
-      return await readLabelOnDevice(photo);
+      return await readLabelOnDevice(photo, onProgress);
     } catch (e2) {
       throw e2 instanceof Error && e2.message.startsWith("Couldn't read") ? e2 : e; // reader failed to load: show why Claude didn't work
     }
@@ -69,6 +69,12 @@ export function Scan() {
   const [backBusy, setBackBusy] = useState(false);
   const backRef = useRef<HTMLInputElement>(null);
   const started = useRef(false);
+  const [progress, setProgress] = useState<{ stage: "loading" | "reading"; share: number } | null>(null);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 8000);
+    return () => clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     if (!photoId || started.current) return;
@@ -79,7 +85,7 @@ export function Scan() {
         if (!p) throw new Error("Photo not found.");
         const small = await shrinkImage(p.blob);
         await db.photos.update(photoId, { blob: small }); // keep the smaller copy
-        const r = await readAnyway(small, setNoClaude);
+        const r = await readAnyway(small, setNoClaude, (stage, share) => setProgress({ stage, share }));
         setReading(r);
         setVintage(r.vintage ?? null);
         const h = await search.matchReading(r, inColl);
@@ -144,7 +150,19 @@ export function Scan() {
         <div className="row gap-12" style={{ alignItems: "flex-start" }}>
           <Photo id={photoId} alt="Your label photo" style={{ width: 84, height: 112, borderRadius: 10, border: "1px solid var(--border)" }} />
           <div className="grow stack gap-6">
-            {!reading && !error && <Spinner label={noClaude ? "Reading the words on this phone…" : "Reading producer, name and vintage…"} />}
+            {!reading && !error && (
+              <Spinner label={
+                !noClaude ? "Reading producer, name and vintage…"
+                  : progress?.stage === "reading" ? `Reading the words on this phone… ${Math.round(progress.share * 100)}%`
+                    : "Getting the phone's text reader ready (the first time takes a little while)…"
+              } />
+            )}
+            {!reading && !error && slow && (
+              <div className="stack gap-6" style={{ marginTop: 6 }}>
+                <span className="tiny muted">Taking a while? You don't have to wait.</span>
+                <Link to="/" className="btn" style={{ alignSelf: "flex-start", height: 40 }}>Type the name instead</Link>
+              </div>
+            )}
             {reading?.onDevice && (
               <>
                 <span className="caps">Words read on this phone</span>

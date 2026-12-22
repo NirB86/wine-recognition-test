@@ -13,6 +13,16 @@ export class AiError extends Error {
   }
 }
 
+/** Resolve within ms, else give up with null (a promise that never settles must not freeze a screen). */
+function within<T>(p: Promise<T>, ms: number): Promise<T | null> {
+  return Promise.race([p, new Promise<null>((res) => setTimeout(() => res(null), ms))]);
+}
+
+// When the site says Claude is switched off (no API key), don't ask again for a while:
+// scans go straight to the reader on the phone.
+let offUntil = 0;
+const OFF_FOR = 30 * 60_000;
+
 async function post<T>(body: unknown): Promise<T> {
   const passcode = await getSetting<string>("passcode", "");
   const endpoint = await getSetting<string>("aiEndpoint", "");
@@ -21,20 +31,25 @@ async function post<T>(body: unknown): Promise<T> {
     url = endpoint || `${import.meta.env.BASE_URL}api/claude`;
     headers = { "x-app-passcode": passcode };
   } else {
-    const fn = await functionAccess("claude").catch(() => null);
+    if (Date.now() < offUntil) throw new AiError("Claude isn't turned on for this site", "off");
+    // The sign-in library can hang on iPhones when the app comes back from the background.
+    const fn = await within(functionAccess("claude").catch(() => null), 6000);
     if (!fn) throw new AiError("To read labels, sign in under Settings → Account and sync.", "setup");
     url = fn.url;
     headers = { authorization: `Bearer ${fn.token}`, apikey: fn.key };
   }
   let res: Response;
   try {
-    res = await fetch(url, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify(body) });
+    res = await fetch(url, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(30_000) });
   } catch {
     throw new AiError("No connection. Type the name instead.", "network");
   }
   const data = await res.json().catch(() => ({}));
   if (res.status === 401) throw new AiError(passcode ? "Wrong passcode. Check it in Settings." : "Sign in again under Settings → Account and sync.", "auth");
-  if (data.code === "not_configured") throw new AiError("Claude isn't turned on for this site", "off");
+  if (data.code === "not_configured") {
+    offUntil = Date.now() + OFF_FOR;
+    throw new AiError("Claude isn't turned on for this site", "off");
+  }
   if (!res.ok) throw new AiError(data.error || `Server error ${res.status}`, "server");
   return data as T;
 }
@@ -71,7 +86,7 @@ let sampleP: Promise<Sample | null> | null = null;
 function inClaude(): Promise<Sample | null> {
   const c = (window as unknown as { claude?: { use?: (n: string) => Promise<unknown> } }).claude;
   if (!c?.use) return Promise.resolve(null);
-  return (sampleP ??= c.use("sample").then((s) => (s as Sample) ?? null, () => null));
+  return (sampleP ??= within(c.use("sample").then((s) => (s as Sample) ?? null, () => null), 8000));
 }
 
 /** Use Claude-in-the-viewer only when no server passcode is set. */
