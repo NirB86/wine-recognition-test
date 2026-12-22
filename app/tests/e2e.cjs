@@ -73,16 +73,17 @@ const step = async (name, fn) => { try { await fn(); console.log('ok  ', name); 
     await page.screenshot({ path: S + '07-result-other.png' });
   });
 
-  await step('scan without passcode shows setup message', async () => {
+  await step('scan when not signed in shows setup message', async () => {
     await page.goto(BASE + '#/');
     await page.setInputFiles('input[type=file]', LABEL);
-    await page.getByText(/passcode/i).first().waitFor();
+    await page.getByText(/sign in under Settings/i).first().waitFor();
     await page.screenshot({ path: S + '08-scan-nopass.png' });
   });
 
   await step('settings saves passcode', async () => {
     await page.goto(BASE + '#/settings');
-    await page.getByLabel('Passcode').fill('test');
+    await page.getByText('Using your own Vercel server instead').click();
+    await page.getByLabel('Passcode (APP_PASSCODE)').fill('test');
     await page.getByRole('button', { name: 'Save' }).click();
     await page.getByRole('button', { name: 'Saved' }).waitFor();
     await page.screenshot({ path: S + '09-settings.png' });

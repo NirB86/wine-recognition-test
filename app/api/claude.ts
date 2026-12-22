@@ -1,71 +1,15 @@
-// Server function (Vercel) between the app and the Claude API. The API key never reaches the phone.
-//
-//   POST /api/claude  { task: "label", image: "<base64 jpeg>" }  -> LabelReading
-//   POST /api/claude  { task: "summary", wine: {...} }           -> { text }
-//
-// Environment: ANTHROPIC_API_KEY, APP_PASSCODE (sent by the app in the x-app-passcode header),
-// optional CLAUDE_MODEL (default claude-opus-5-5) and CLAUDE_EFFORT (default low: answers in a shop
-// should come fast; raise it if the recognition test shows misreadings).
-import Anthropic from "@anthropic-ai/sdk";
-import { LABEL_PROMPT, LABEL_SCHEMA, SUMMARY_PROMPT } from "../src/lib/prompts";
+// Vercel function: POST /api/claude. Only for a Vercel deploy; the usual home of this is the
+// Supabase function (supabase/functions/claude). Needs APP_PASSCODE too, which the app sends
+// in the x-app-passcode header (set in the app's Settings), so strangers can't use the key.
+import { handle } from "../src/server/claude";
 
-const MODEL = process.env.CLAUDE_MODEL || "claude-opus-5-5";
-const EFFORT = (process.env.CLAUDE_EFFORT || "low") as "low" | "medium" | "high";
-let client: Anthropic | null = null; // created on first use, so a missing key gives a clear error
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-
-async function ask(content: Anthropic.Beta.Messages.BetaContentBlockParam[], format?: object) {
-  const res = await (client ??= new Anthropic()).beta.messages.create({
-    model: MODEL,
-    max_tokens: 16000,
-    output_config: format ? { effort: EFFORT, format: { type: "json_schema", schema: format } } : { effort: EFFORT },
-    // If a safety classifier declines, the API retries on a suitable model within the same call.
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    messages: [{ role: "user", content }],
-  } as Anthropic.Beta.Messages.MessageCreateParamsNonStreaming);
-  if (res.stop_reason === "refusal") throw new Error("The model declined this request.");
-  const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("").trim();
-  if (!text) throw new Error(`Empty answer (stop reason: ${res.stop_reason})`);
-  return text;
-}
+const env = (name: string) => process.env[name];
 
 export async function POST(request: Request): Promise<Response> {
-  const passcode = process.env.APP_PASSCODE;
+  const passcode = env("APP_PASSCODE");
+  const json = (body: unknown, status: number) =>
+    new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
   if (!passcode) return json({ error: "Server is missing APP_PASSCODE." }, 500);
   if (request.headers.get("x-app-passcode") !== passcode) return json({ error: "Wrong passcode." }, 401);
-  if (!process.env.ANTHROPIC_API_KEY) return json({ error: "Server is missing ANTHROPIC_API_KEY." }, 500);
-
-  let body: { task?: string; image?: string; wine?: Record<string, unknown> };
-  try {
-    body = await request.json();
-  } catch {
-    return json({ error: "Bad request." }, 400);
-  }
-  try {
-    if (body.task === "label" && typeof body.image === "string") {
-      if (body.image.length > 6_000_000) return json({ error: "Image too large." }, 413);
-      const text = await ask(
-        [
-          { type: "image", source: { type: "base64", media_type: "image/jpeg", data: body.image } },
-          { type: "text", text: LABEL_PROMPT },
-        ],
-        LABEL_SCHEMA,
-      );
-      return json(JSON.parse(text));
-    }
-    if (body.task === "summary" && body.wine && typeof body.wine === "object") {
-      const w = body.wine;
-      const wine = { name: w.name, winery: w.winery, region: w.region, country: w.country, type: w.type, grapes: w.grapes, vintage: w.vintage };
-      return json({ text: await ask([{ type: "text", text: SUMMARY_PROMPT(wine) }]) });
-    }
-    return json({ error: "Unknown task." }, 400);
-  } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) return json({ error: "Server's Claude API key is not valid." }, 502);
-    if (e instanceof Anthropic.RateLimitError) return json({ error: "Too many requests, try again in a minute." }, 429);
-    if (e instanceof Anthropic.APIError) return json({ error: `Claude API error ${e.status ?? ""}` }, 502);
-    return json({ error: e instanceof Error ? e.message : "Unknown error" }, 500);
-  }
+  return handle(request, env);
 }

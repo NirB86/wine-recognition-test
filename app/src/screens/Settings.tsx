@@ -1,4 +1,4 @@
-// Passcode for label reading, export/import, storage.
+// Label reading (optional Vercel passcode), account and sync, export/import, storage.
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AccountSync } from "../components/AccountSync";
@@ -41,16 +41,21 @@ export function Settings() {
       <div className="pad stack" style={{ gap: 28, paddingTop: 20, paddingBottom: 40 }}>
         <section className="stack gap-12">
           <span className="eyebrow">Label reading</span>
-          <p className="small muted">Photos are read by Claude through this app's server. Enter the passcode you set as APP_PASSCODE when deploying.</p>
-          <label className="stack gap-6">
-            <span className="label">Passcode</span>
-            <input className="input" type="password" autoComplete="off" value={passcode} onChange={(e) => setPasscode(e.target.value)} />
-          </label>
-          <label className="stack gap-6">
-            <span className="label">Server address (leave empty for this site)</span>
-            <input className="input" inputMode="url" placeholder="https://…/api/claude" value={endpoint} onChange={(e) => setEndpoint(e.target.value)} />
-          </label>
-          <button className="btn primary" onClick={saveAi}>{saved ? "Saved" : "Save"}</button>
+          <p className="small muted">Photos are read by Claude once you're signed in below, under Account and sync. Nothing to set here.</p>
+          <details>
+            <summary className="small muted">Using your own Vercel server instead</summary>
+            <div className="stack gap-12" style={{ paddingTop: 12 }}>
+              <label className="stack gap-6">
+                <span className="label">Passcode (APP_PASSCODE)</span>
+                <input className="input" type="password" autoComplete="off" value={passcode} onChange={(e) => setPasscode(e.target.value)} />
+              </label>
+              <label className="stack gap-6">
+                <span className="label">Server address (leave empty for this site)</span>
+                <input className="input" inputMode="url" placeholder="https://…/api/claude" value={endpoint} onChange={(e) => setEndpoint(e.target.value)} />
+              </label>
+              <button className="btn primary" onClick={saveAi}>{saved ? "Saved" : "Save"}</button>
+            </div>
+          </details>
         </section>
 
         <AccountSync />

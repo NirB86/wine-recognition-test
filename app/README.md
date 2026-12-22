@@ -20,19 +20,23 @@ A phone web app (PWA) that answers "Have I tasted it?" from a label photo or a t
 
 Your data lives on the phone, in the browser's IndexedDB, so the app works offline. With an account (optional, see *Sync with Supabase*), it is also kept in your own Supabase project and is the same on every phone.
 
-## Deploy (Vercel, free plan)
+## Deploy (GitHub Pages + Supabase, free)
 
-1. On vercel.com, choose **Add New → Project** and import `NirB86/wine-recognition-test`.
-2. Set **Root Directory** to `app`. The framework is detected as Vite.
-3. Under **Environment Variables**, add:
-   - `ANTHROPIC_API_KEY`: your Claude API key (console.anthropic.com). It stays on the server.
-   - `APP_PASSCODE`: any password you choose. The app sends it with each label photo, so strangers can't use your key.
-   - Optional: `CLAUDE_EFFORT` (`low` by default, for speed; `medium` or `high` read harder labels more carefully, but more slowly), `CLAUDE_MODEL`.
-4. Deploy, then open the site on your phone.
-5. On the phone, open ⚙ **Settings**, enter the passcode, and choose **Save**.
-6. Use the browser's *Add to Home Screen*.
+The app is on GitHub Pages: https://nirb86.github.io/wine-recognition-test/. Each push to `main` that changes `app/` rebuilds it (`.github/workflows/pages.yml`).
+
+Label photos are read by the Supabase function `claude` (`supabase/functions/claude`, using the shared `src/server/claude.ts`). It holds the Claude key and only answers users signed in to the project, so there's no passcode.
+
+1. In Supabase: **Edge Functions → Secrets**, add `ANTHROPIC_API_KEY` (from console.anthropic.com). Optional: `CLAUDE_EFFORT` (`low` by default, for speed; `medium` or `high` read harder labels more carefully, but more slowly), `CLAUDE_MODEL`.
+2. On the phone: open the site, ⚙ **Settings → Account and sync → Create account**, and confirm the email.
+3. Add the app to the home screen (iPhone: Share → *Add to Home Screen*; Android: ⋮ → *Add to Home screen*).
+
+After changing the function's code, deploy it again with `scripts/deploy-function.sh` (it needs a Supabase access token).
 
 Each label photo is one Claude request, roughly 1–4 cents. Search, the collection and the map cost nothing.
+
+### Or: Vercel
+
+`api/claude.ts` runs the same code as a Vercel function. Import the repo on vercel.com with **Root Directory** `app`, add `ANTHROPIC_API_KEY` and `APP_PASSCODE` (any password you choose), deploy, and enter the passcode in the app under ⚙ Settings → *Using your own Vercel server instead*.
 
 ## Sync with Supabase (optional, free plan)
 
@@ -40,7 +44,7 @@ This repo is already connected to its project (`app/src/lib/syncConfig.ts`), wit
 
 1. On supabase.com, create a new project. Any name and region will do.
 2. Open **SQL Editor**, paste all of [`supabase/schema.sql`](supabase/schema.sql), and choose **Run**. This creates one table and a private photo folder, and only your account can read either.
-3. Open **Authentication → URL Configuration** and set **Site URL** to your Vercel address. The confirmation email links there.
+3. Open **Authentication → URL Configuration** and set **Site URL** to the app's address. The confirmation email links there.
 4. Open **Project Settings → API** and copy the **Project URL** and the **anon public** key. The anon key is meant for apps; on its own, it can read nothing of yours.
 5. Choose one way to give the app the URL and key:
    - In Vercel, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, then redeploy. Every phone is then connected already.
@@ -81,7 +85,9 @@ SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=<anon key it prints> node 
 
 | Path | Purpose |
 | --- | --- |
-| `api/claude.ts` | Server function: reads a label photo, writes the summary |
+| `src/server/claude.ts` | Server code: reads a label photo, writes the summary |
+| `supabase/functions/claude/` | Runs it on Supabase, for signed-in users |
+| `api/claude.ts` | Runs it on Vercel, with a passcode |
 | `src/lib/matcher.ts`, `normalize.ts` | The search, ported from `../xwines_match.py` |
 | `src/lib/search.worker.ts` | Holds the 100K wines in a background thread |
 | `src/lib/db.ts`, `types.ts` | Collection, vintages, tastings, photos (Dexie / IndexedDB) |
@@ -92,7 +98,7 @@ SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=<anon key it prints> node 
 
 ## Inside Claude
 
-When the app runs inside Claude (the preview artifact) and no passcode is set, label photos and wine descriptions go to Claude on the viewer's own account (`src/lib/ai.ts`). The first time, Claude asks the viewer to allow it. Both paths use the same instructions, from `src/lib/prompts.ts`.
+When the app runs inside Claude (the preview artifact) and no Vercel passcode is set, label photos and wine descriptions go to Claude on the viewer's own account (`src/lib/ai.ts`). The first time, Claude asks the viewer to allow it. Both paths use the same instructions, from `src/lib/prompts.ts`.
 
 ## Not done yet
 

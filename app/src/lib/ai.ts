@@ -1,8 +1,10 @@
-// Asks Claude: through the app's server function (api/claude.ts, passcode set once in Settings),
-// or, when the app runs inside Claude (the artifact preview) and no passcode is set, through
-// Claude's own "sample" capability on the viewer's account.
+// Asks Claude, by the first of these that is set up:
+//  1. a Vercel server (api/claude.ts), when a passcode is set in Settings;
+//  2. inside Claude (the artifact preview): Claude's own "sample" capability, on the viewer's account;
+//  3. the Supabase function (supabase/functions/claude), when signed in to sync.
 import { getSetting } from "./db";
 import { LABEL_PROMPT, LABEL_SCHEMA, SUMMARY_PROMPT } from "./prompts";
+import { functionAccess } from "./sync";
 import type { LabelReading } from "./types";
 
 export class AiError extends Error {
@@ -14,19 +16,24 @@ export class AiError extends Error {
 async function post<T>(body: unknown): Promise<T> {
   const passcode = await getSetting<string>("passcode", "");
   const endpoint = await getSetting<string>("aiEndpoint", "");
-  if (!passcode) throw new AiError("Label reading isn't set up yet. Add the passcode in Settings.", "setup");
+  let url: string, headers: Record<string, string>;
+  if (passcode) {
+    url = endpoint || `${import.meta.env.BASE_URL}api/claude`;
+    headers = { "x-app-passcode": passcode };
+  } else {
+    const fn = await functionAccess("claude").catch(() => null);
+    if (!fn) throw new AiError("To read labels, sign in under Settings → Account and sync.", "setup");
+    url = fn.url;
+    headers = { authorization: `Bearer ${fn.token}`, apikey: fn.key };
+  }
   let res: Response;
   try {
-    res = await fetch(endpoint || `${import.meta.env.BASE_URL}api/claude`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-app-passcode": passcode },
-      body: JSON.stringify(body),
-    });
+    res = await fetch(url, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify(body) });
   } catch {
     throw new AiError("No connection. Type the name instead.", "network");
   }
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401) throw new AiError("Wrong passcode. Check it in Settings.", "auth");
+  if (res.status === 401) throw new AiError(passcode ? "Wrong passcode. Check it in Settings." : "Sign in again under Settings → Account and sync.", "auth");
   if (!res.ok) throw new AiError(data.error || `Server error ${res.status}`, "server");
   return data as T;
 }

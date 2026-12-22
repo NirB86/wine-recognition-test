@@ -77,6 +77,13 @@ async function session(): Promise<{ sb: SupabaseClient; s: Session } | null> {
   return data.session ? { sb, s: data.session } : null;
 }
 
+/** Where the Supabase function "claude" is, with the signed-in user's token; null when not signed in. */
+export async function functionAccess(name: string): Promise<{ url: string; key: string; token: string } | null> {
+  const c = await getConfig();
+  const ss = c && (await session());
+  return ss ? { url: `${c.url.replace(/\/+$/, "")}/functions/v1/${name}`, key: c.key, token: ss.s.access_token } : null;
+}
+
 export async function signIn(email: string, password: string) {
   const sb = await getClient();
   if (!sb) throw new Error("Sync isn't set up.");

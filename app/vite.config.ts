@@ -23,6 +23,8 @@ function devApi(): Plugin {
 }
 
 export default defineConfig({
+  // GitHub Pages serves the app from /<repo>/; the workflow sets BASE_PATH.
+  base: process.env.BASE_PATH || "/",
   plugins: [
     react(),
     devApi(),
@@ -36,7 +38,8 @@ export default defineConfig({
         theme_color: "#140D10",
         background_color: "#140D10",
         display: "standalone",
-        start_url: "/",
+        start_url: "./",
+        scope: "./",
         icons: [
           { src: "icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "icon-512.png", sizes: "512x512", type: "image/png" },
