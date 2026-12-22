@@ -3,11 +3,12 @@ import { serving, type ServeInput } from "../lib/serving";
 
 const DOT: Record<string, string> = { now: "#2F5D50", soon: "#C27A1A", wait: "#3C5A8C", past: "#8C2F2B", any: "#2F5D50" };
 
-export function ServeGuide({ wine }: { wine: ServeInput }) {
+/** bare: no heading of its own (inside a fold that already says "How to serve"). */
+export function ServeGuide({ wine, bare = false }: { wine: ServeInput; bare?: boolean }) {
   const s = serving(wine);
   return (
-    <section className="stack gap-16" aria-labelledby="serve-head">
-      <h2 className="rule-head" id="serve-head">How to serve</h2>
+    <section className="stack gap-16" aria-labelledby={bare ? undefined : "serve-head"} aria-label={bare ? "How to serve" : undefined}>
+      {!bare && <h2 className="rule-head" id="serve-head">How to serve</h2>}
       <div className="serve-grid">
         <div><span className="caps">Serve at</span><b className="serve-big">{s.temp.c}</b><span className="tiny muted">{s.temp.tip}</span></div>
         <div><span className="caps">Glass</span><span className="small">{s.glass}</span></div>
@@ -35,6 +36,12 @@ export function ServeGuide({ wine }: { wine: ServeInput }) {
       <p className="tiny muted">General guidance for this style and grape, from the wine list and common sommelier rules: not a tasting of this bottle.</p>
     </section>
   );
+}
+
+/** Temperature and decanting in a few words, for a folded section's title. */
+export function serveShort(wine: ServeInput): string {
+  const s = serving(wine);
+  return [s.temp.c, s.decantShort].filter(Boolean).join(" · ");
 }
 
 /** One line for the result screen: temperature, decanting, two dishes. */

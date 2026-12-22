@@ -11,6 +11,7 @@ import { VintagePicker } from "./Scan";
 import { changeBottles, db, deleteTasting, ensureVintage, ensureWine, now, savePhoto, today, uid } from "../lib/db";
 import { useWine } from "../lib/hooks";
 import { shareTasting } from "../lib/shareCard";
+import { ServeGuide, serveShort } from "../components/ServeGuide";
 import { regionTheme } from "../lib/regions";
 import { COLOURS_FOR, PALATE_FOR, PALATE_NAMES, aromasFor, styleOf } from "../lib/tasting";
 import { ratingWord, vintageLabel, type Palate, type Tasting } from "../lib/types";
@@ -47,6 +48,7 @@ export function TastingForm() {
   const photoRef = useRef<HTMLInputElement>(null);
   const [allAromas, setAllAromas] = useState(false);
   const [detail, setDetail] = useState<boolean | null>(null); // null: decide from the tasting
+  const [serveOpen, setServe] = useState(false); // the serving guide, folded until asked for
   const [moment, setMoment] = useState<boolean | null>(null);
   const [opened, setOpened] = useState(true);
   const vintageId = year !== null ? `${key}|${year}` : "";
@@ -123,6 +125,7 @@ export function TastingForm() {
   const shownAromas = allAromas ? aromas : [...new Set([...aromas.slice(0, Math.max(10, typical.length)), ...t.aromas])];
   const hasDetail = !!(t.colour || t.appearance || t.intensity || t.finish || Object.values(t.palate).some(Boolean));
   const hasMoment = !!(t.place || t.people || t.food || t.occasion || t.date !== today());
+  const showServe = serveOpen;
   const showDetail = detail ?? hasDetail;
   const showMoment = moment ?? hasMoment;
 
@@ -146,6 +149,19 @@ export function TastingForm() {
       {(year === null || !params.get("v")) && !editId && (
         <div className="card"><VintagePicker value={year} onChange={(y) => setYear(y)} years={w.vintages ?? []} label="Vintage" /></div>
       )}
+
+      {(() => {
+        const serve = { type: w.type, grapes: w.grapes ?? [], body: (w as { body?: string }).body, acidity: (w as { acidity?: string }).acidity,
+          food: (w as { food?: string[] }).food, abv: w.abv, year, name: w.name, region: w.region };
+        return (
+          <div className="stack gap-12">
+            <button className="fold" aria-expanded={showServe} onClick={() => setServe(!showServe)}>
+              <span>How to serve <span className="muted">· {serveShort(serve)}</span></span><span aria-hidden="true">{showServe ? "−" : "+"}</span>
+            </button>
+            {showServe && <ServeGuide wine={serve} bare />}
+          </div>
+        );
+      })()}
 
       <div className="card stack gap-10">
         <h2 className="form-head">Overall</h2>

@@ -216,6 +216,10 @@ const typeSearch = async (text) => {
     await page.getByRole('button', { name: '4 stars' }).click();
     await page.getByText('Very good', { exact: true }).waitFor();
     if (await page.getByText('Depth of colour').count()) throw new Error('detail should start folded');
+    if (await page.getByText('Better avoid').count()) throw new Error('serving guide should start folded');
+    await page.getByRole('button', { name: /How to serve/ }).click();
+    await page.getByText('Better avoid').waitFor();
+    await page.getByRole('button', { name: /How to serve/ }).click();
     await page.getByRole('button', { name: /More detail/ }).click();
     await page.getByText('Depth of colour').waitFor();
     await page.getByLabel('Notes').fill('second bottle, still lovely');
