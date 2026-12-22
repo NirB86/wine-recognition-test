@@ -26,11 +26,16 @@
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--text); }
+/* No zooming: screens are laid out to fit. No double-tap zoom, no sideways drift. */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { overflow-x: clip; }
 body { font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4; -webkit-font-smoothing: antialiased; }
 a { color: var(--gold); text-decoration: none; }
 a:hover { color: var(--gold-hover); }
 button { font: inherit; color: inherit; cursor: pointer; }
 input, textarea, select { font: inherit; color: var(--text); }
+/* iPhone zooms in on any field under 16px when it's tapped. */
+input, textarea, select, .input, .textarea, .select, .field input { font-size: 16px !important; }
 h1, h2, h3, p { margin: 0; }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
@@ -133,6 +138,8 @@ h1, h2, h3, p { margin: 0; }
 
 .notice { padding: 12px 14px; border-radius: 6px; background: var(--surface-2); color: var(--soft); font-size: 14px; }
 .notice.error { color: var(--danger); }
+.preview-warning { padding: 8px 14px; background: #F1E1DC; color: #8C2F2B; font-size: 13px; line-height: 1.35; border-bottom: 1px solid #8C2F2B33; }
+.preview-warning a { color: #8C2F2B; text-decoration: underline; }
 .spinner { width: 22px; height: 22px; border-radius: 999px; border: 2.5px solid var(--border-strong); border-top-color: var(--gold); animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 

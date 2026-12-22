@@ -37,6 +37,12 @@ function Shell() {
   const tabs = pathname === "/" || pathname === "/collection" || pathname === "/map";
   return (
     <div className="app">
+      {import.meta.env.VITE_PREVIEW && (
+        <div className="preview-warning" role="note">
+          Preview only: wines added here may be lost. Use the app at{" "}
+          <a href="https://nirb86.github.io/wine-recognition-test/" target="_blank" rel="noreferrer">nirb86.github.io/wine-recognition-test</a>.
+        </div>
+      )}
       <ScrollTop />
       <Routes>
         <Route path="/" element={<Home />} />
