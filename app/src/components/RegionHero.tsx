@@ -1,5 +1,30 @@
 // Region identity card (hero on wine screens, tile in lists). Drawn from the RegionHero mockup.
+import { useLayoutEffect, useRef } from "react";
 import { regionTheme, type RegionTheme } from "../lib/regions";
+
+/** Shrinks a heading's font until it fits its box (no word cut, at most its line clamp), down to `min`. */
+function useFitText(text: string, max: number, min: number) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      let size = max;
+      el.style.fontSize = `${size}px`;
+      // Too wide: a word is cut. Too tall by half a line or more: a third line is hidden by the clamp
+      // (smaller overflows are the display font's tall letters, not a hidden line).
+      while (size > min && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + size / 2)) {
+        size -= 2;
+        el.style.fontSize = `${size}px`;
+      }
+    };
+    fit();
+    document.fonts?.ready.then(fit); // the display font may arrive after the first layout
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [text, max, min]);
+  return ref;
+}
 
 interface Props {
   region?: string;
@@ -131,6 +156,7 @@ export function RegionHero({ region, country, theme, size = "hero", height, radi
   const tile = size === "tile";
   const h = height ?? (tile ? 160 : 240);
   const longName = t.local.length > 14;
+  const nameRef = useFitText(t.local, tile ? (longName ? 19 : 26) : longName ? 44 : 56, tile ? 13 : 24);
   return (
     <div
       className={className}
@@ -148,8 +174,8 @@ export function RegionHero({ region, country, theme, size = "hero", height, radi
           <Flag t={t} w={tile ? 16 : 22} h={tile ? 11 : 15} />
           <span style={{ fontSize: tile ? 9 : 11, fontWeight: 600, letterSpacing: "0.2em", textTransform: "uppercase" }}>{t.country}</span>
         </div>
-        <span className="display" style={{
-          fontSize: tile ? (longName ? 19 : 26) : longName ? 38 : 56, lineHeight: 1, letterSpacing: "-0.01em",
+        <span ref={nameRef} className="display" style={{
+          fontSize: tile ? (longName ? 19 : 26) : longName ? 44 : 56, lineHeight: 1, letterSpacing: "-0.01em",
           overflow: "hidden", textOverflow: "ellipsis", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical",
         }}>
           {t.local}
