@@ -309,3 +309,17 @@ h1.display { font-size: clamp(32px, 9vw, 40px) !important; line-height: 0.98 !im
 .stamp { font-family: var(--serif); font-weight: 600; }
 .form-head { font-family: var(--serif); font-weight: 900; font-size: 21px; letter-spacing: -0.01em; }
 .rule-head { margin-top: 4px; }
+
+/* How to serve */
+.serve-grid { display: grid; grid-template-columns: 1.2fr 1fr 1fr; border-top: 3px double var(--text); border-bottom: 1px solid var(--text); }
+.serve-grid > div { display: flex; flex-direction: column; gap: 4px; padding: 12px 10px 12px 0; }
+.serve-grid > div + div { border-left: 1px solid var(--border); padding-left: 10px; }
+.serve-big { font-family: var(--serif); font-weight: 900; font-size: 22px; line-height: 1.05; color: var(--gold); }
+.serve-when { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; background: var(--surface); border: 1px solid var(--text); box-shadow: 4px 4px 0 rgba(43,38,34,.12); }
+.serve-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+.serve-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.serve-list li { display: flex; gap: 10px; align-items: baseline; }
+.serve-list.good li::before { content: "✓"; color: var(--green); font-weight: 700; }
+.serve-list.bad li::before { content: "✕"; color: var(--gold); font-weight: 700; }
+.serve-strip { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-left: 4px solid var(--gold); background: var(--surface); color: var(--text); }
+.serve-strip:hover { color: var(--text); }

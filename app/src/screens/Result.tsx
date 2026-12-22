@@ -1,4 +1,5 @@
 // The answer to "Have I tasted it?": this vintage / another vintage / new to you.
+import { serveLine } from "../components/ServeGuide";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -127,6 +128,14 @@ export function Result() {
           <div className="notice small">
             🍷 {ownedHere ? `You have ${ownedHere} ${ownedHere === 1 ? "bottle" : "bottles"} of ${vintageLabel(year!)} in your cellar.` : `You have ${owned} ${owned === 1 ? "bottle" : "bottles"} of other vintages in your cellar.`}
           </div>
+        )}
+
+        {!askYear && (
+          <Link to={`/wine/${encodeURIComponent(key)}/details?v=${year}#serve`} className="serve-strip">
+            <span className="caps" style={{ color: "var(--gold)" }}>How to serve</span>
+            <span className="small">{serveLine({ type: w.type, grapes: w.grapes ?? [], body: (w as { body?: string }).body, acidity: (w as { acidity?: string }).acidity, food: (w as { food?: string[] }).food, abv: w.abv, year, name: w.name, region: w.region })}</span>
+            <span className="tiny" style={{ color: "var(--gold)" }}>Glass, when to drink, what to avoid ›</span>
+          </Link>
         )}
 
         {askYear && (

@@ -1,9 +1,10 @@
 // Everything about one wine: facts, AI summary, region story, map, vintages, tastings, similar wines.
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { LeafletMap } from "../components/LeafletMap";
 import { RegionHero } from "../components/RegionHero";
+import { ServeGuide } from "../components/ServeGuide";
 import { CellarBox } from "../components/CellarBox";
 import { MiniLabel } from "../components/LabelCard";
 import { MergeWine } from "../components/MergeWine";
@@ -143,6 +144,12 @@ export function WineCard() {
     return () => clearTimeout(giveUp);
   }, [w?.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Arriving from "How to serve" on the result screen: scroll to it.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash === "#serve" && !loading) setTimeout(() => document.getElementById("serve")?.scrollIntoView({ block: "start" }), 50);
+  }, [hash, loading]);
+
   if (loading) return <div className="screen pad top"><Spinner label="Loading…" /></div>;
   if (!w) return <div className="screen pad top">Wine not found. <Link to="/">Back</Link></div>;
 
@@ -214,6 +221,11 @@ export function WineCard() {
 
         <CellarBox w={w} year={year} v={vintage} onPickVintage={() => setPickVintage(true)} />
 
+        <div id="serve">
+          <ServeGuide wine={{ type: w.type, grapes: w.grapes ?? [], body: (w as WineEntry).body, acidity: (w as WineEntry).acidity,
+            abv: w.abv, food, year, name: w.name, region: w.region }} />
+        </div>
+
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 1, background: "var(--border)", borderRadius: 0, overflow: "hidden" }}>
           <Fact k="Grape" v={w.grapes?.length ? w.grapes.slice(0, 2).join(", ") + (w.grapes.length > 2 ? "…" : "") : "—"} />
           <Fact k="Style" v={style || "—"} />
@@ -238,13 +250,6 @@ export function WineCard() {
               {[w.region, w.country].filter(Boolean).join(", ")}
             </span>
           </Link>
-        )}
-
-        {food.length > 0 && (
-          <div className="stack gap-10">
-            <h2 className="rule-head">Goes with</h2>
-            <div className="chips">{food.slice(0, 8).map((f) => <span key={f} className="chip" style={{ minHeight: 34, fontSize: 13 }}>{f}</span>)}</div>
-          </div>
         )}
 
         {tastings.length > 0 && (
