@@ -1,4 +1,6 @@
-// Tasting form. Only the stars are required; everything else can be filled in later.
+// Tasting form. Quick by default: four closed questions, one tap each (the first, how much you enjoyed it,
+// sets the stars and is the only required one). The expert part adds the stars to the half, what came
+// through most, aromas, appearance, palate and finish; Settings can open it on every tasting.
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -8,13 +10,31 @@ import { Photo, Spinner } from "../components/bits";
 import { Sheet } from "../components/Sheet";
 import { MoveTasting } from "../components/MoveTasting";
 import { VintagePicker } from "./Scan";
-import { changeBottles, db, deleteTasting, ensureVintage, ensureWine, now, savePhoto, today, uid } from "../lib/db";
+import { changeBottles, db, deleteTasting, ensureVintage, ensureWine, getSetting, now, savePhoto, today, uid } from "../lib/db";
 import { useWine } from "../lib/hooks";
 import { shareTasting } from "../lib/shareCard";
 import { ServeGuide, serveShort } from "../components/ServeGuide";
 import { regionTheme } from "../lib/regions";
 import { COLOURS_FOR, PALATE_FOR, PALATE_NAMES, aromasFor, styleOf } from "../lib/tasting";
 import { ratingWord, vintageLabel, type Palate, type Tasting } from "../lib/types";
+import { ENJOY, FEELS, MATCHES, MEALS, TEMPS, THROUGH, enjoyOf, feelLabels } from "../lib/suggest";
+
+/** One closed question: four answers, tap again to clear. */
+function Question<T extends string>({ n, title, options, value, onChange }:
+  { n?: number; title: string; options: { v: T; label: string }[]; value?: T; onChange: (v?: T) => void }) {
+  return (
+    <section className="q">
+      {n && <span className="q-num">Question {n}</span>}
+      <h2 className="form-head">{title}</h2>
+      <div className="qgrid" role="group" aria-label={title}>
+        {options.map((o) => (
+          <button key={o.v} className={`qopt ${value === o.v ? "on" : ""}`} aria-pressed={value === o.v}
+            onClick={() => onChange(value === o.v ? undefined : o.v)}>{o.label}</button>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 function Choice<T extends string>({ options, value, onChange, label }: { options: readonly T[]; value?: T; onChange: (v?: T) => void; label: string }) {
   return (
@@ -47,9 +67,11 @@ export function TastingForm() {
   const [moving, setMoving] = useState(false);
   const photoRef = useRef<HTMLInputElement>(null);
   const [allAromas, setAllAromas] = useState(false);
-  const [detail, setDetail] = useState<boolean | null>(null); // null: decide from the tasting
   const [serveOpen, setServe] = useState(false); // the serving guide, folded until asked for
   const [moment, setMoment] = useState<boolean | null>(null);
+  const [expert, setExpert] = useState<boolean | null>(null); // null: from Settings and the tasting
+  const [expertDefault, setExpertDefault] = useState(false);
+  useEffect(() => { getSetting("expertTasting", false).then(setExpertDefault); }, []);
   const [opened, setOpened] = useState(true);
   const vintageId = year !== null ? `${key}|${year}` : "";
   const stock = useLiveQuery(async () => (vintageId ? (await db.vintages.get(vintageId))?.bottles ?? 0 : 0), [vintageId]) ?? 0;
@@ -86,7 +108,7 @@ export function TastingForm() {
   async function save(complete: boolean) {
     if (!t || !w) return;
     if (!t.rating) {
-      setError("Give it stars first: they are the only required field.");
+      setError("Answer the first question: how much did you enjoy it?");
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
@@ -100,7 +122,7 @@ export function TastingForm() {
     if (!editId && stock > 0 && opened) await changeBottles(w, year, -1); // opened one from the cellar
     await db.tastings.put({ ...t, year, complete: complete || t.complete, updatedAt: now() });
     navigator.storage?.persist?.().catch(() => {}); // ask the browser not to evict the collection
-    nav(complete ? `/wine/${encodeURIComponent(w.key)}/details?v=${year}` : "/", { replace: true });
+    nav(complete ? `/wine/${encodeURIComponent(w.key)}/details?v=${year}&saved=${t.id}` : "/", { replace: true });
   }
 
   async function remove() {
@@ -124,16 +146,19 @@ export function TastingForm() {
   const grapeNames = w.grapes?.filter(Boolean).slice(0, 2).join(" and ");
   const shownAromas = allAromas ? aromas : [...new Set([...aromas.slice(0, Math.max(10, typical.length)), ...t.aromas])];
   const hasDetail = !!(t.colour || t.appearance || t.intensity || t.finish || Object.values(t.palate).some(Boolean));
+  const hasExpert = hasDetail || !!(t.through || t.aromas.length || t.aromaOther || t.rating % 1);
+  const showExpert = expert ?? (expertDefault || hasExpert);
+  const enjoy = enjoyOf(t.rating);
+  const feels = feelLabels(style);
   const hasMoment = !!(t.place || t.people || t.food || t.occasion || t.date !== today());
   const showServe = serveOpen;
-  const showDetail = detail ?? hasDetail;
   const showMoment = moment ?? hasMoment;
 
   return (
     <div className="screen pad top stack gap-22" style={{ paddingTop: "calc(36px + env(safe-area-inset-top))", paddingBottom: 32 }}>
       <div className="row" style={{ justifyContent: "space-between" }}>
         <button className="btn link" style={{ padding: 0 }} onClick={() => nav(-1)}>Cancel</button>
-        <span className="small muted">Only the stars are required</span>
+        <span className="small muted">Only question 1 is required</span>
       </div>
 
       <div className="stack gap-4">
@@ -163,8 +188,32 @@ export function TastingForm() {
         );
       })()}
 
+      <div className="q">
+        <Question n={1} title="How much did you enjoy it?" value={enjoy === null ? undefined : String(enjoy)}
+          options={ENJOY.map((e, i) => ({ v: String(i), label: e.label }))}
+          onChange={(v) => { setHalf(false); setError(""); set({ rating: v === undefined ? 0 : ENJOY[Number(v)].rating }); }} />
+        {error && <span className="small" style={{ color: "var(--danger)" }}>{error}</span>}
+      </div>
+      <Question n={2} title="How did it feel in your mouth?" value={t.feel} options={FEELS.map((f) => ({ v: f, label: feels[f] }))}
+        onChange={(v) => set({ feel: v })} />
+      <Question n={3} title="What did you have with it?" value={t.meal} options={MEALS}
+        onChange={(v) => set({ meal: v, ...(v === "none" || !v ? { match: undefined } : {}) })} />
+      {t.meal && t.meal !== "none" && (
+        <Question title="How did they go together?" value={t.match} options={MATCHES} onChange={(v) => set({ match: v })} />
+      )}
+      <Question n={4} title="How was the temperature?" value={t.temp} options={TEMPS} onChange={(v) => set({ temp: v })} />
+
+      <section className="stack gap-10">
+        <h2 className="form-head">A note <span className="muted" style={{ fontFamily: "var(--sans)", fontSize: 14, fontWeight: 400 }}>· optional</span></h2>
+        <textarea className="textarea" rows={2} aria-label="Notes" placeholder="What will you want to remember?" value={t.notes ?? ""} onChange={(e) => set({ notes: e.target.value })} />
+      </section>
+
+      <button className="fold" aria-expanded={showExpert} onClick={() => setExpert(!showExpert)}>
+        <span>Expert tasting <span className="muted">· stars, aromas, colour, palate, finish</span></span><span aria-hidden="true">{showExpert ? "−" : "+"}</span>
+      </button>
+      {showExpert && (<>
       <div className="card stack gap-10">
-        <h2 className="form-head">Overall</h2>
+        <h2 className="form-head">Stars</h2>
         <div className="row gap-4">
           {[1, 2, 3, 4, 5].map((n) => (
             <button key={n} onClick={() => pickStar(n)} aria-label={`${n} star${n > 1 ? "s" : ""}`} aria-pressed={full === n}
@@ -176,10 +225,10 @@ export function TastingForm() {
         <button className="chip" onClick={toggleHalf} aria-pressed={half}
           style={{ alignSelf: "flex-start", fontSize: 13, fontWeight: 500, padding: "6px 12px", minHeight: 36, ...(half ? { background: "var(--gold-bg)" } : {}) }}>+ ½ star</button>
         {t.rating > 0 && <span className="small" style={{ fontWeight: 600 }}>{ratingWord(t.rating)}</span>}
-        {error && <span className="small" style={{ color: "var(--danger)" }}>{error}</span>}
-        <span className="tiny muted">1 Poor · 2 Acceptable · 3 Good · 4 Very good · 5 Outstanding (WSET quality)</span>
+        <span className="tiny muted">1 Poor · 2 Acceptable · 3 Good · 4 Very good · 5 Outstanding (WSET quality). Question 1 sets them; fine-tune here.</span>
       </div>
 
+      <Question title="What came through most?" value={t.through} options={THROUGH} onChange={(v) => set({ through: v })} />
 
       <section className="stack gap-10">
         <h2 className="form-head">Nose: aromas</h2>
@@ -197,16 +246,6 @@ export function TastingForm() {
         </div>
         {otherOpen && <input className="input" placeholder="Other aromas, in your words" aria-label="Other aromas" value={t.aromaOther ?? ""} onChange={(e) => set({ aromaOther: e.target.value })} />}
       </section>
-
-      <section className="stack gap-10">
-        <h2 className="form-head">Notes</h2>
-        <textarea className="textarea" rows={3} aria-label="Notes" placeholder="What will you want to remember?" value={t.notes ?? ""} onChange={(e) => set({ notes: e.target.value })} />
-      </section>
-
-      <button className="fold" aria-expanded={showDetail} onClick={() => setDetail(!showDetail)}>
-        <span>More detail <span className="muted">· colour, palate, finish (WSET)</span></span><span aria-hidden="true">{showDetail ? "−" : "+"}</span>
-      </button>
-      {showDetail && (<>
       <section className="stack gap-10">
         <h2 className="form-head">Appearance</h2>
         <Choice label="Colour" options={COLOURS_FOR[style]} value={t.colour} onChange={(v) => set({ colour: v })} />

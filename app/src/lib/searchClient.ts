@@ -2,6 +2,7 @@
 import type { WineEntry, SearchOptions } from "./matcher";
 import type { ScoredEntry } from "./search.worker";
 import type { LabelReading } from "./types";
+import type { TasteAnswers } from "./suggest";
 
 const worker = new Worker(new URL("./search.worker.ts", import.meta.url), { type: "module" });
 let seq = 0;
@@ -36,6 +37,8 @@ export const search = {
   get: (keys: string[]) => call<(WineEntry | null)[]>("get", { keys }),
   similar: (key: string, inCollection: string[]) =>
     call<{ entry: WineEntry; reason: string }[]>("similar", { key, inCollection }),
+  likeThis: (key: string, answers: TasteAnswers, inCollection: string[]) =>
+    call<{ entry: WineEntry; reason: string }[]>("likeThis", { key, answers, inCollection }),
   criteria: (c: { type?: string; country?: string; grape?: string }) =>
     call<{ count: number; results: WineEntry[] }>("criteria", c),
   facets: () => call<{ countries: string[]; grapes: string[] }>("facets"),

@@ -5,6 +5,7 @@ import { expand, type Dataset } from "./dataset";
 import { Matcher, type SearchOptions, type WineEntry } from "./matcher";
 import { colourOf, norm } from "./normalize";
 import type { LabelReading } from "./types";
+import { suggestFrom, type TasteAnswers } from "./suggest";
 
 export interface ScoredEntry extends WineEntry {
   score: number;
@@ -146,6 +147,11 @@ self.onmessage = async (ev: MessageEvent) => {
         case "similar":
           result = similar(args.key, coll);
           break;
+        case "likeThis": {
+          const w = byKey.get(args.key) ?? priv.entries.find((e) => e.key === args.key);
+          result = w && xw ? suggestFrom(w, args.answers as TasteAnswers, xw.entries, coll) : [];
+          break;
+        }
         case "criteria":
           result = criteria(args);
           break;

@@ -24,6 +24,8 @@ export function Settings() {
   const [manual, setManual] = useState<"copy" | "paste" | null>(null);
   const [text, setText] = useState("");
   const [size, setSize] = useState<TextSize>(getTextSize);
+  const [expert, setExpert] = useState(false);
+  useEffect(() => { getSetting("expertTasting", false).then(setExpert); }, []);
 
   async function bringIn(from: Blob | string) {
     try {
@@ -128,6 +130,19 @@ export function Settings() {
         </section>
 
         <ScanLogBox />
+
+        <section className="stack gap-12">
+          <span className="eyebrow">Tastings</span>
+          <div className="row gap-8" role="group" aria-label="Tasting form">
+            {([[false, "Quick"], [true, "Expert"]] as const).map(([v, label]) => (
+              <button key={label} className={`chip ${expert === v ? "on" : ""}`} aria-pressed={expert === v} style={{ minHeight: 44 }}
+                onClick={() => { setExpert(v); void setSetting("expertTasting", v); }}>{label}</button>
+            ))}
+          </div>
+          <p className="small muted">{expert
+            ? "Every tasting opens with the expert part: stars to the half, what came through, aromas, colour, palate and finish."
+            : "Four quick questions. The expert part (aromas, palate, finish…) stays one tap away on each tasting."}</p>
+        </section>
 
         <section className="stack gap-12">
           <span className="eyebrow">Text size</span>

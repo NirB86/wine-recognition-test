@@ -85,6 +85,13 @@ export interface Tasting {
   food?: string;
   occasion?: string;
   notes?: string;
+  /** The quick tasting's closed questions (src/lib/suggest.ts). */
+  feel?: "light" | "smooth" | "rich" | "harsh";
+  meal?: "meat" | "fish" | "veg" | "none";
+  match?: "perfect" | "good" | "fine" | "clash";
+  temp?: "cold" | "right" | "warm" | "hot";
+  /** Expert: what came through most. */
+  through?: "fresh" | "ripe" | "earthy" | "oak";
   photoIds: string[];
   complete: boolean; // false = "save now, finish later"
   createdAt: string;

@@ -20,6 +20,8 @@ import { useCollectionKeys, useTastings, useWine, type AnyWine } from "../lib/ho
 import { regionTheme } from "../lib/regions";
 import { search, type WineEntry } from "../lib/searchClient";
 import { ratingWord, vintageLabel } from "../lib/types";
+import { hasAnswers, tempTip } from "../lib/suggest";
+import { serving } from "../lib/serving";
 import { regionStory, wineryStory, type WikiStory } from "../lib/wiki";
 
 function Fact({ k, v }: { k: string; v: string }) {
@@ -140,9 +142,20 @@ export function WineCard() {
     const giveUp = setTimeout(() => setRegion((r) => (r === undefined ? null : r)), 6000);
     if (w.source === "xwines") wineryStory(w.winery).then(setWinery);
     regionPosition(w.region, w.country).then(setPos);
-    search.similar(w.key, inColl).then(setSimilar).catch(() => {});
     return () => clearTimeout(giveUp);
   }, [w?.key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Suggestions: from the answers of the tasting just saved (or the latest one with answers), else by grape.
+  const savedId = params.get("saved");
+  const answered = tastings.find((t) => t.id === savedId) ?? tastings.find((t) => hasAnswers(t));
+  const asked = answered && hasAnswers(answered) ? answered : null;
+  useEffect(() => {
+    if (!w) return;
+    const go = asked
+      ? search.likeThis(w.key, { rating: asked.rating, feel: asked.feel, meal: asked.meal, match: asked.match, through: asked.through }, inColl)
+      : search.similar(w.key, inColl);
+    go.then(setSimilar).catch(() => {});
+  }, [w?.key, asked?.id, asked?.updatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Arriving from "How to serve" on the result screen: scroll to it.
   const { hash } = useLocation();
@@ -154,6 +167,24 @@ export function WineCard() {
   if (!w) return <div className="screen pad top">Wine not found. <Link to="/">Back</Link></div>;
 
   const theme = regionTheme(w.region, w.country);
+  const justSaved = savedId ? tastings.find((t) => t.id === savedId) : undefined;
+  const tip = justSaved ? tempTip(justSaved.temp, serving({ type: w.type, grapes: w.grapes ?? [], body: (w as WineEntry).body,
+    acidity: (w as WineEntry).acidity, abv: w.abv, year: justSaved.year, name: w.name, region: w.region }).temp) : null;
+  const likeBlock = similar.length > 0 && (
+    <div className="stack gap-12" id="like">
+      <h2 className="rule-head">{asked ? "You may also like" : "If you liked this"}</h2>
+      {asked && <span className="small muted">Picked from your answers about this wine.</span>}
+      <div className="hscroll noscroll" style={{ marginRight: -20 }}>
+        {similar.map(({ entry: e, reason }) => (
+          <Link key={e.key} to={`/wine/${encodeURIComponent(e.key)}`} className="tile" style={{ width: 140, gap: 6 }}>
+            <MiniLabel wineKey={e.key} type={e.type} winery={e.winery} name={e.name} width={140} height={170} />
+            <span className="tile-title">{e.winery} {e.name}</span>
+            <span className="tiny muted">{reason}</span>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
   const years = [...new Set([...tastings.map((t) => t.year), ...vintages.map((v) => v.year)])].sort((a, b) => b - a);
   const vp = params.get("v");
   const year = vp !== null ? Number(vp) : years[0] ?? null;
@@ -219,6 +250,13 @@ export function WineCard() {
           <button className="chip add" style={{ minHeight: 44 }} onClick={() => setPickVintage(true)}>+ Vintage</button>
         </div>
 
+        {justSaved && (
+          <div className="stack gap-16">
+            <div className="tip-card"><b>Tasting saved.</b>{tip ? <> {tip}</> : null}</div>
+            {likeBlock}
+          </div>
+        )}
+
         <CellarBox w={w} year={year} v={vintage} onPickVintage={() => setPickVintage(true)} />
 
         <div id="serve">
@@ -270,20 +308,7 @@ export function WineCard() {
           </div>
         )}
 
-        {similar.length > 0 && (
-          <div className="stack gap-12">
-            <h2 className="rule-head">If you liked this</h2>
-            <div className="hscroll noscroll" style={{ marginRight: -20 }}>
-              {similar.map(({ entry: e, reason }) => (
-                <Link key={e.key} to={`/wine/${encodeURIComponent(e.key)}`} className="tile" style={{ width: 140, gap: 6 }}>
-                  <MiniLabel wineKey={e.key} type={e.type} winery={e.winery} name={e.name} width={140} height={170} />
-                  <span className="tile-title">{e.winery} {e.name}</span>
-                  <span className="tiny muted">{reason}</span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        )}
+        {!justSaved && likeBlock}
 
         <div className="row gap-10">
           <a href={buy} target="_blank" rel="noreferrer" className="btn" style={{ flex: 1 }}><SearchIcon s={16} />Find online</a>

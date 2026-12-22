@@ -203,3 +203,8 @@ function defaultDishes(kind: ReturnType<typeof kindOf>, body: number): string[] 
     case "fortified": return ["Blue cheese (Stilton)", "Dark chocolate", "Walnuts and dried fruit"];
   }
 }
+
+/** How firm a wine's tannins usually are, from its grapes: 0 none (whites) to 3 very firm; null when unknown. */
+export function grapeTannin(grapes: string[]): number | null {
+  return profileOf(grapes)?.tannin ?? null;
+}

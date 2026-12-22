@@ -54,12 +54,23 @@ const typeSearch = async (text) => {
 
   await step('tasting requires rating, saves', async () => {
     await page.getByRole('link', { name: /Tasting it now/ }).click();
-    await page.getByRole('button', { name: '4 stars' }).click();
-    await page.getByRole('button', { name: /½/ }).first().click().catch(() => {});
-    await page.locator('button.chip', { hasText: 'Cherry' }).first().click().catch(() => {});
+    await page.getByRole('button', { name: 'Save tasting' }).click();
+    await page.getByText(/Answer the first question/).waitFor();
+    await page.getByRole('button', { name: 'Liked it' }).click();
+    await page.getByRole('button', { name: 'Smooth and soft' }).click();
+    if (await page.getByRole('button', { name: 'Perfect match' }).count()) throw new Error('match question before a meal');
+    await page.getByRole('button', { name: 'Meat', exact: true }).click();
+    await page.getByRole('button', { name: 'Perfect match' }).click();
+    await page.getByRole('button', { name: 'A bit warm' }).click();
+    if (await page.getByText('Nose: aromas').count()) throw new Error('expert part should start folded');
     await page.screenshot({ path: S + '04-tasting.png', fullPage: true });
     await page.getByRole('button', { name: 'Save tasting' }).click();
     await page.waitForURL(/details/);
+    await page.getByText('Tasting saved.').waitFor();
+    await page.getByText(/shows best at/).waitFor();
+    await page.getByRole('heading', { name: 'You may also like' }).waitFor();
+    await page.locator('#like .tile').first().waitFor();
+    await page.screenshot({ path: S + '04b-saved.png', fullPage: true });
     await page.screenshot({ path: S + '05-winecard.png' });
     await page.screenshot({ path: S + '05b-winecard-full.png', fullPage: true });
   });
@@ -226,15 +237,17 @@ const typeSearch = async (text) => {
     await page.goto(BASE + '#/collection');
     await page.getByText('Origem Merlot').first().click();
     await page.getByRole('link', { name: 'Add a tasting' }).click();
-    await page.getByRole('button', { name: '4 stars' }).click();
-    await page.getByText('Very good', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Liked it' }).click();
     if (await page.getByText('Depth of colour').count()) throw new Error('detail should start folded');
     if (await page.getByText('Better avoid').count()) throw new Error('serving guide should start folded');
     await page.getByRole('button', { name: /How to serve/ }).click();
     await page.getByText('Better avoid').waitFor();
     await page.getByRole('button', { name: /How to serve/ }).click();
-    await page.getByRole('button', { name: /More detail/ }).click();
+    await page.getByRole('button', { name: /Expert tasting/ }).click();
     await page.getByText('Depth of colour').waitFor();
+    await page.getByText('Very good', { exact: true }).waitFor();
+    await page.getByRole('button', { name: '+ ½ star' }).click();
+    await page.getByRole('button', { name: 'Earthy and spicy' }).click();
     await page.getByLabel('Notes').fill('second bottle, still lovely');
     const box = page.getByRole('checkbox', { name: /Opened a bottle from my cellar/ });
     if (!(await box.isChecked())) throw new Error('opened box should start ticked');
