@@ -40,7 +40,7 @@ export function Settings() {
     const t = await (await exportAll()).text();
     try {
       await navigator.clipboard.writeText(t);
-      setMsg("Copied. Now open Vendange where you want the wines, go to Settings and tap “Paste a backup”.");
+      setMsg("Copied. Now open Cépage where you want the wines, go to Settings and tap “Paste a backup”.");
       setManual(null);
     } catch {
       setText(t);
@@ -86,7 +86,7 @@ export function Settings() {
 
         <section className="stack gap-12">
           <span className="eyebrow">Your data</span>
-          <p className="small muted">Everything is kept on this device (and in your account, if you sync). To move your wines to another copy of Vendange, copy them here and paste them there. Photos come along.</p>
+          <p className="small muted">Everything is kept on this device (and in your account, if you sync). To move your wines to another copy of Cépage, copy them here and paste them there. Photos come along.</p>
           <div className="row gap-8" style={{ flexWrap: "wrap" }}>
             <button className="btn" onClick={copyAll}>Copy everything</button>
             <button className="btn" onClick={pasteAll}>Paste a backup</button>
@@ -107,7 +107,7 @@ export function Settings() {
             </div>
           )}
           <div className="row gap-8" style={{ flexWrap: "wrap" }}>
-            <button className="btn link small" onClick={async () => download(await exportAll(), `vendange-${today()}.json`)}>Save as a file</button>
+            <button className="btn link small" onClick={async () => download(await exportAll(), `cepage-${today()}.json`)}>Save as a file</button>
             <button className="btn link small" onClick={() => fileRef.current?.click()}>Open a file</button>
           </div>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden

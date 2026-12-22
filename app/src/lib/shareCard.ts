@@ -41,7 +41,7 @@ export async function tastingCard(w: Pick<StoredWine, "winery" | "name" | "regio
 
   ctx.fillStyle = ink;
   ctx.font = "500 30px 'IBM Plex Mono', monospace";
-  ctx.fillText("VENDANGE · TASTING NOTE", 96, 130);
+  ctx.fillText("CÉPAGE · TASTING NOTE", 96, 130);
   ctx.fillRect(96, 150, W - 192, 3);
 
   // Label photo on the right, when there is one.

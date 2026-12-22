@@ -7,6 +7,7 @@ import { cleanPasted } from "../lib/text";
 import { Link, useNavigate } from "react-router-dom";
 import { CameraIcon, GearIcon, PlusIcon } from "../components/Icons";
 import { LabelCard } from "../components/LabelCard";
+import { LogoMark, Wordmark } from "../components/Logo";
 import { colourDot } from "../components/bits";
 import { savePhoto } from "../lib/db";
 import { useCollectionKeys, useDataset, useStatuses } from "../lib/hooks";
@@ -157,13 +158,21 @@ export function Home() {
   return (
     <div className="screen with-nav with-dock">
       <div className="pad top stack gap-12">
-        <div className="masthead">
-          <span className="eyebrow">Vendange</span>
-          <Link to="/settings" aria-label="Settings" className="row" style={{ color: "var(--text)", width: 44, height: 44, justifyContent: "flex-end" }}>
-            <GearIcon />
-          </Link>
-        </div>
-        <h1 className="display" style={{ fontSize: 38, lineHeight: 1.05 }}>My cellar</h1>
+        <header className="nameplate">
+          <div className="row gap-10" style={{ alignItems: "center" }}>
+            <LogoMark size={46} />
+            <Wordmark size={48} />
+            <Link to="/settings" aria-label="Settings" className="row" style={{ color: "var(--text)", width: 44, height: 44, justifyContent: "flex-end", marginLeft: "auto" }}>
+              <GearIcon />
+            </Link>
+          </div>
+          <div className="nameplate-rule" />
+          <div className="row nameplate-line">
+            <span>Grape by grape · Est. {new Date().getFullYear()}</span>
+            <span>{new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</span>
+          </div>
+        </header>
+        <h1 className="display" style={{ fontSize: 32, lineHeight: 1.05, marginTop: 6 }}>My cellar</h1>
         {all.length > 0 && <span className="mono small muted">{all.length} {all.length === 1 ? "wine" : "wines"}{inStock ? ` · ${inStock} in stock` : ""} · {tastings} {tastings === 1 ? "tasting" : "tastings"} · {countries} {countries === 1 ? "country" : "countries"}</span>}
         {all.length > 0 && sync && <SyncLine s={sync} />}
       </div>

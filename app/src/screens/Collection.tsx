@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { SearchIcon } from "../components/Icons";
 import { Sheet } from "../components/Sheet";
+import { LogoMark } from "../components/Logo";
 import { stampText } from "../components/LabelCard";
 import { fmtDate } from "../components/bits";
 import { avg, db } from "../lib/db";
@@ -93,7 +94,7 @@ export function Collection() {
   return (
     <div className="screen with-nav">
       <div className="pad top stack gap-12">
-        <div className="masthead" style={{ minHeight: 44 }}><span className="eyebrow">Vendange · Notes</span></div>
+        <div className="masthead" style={{ minHeight: 44 }}><span className="row gap-8"><LogoMark size={26} /><span className="eyebrow">Cépage · Notes</span></span></div>
         <h1 className="display" style={{ fontSize: 38, lineHeight: 1.05 }}>Tasting notes</h1>
         <span className="mono small muted">{all.length} wines · {countries.length} countries · {regions.size} regions</span>
       </div>

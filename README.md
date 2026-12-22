@@ -1,6 +1,6 @@
 # Wine recognition test
 
-> The app itself, **Vendange**, is in [`app/`](app/README.md). This README covers the recognition test that came first.
+> The app itself, **Cépage**, is in [`app/`](app/README.md). This README covers the recognition test that came first.
 
 A test that runs before the app exists. It checks how well we can identify a wine in X-Wines from:
 

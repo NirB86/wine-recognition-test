@@ -30,11 +30,11 @@ export default defineConfig({
     devApi(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["icon.svg", "icon-192.png", "icon-512.png"],
+      includeAssets: ["icon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png"],
       manifest: {
-        name: "Vendange",
-        short_name: "Vendange",
-        description: "Have I tasted it? Your cellar notebook.",
+        name: "Cépage",
+        short_name: "Cépage",
+        description: "Have I tasted it? Your tasting journal and cellar, grape by grape.",
         theme_color: "#F4EEE3",
         background_color: "#F4EEE3",
         display: "standalone",

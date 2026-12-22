@@ -1,6 +1,6 @@
-# Vendange (app)
+# Cépage (app)
 
-Vendange (French for the grape harvest) is a phone web app (PWA) that answers "Have I tasted it?" from a label photo or a typed name. It looks like a cellar notebook: paper, ink, handwritten notes, and your bottles as a wall of labels. It is built from SPEC.md and the mockups.
+Cépage (French for a grape variety) is a phone web app (PWA) that answers "Have I tasted it?" from a label photo or a typed name. It looks like a cellar notebook: paper, ink, handwritten notes, and your bottles as a wall of labels. It is built from SPEC.md and the mockups.
 
 ## What it does
 

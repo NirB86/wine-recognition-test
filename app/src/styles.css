@@ -1,6 +1,6 @@
 /* Design tokens from the mockups (README "Design tokens"). */
 :root {
-  /* Vendange: paper and ink, an oxblood accent (the --gold names are kept from the first design). */
+  /* Cépage: paper and ink, an oxblood accent (the --gold names are kept from the first design). */
   --bg: #f4eee3;
   --surface: #fbf8f2;
   --surface-2: #ede5d7;
@@ -193,3 +193,10 @@ body.searching .nav { display: none; }
 
 .sort-select { border: 0; background: transparent; font-family: var(--mono); font-size: 16px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text); padding: 6px 0; min-height: 36px; }
 .dock-field { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* The nameplate at the top of the Cellar screen: mark, name in Fraunces italic, a double rule. */
+.nameplate { display: flex; flex-direction: column; gap: 8px; }
+.wordmark { font-family: var(--serif); font-style: italic; font-weight: 600; line-height: 0.95; letter-spacing: -0.025em; color: var(--text); }
+.wordmark .accent { color: var(--gold); }
+.nameplate-rule { height: 6px; border-top: 2px solid var(--text); border-bottom: 1px solid var(--text); }
+.nameplate-line { justify-content: space-between; font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
