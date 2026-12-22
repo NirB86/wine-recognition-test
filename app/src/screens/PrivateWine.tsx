@@ -1,4 +1,5 @@
 // Add a wine that isn't in X-Wines: name, producer, colour, country, region, grapes, label photo.
+// With ?edit=<key>, the same form edits a private wine you already saved.
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BackIcon, CameraIcon } from "../components/Icons";
@@ -24,6 +25,24 @@ export function PrivateWine() {
   const [busy, setBusy] = useState(false);
   const [matches, setMatches] = useState<ScoredEntry[]>([]);
   const [focus, setFocus] = useState<"" | "name" | "winery">("");
+  const editKey = p.get("edit");
+  const [editing, setEditing] = useState<StoredWine | null | undefined>(editKey ? undefined : null);
+
+  // Editing: fill the form from the saved wine, once.
+  useEffect(() => {
+    if (!editKey) return;
+    db.wines.get(editKey).then((w) => {
+      if (!w || w.source !== "private") return setEditing(null);
+      setEditing(w);
+      setName(w.name);
+      setWinery(w.winery);
+      setType(WINE_COLOURS.find((c) => c === w.type) ?? "");
+      setCountry(w.country);
+      setRegion(w.region);
+      setGrapes(w.grapes.join(", "));
+      setPhotoId(w.labelPhotoId ?? "");
+    });
+  }, [editKey]);
 
   // As you type: wines already in the list (to avoid a duplicate) and producer names to fill in.
   const typed = `${winery} ${name}`.trim();
@@ -52,6 +71,16 @@ export function PrivateWine() {
   async function save() {
     if (!ok) return;
     setBusy(true);
+    if (editing) {
+      await db.wines.update(editing.key, {
+        name: name.trim(), winery: winery.trim(), country: country.trim(), region: region.trim(), type,
+        grapes: grapes.split(",").map((g) => g.trim()).filter(Boolean), labelPhotoId: photoId || undefined,
+        summary: undefined, // the auto summary described the old details: write a new one
+      });
+      await db.kv.delete(`summary:${editing.key}`);
+      nav(-1);
+      return;
+    }
     const w: StoredWine = {
       key: `p:${uid()}`, source: "private", name: name.trim(), winery: winery.trim(), country: country.trim(), region: region.trim(),
       type, grapes: grapes.split(",").map((g) => g.trim()).filter(Boolean), labelPhotoId: photoId || undefined, createdAt: now(),
@@ -65,13 +94,14 @@ export function PrivateWine() {
     <div className="screen">
       <div className="pad top row gap-10" style={{ justifyContent: "space-between" }}>
         <div className="stack gap-4">
-          <span className="eyebrow">Not in the list</span>
-          <h1 className="display" style={{ fontSize: 30, lineHeight: 1.1 }}>Add a private wine</h1>
+          <span className="eyebrow">{editing ? "Private wine" : "Not in the list"}</span>
+          <h1 className="display" style={{ fontSize: 30, lineHeight: 1.1 }}>{editing ? "Edit wine" : "Add a private wine"}</h1>
         </div>
         <button onClick={() => (history.length > 1 ? nav(-1) : nav("/"))} className="icon-btn" aria-label="Back"><BackIcon /></button>
       </div>
       <div className="pad stack gap-14" style={{ paddingTop: 18, paddingBottom: 32, gap: 14 }}>
-        <p className="small muted">It stays in your collection only. Name and producer are needed, the rest helps you find it later.</p>
+        {editKey && editing === null && <p className="small" style={{ color: "var(--danger)" }}>This wine can't be edited here: only your private wines can.</p>}
+        <p className="small muted">{editing ? "Your tastings stay with it." : "It stays in your collection only."} Name and producer are needed, the rest helps you find it later.</p>
         <Field label="Wine name *" value={name} onChange={setName} placeholder="e.g. Yarden Cabernet Sauvignon" onFocus={() => setFocus("name")} />
         <Field label="Producer *" value={winery} onChange={setWinery} placeholder="e.g. Golan Heights Winery" onFocus={() => setFocus("winery")} />
         {producers.length > 0 && (
@@ -79,7 +109,7 @@ export function PrivateWine() {
             {producers.map((w) => <button key={w} className="chip" onClick={() => { setWinery(w); setFocus(""); }}>{w}</button>)}
           </div>
         )}
-        {matches.length > 0 && (
+        {!editing && matches.length > 0 && (
           <div className="stack gap-6">
             <span className="label">Is it one of these? They're already in the wine list</span>
             <div className="list">
@@ -119,8 +149,8 @@ export function PrivateWine() {
               if (f) setPhotoId(await savePhoto(f));
             }} />
         </div>
-        <VintagePicker value={vintage} onChange={setVintage} years={[]} label="Vintage (optional now, needed for a tasting)" />
-        <button className="btn primary" disabled={!ok || busy} onClick={save}>Save wine</button>
+        {!editKey && <VintagePicker value={vintage} onChange={setVintage} years={[]} label="Vintage (optional now, needed for a tasting)" />}
+        <button className="btn primary" disabled={!ok || busy || (!!editKey && !editing)} onClick={save}>{editing ? "Save changes" : "Save wine"}</button>
       </div>
     </div>
   );

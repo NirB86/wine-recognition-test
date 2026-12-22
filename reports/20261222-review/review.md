@@ -29,7 +29,7 @@ Written after testing the app on an iPhone, inside the Claude app's preview.
    Scanning the label is still the reliable way, and the scan photo becomes the wine's label on its own.
 4. **X-Wines facts can be wrong or dated.** For example, it calls this Sancerre "full-bodied". The list has about 100,000 wines, and newer releases are missing; you can add those as private wines.
 5. ~~**Moving a tasting to another wine.**~~ Done. Open the tasting and tap "Wrong wine? Move this tasting".
-6. **Private wines can't be edited** after they're saved.
+6. ~~**Private wines can't be edited.**~~ Done: "Edit details" on a private wine's page.
 7. **Removed photos stay in Supabase storage.** They're deleted from the phone and from the synced list, but the image files stay in the storage bucket. This is harmless and small, and can be cleaned up later.
 8. **There's no undo** after removing a wine or a tasting. The confirmation is the only safeguard.
 9. **Backups:** without an account, everything lives on this one phone. Export is manual; a monthly reminder to export, or to sign in, would help.

@@ -130,6 +130,19 @@ const typeSearch = async (text) => {
     await page.locator('.list-row', { hasText: 'Zzyzx' }).first().waitFor();
   });
 
+  await step('edit a private wine', async () => {
+    await page.goto(BASE + '#/collection');
+    await page.getByText('Domaine Imaginaire Cuvee Zzyzx').first().click();
+    await page.getByRole('link', { name: 'Edit details' }).click();
+    await page.getByRole('heading', { name: 'Edit wine' }).waitFor();
+    await page.getByLabel('Region').fill('Loire');
+    await page.getByLabel('Grapes (comma separated)').fill('Chenin Blanc');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await page.getByText('Edit details').waitFor();
+    await page.getByText('Chenin Blanc').first().waitFor();
+    await page.screenshot({ path: S + '12b-private-edited.png' });
+  });
+
   await step('collection', async () => {
     await page.goto(BASE + '#/collection');
     await page.getByRole('heading', { name: 'Tasting notes' }).waitFor();

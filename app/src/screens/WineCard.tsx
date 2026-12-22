@@ -182,6 +182,7 @@ export function WineCard() {
         <div className="stack gap-6" style={{ paddingRight: 88 }}>
           <h1 className="serif" style={{ fontSize: 30, lineHeight: 1.08 }}>{w.winery} {w.name}</h1>
           <span className="small muted">{w.winery} · {w.type}{w.source === "private" ? " · Private wine" : ""}</span>
+          {w.source === "private" && <Link to={`/add?edit=${encodeURIComponent(w.key)}`} className="small" style={{ alignSelf: "flex-start" }}>Edit details</Link>}
         </div>
 
         <div className="chips">
