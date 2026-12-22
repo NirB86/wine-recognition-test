@@ -17,6 +17,10 @@ create table if not exists public.records (
 create index if not exists records_user_synced on public.records (user_id, synced_at);
 
 alter table public.records enable row level security;
+-- Newer Supabase projects don't grant table access to signed-in users by default.
+-- The policy below still limits each user to their own rows.
+revoke all on public.records from anon;
+grant select, insert, update, delete on public.records to authenticated;
 drop policy if exists "own records" on public.records;
 create policy "own records" on public.records for all to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));

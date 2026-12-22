@@ -6,7 +6,7 @@ const path = require('path');
 const BASE = process.env.BASE_URL || 'http://localhost:4173/';
 const URL_ = process.env.SUPABASE_URL, KEY = process.env.SUPABASE_ANON_KEY;
 const LABEL = path.join(__dirname, '..', '..', 'data', 'XWines_Test_100_labels', '100191.jpeg');
-const email = process.env.TEST_EMAIL || `test-${Date.now()}@example.com`, password = 'test-password-1';
+const email = process.env.TEST_EMAIL || `test-${Date.now()}@example.com`, password = process.env.TEST_PASSWORD || 'test-password-1';
 const errors = [];
 const step = async (name, fn) => { try { await fn(); console.log('ok  ', name); } catch (e) { console.log('FAIL', name, e.message.split('\n')[0]); errors.push(name); } };
 
@@ -42,6 +42,7 @@ const count = (page, table) => page.evaluate((t) => new Promise((res) => {
 }), table);
 
 (async () => {
+  console.log('sync test as', email);
   const b = await chromium.launch();
   const A = await phone(b, 'A'), B = await phone(b, 'B');
 
@@ -56,7 +57,8 @@ const count = (page, table) => page.evaluate((t) => new Promise((res) => {
     await A.waitForURL(/details/);
   });
 
-  await step('A: create account, existing wines go up', async () => connect(A, true));
+  // TEST_EMAIL of an existing, confirmed account: sign in instead of creating one
+  await step('A: account, existing wines go up', async () => connect(A, !process.env.TEST_EMAIL));
 
   await step('A: private wine with a label photo', async () => {
     await A.goto(BASE + '#/add?name=Cuvee%20Sync%20Test');
