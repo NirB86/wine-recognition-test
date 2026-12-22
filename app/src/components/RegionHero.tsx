@@ -12,6 +12,13 @@ interface Props {
 }
 
 export function Flag({ t, w = 22, h = 15 }: { t: RegionTheme; w?: number; h?: number }) {
+  if (t.flagArt) {
+    return (
+      <svg viewBox="0 0 30 20" width={w} height={h} preserveAspectRatio="none" aria-hidden="true"
+        style={{ borderRadius: 2, boxShadow: "0 0 0 1px rgba(0,0,0,0.15)", flexShrink: 0, display: "inline-block" }}
+        dangerouslySetInnerHTML={{ __html: t.flagArt }} />
+    );
+  }
   return (
     <span
       aria-hidden="true"

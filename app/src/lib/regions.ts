@@ -14,8 +14,12 @@ export interface RegionTheme {
   motif: Motif;
   flag: string[];
   flagDir: "row" | "column";
+  /** The real flag as SVG (30 × 20), for flags that are more than stripes (flags.ts). */
+  flagArt?: string;
   light?: boolean;
 }
+
+import { FLAG_ALIAS, FLAG_ART } from "./flags";
 
 const FR = ["#1F3A93", "#F4F1EA", "#C8102E"];
 const IT = ["#1E7B46", "#F4F1EA", "#C8102E"];
@@ -112,7 +116,7 @@ function shade(hex: string, amt: number): string {
 
 export function regionTheme(region: string | undefined, country: string | undefined): RegionTheme {
   const hand = HAND_BY_NAME.get(norm(region));
-  if (hand) return hand;
+  if (hand) return { ...hand, flagArt: FLAG_ART[hand.country] ?? FLAG_ART[FLAG_ALIAS[hand.country]] };
   const h = hash(`${country}|${region}`);
   const c = C[country ?? ""];
   const [localCountry, base, motif, flag, flagDir] = c ?? [
@@ -129,6 +133,7 @@ export function regionTheme(region: string | undefined, country: string | undefi
     motif,
     flag,
     flagDir,
+    flagArt: FLAG_ART[country ?? ""],
   };
 }
 

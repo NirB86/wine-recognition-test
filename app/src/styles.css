@@ -334,3 +334,6 @@ h1.display { font-size: clamp(32px, 9vw, 40px) !important; line-height: 0.98 !im
 .tip-card { border-left: 4px solid var(--gold); background: var(--gold-bg); padding: 12px 14px; font-size: 14px; }
 /* Narrow phones: the seal and the name need the room; the date beside them goes. */
 @media (max-width: 379px) { .mag-mast-side { display: none; } }
+/* The bigger text sizes zoom the whole layout, so the same cut comes on wider phones. */
+@media (max-width: 425px) { html[data-text-size="large"] .mag-mast-side { display: none; } }
+@media (max-width: 474px) { html[data-text-size="larger"] .mag-mast-side { display: none; } }

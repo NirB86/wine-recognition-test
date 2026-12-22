@@ -71,6 +71,10 @@ const typeSearch = async (text) => {
     await page.getByRole('heading', { name: 'You may also like' }).waitFor();
     await page.locator('#like .tile').first().waitFor();
     await page.screenshot({ path: S + '04b-saved.png', fullPage: true });
+    await page.goBack();
+    await page.waitForURL(/#\/$/);
+    await page.goForward();
+    await page.waitForURL(/details/);
     await page.screenshot({ path: S + '05-winecard.png' });
     await page.screenshot({ path: S + '05b-winecard-full.png', fullPage: true });
   });

@@ -17,4 +17,5 @@ export function applyTextSize(size: TextSize = getTextSize()) {
   try { localStorage.setItem("text-size", size); } catch { /* not allowed here */ }
   // CSS zoom scales the whole layout, so screens stay aligned at every size.
   (document.documentElement.style as CSSStyleDeclaration & { zoom: string }).zoom = String(SCALE[size]);
+  document.documentElement.dataset.textSize = size; // lets the CSS make room on narrow phones (styles.css)
 }

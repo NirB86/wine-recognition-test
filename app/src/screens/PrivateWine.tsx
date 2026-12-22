@@ -87,7 +87,8 @@ export function PrivateWine() {
     };
     await db.wines.put(w);
     if (vintage !== null) await ensureVintage(w.key, vintage, photoId ? { labelPhotoId: photoId } : {});
-    nav(`/wine/${encodeURIComponent(w.key)}${vintage !== null ? `?v=${vintage}` : ""}`, { replace: true });
+    nav("/", { replace: true }); // one Back from the new wine returns home
+    nav(`/wine/${encodeURIComponent(w.key)}${vintage !== null ? `?v=${vintage}` : ""}`);
   }
 
   return (
