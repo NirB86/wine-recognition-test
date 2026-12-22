@@ -23,18 +23,27 @@ export async function exportAll(): Promise<Blob> {
 }
 
 /** Merge an export into this device. Records with the same id are replaced. */
-export async function importAll(file: Blob): Promise<{ wines: number; tastings: number }> {
-  const data = JSON.parse(await file.text());
-  if (data?.format !== FORMAT) throw new Error("This is not a Vendange export file.");
-  const photos: Photo[] = await Promise.all(
+export async function importAll(file: Blob | string): Promise<{ wines: number; tastings: number }> {
+  let data;
+  try {
+    data = JSON.parse(typeof file === "string" ? file : await file.text());
+  } catch {
+    throw new Error("This is not a Vendange export.");
+  }
+  if (data?.format !== FORMAT) throw new Error("This is not a Vendange export.");
+  // Stamp everything as changed now, so it goes up to the account on the next sync,
+  // even records this phone already had with an older timestamp.
+  const at = new Date().toISOString();
+  const fresh = <T extends object>(rows: T[] = []) => rows.map((r) => ({ ...r, syncAt: at }));
+  const photos: (Photo & { syncAt: string })[] = await Promise.all(
     (data.photos ?? []).map(async (p: { id: string; createdAt: string; dataUrl: string }) => ({
-      id: p.id, createdAt: p.createdAt, blob: await (await fetch(p.dataUrl)).blob(),
+      id: p.id, createdAt: p.createdAt, blob: await (await fetch(p.dataUrl)).blob(), syncAt: at,
     })),
   );
   await db.transaction("rw", [db.wines, db.vintages, db.tastings, db.photos], async () => {
-    await db.wines.bulkPut(data.wines ?? []);
-    await db.vintages.bulkPut(data.vintages ?? []);
-    await db.tastings.bulkPut(data.tastings ?? []);
+    await db.wines.bulkPut(fresh(data.wines));
+    await db.vintages.bulkPut(fresh(data.vintages));
+    await db.tastings.bulkPut(fresh(data.tastings));
     await db.photos.bulkPut(photos);
   });
   return { wines: (data.wines ?? []).length, tastings: (data.tastings ?? []).length };

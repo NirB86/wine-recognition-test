@@ -5,6 +5,7 @@ import { AccountSync } from "../components/AccountSync";
 import { BackIcon } from "../components/Icons";
 import { getSetting, setSetting, today } from "../lib/db";
 import { download, exportAll, importAll } from "../lib/exportData";
+import { syncNow } from "../lib/sync";
 import { useDataset } from "../lib/hooks";
 
 export function Settings() {
@@ -17,6 +18,46 @@ export function Settings() {
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [usage, setUsage] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  // When the clipboard can't be used (some previews block it), the export is shown to copy by hand.
+  const [manual, setManual] = useState<"copy" | "paste" | null>(null);
+  const [text, setText] = useState("");
+
+  async function bringIn(from: Blob | string) {
+    try {
+      const r = await importAll(from);
+      setMsg(`Imported ${r.wines} ${r.wines === 1 ? "wine" : "wines"} and ${r.tastings} ${r.tastings === 1 ? "tasting" : "tastings"}.`);
+      setManual(null);
+      setText("");
+      void syncNow().catch(() => {});
+    } catch (err) {
+      setMsg((err as Error).message);
+    }
+  }
+
+  async function copyAll() {
+    const t = await (await exportAll()).text();
+    try {
+      await navigator.clipboard.writeText(t);
+      setMsg("Copied. Now open Vendange where you want the wines, go to Settings and tap “Paste a backup”.");
+      setManual(null);
+    } catch {
+      setText(t);
+      setManual("copy");
+      setMsg("");
+    }
+  }
+
+  async function pasteAll() {
+    try {
+      const t = await navigator.clipboard.readText();
+      if (!t.trim()) throw new Error("empty");
+      await bringIn(t);
+    } catch {
+      setText("");
+      setManual("paste");
+      setMsg("");
+    }
+  }
 
   useEffect(() => {
     getSetting("passcode", "").then(setPasscode);
@@ -62,19 +103,35 @@ export function Settings() {
 
         <section className="stack gap-12">
           <span className="eyebrow">Your data</span>
-          <p className="small muted">Everything is kept on this device (and in your account, if you sync). Export a file as an extra backup, or to move without an account.</p>
-          <button className="btn" onClick={async () => download(await exportAll(), `vendange-${today()}.json`)}>Export everything</button>
-          <button className="btn" onClick={() => fileRef.current?.click()}>Import a backup</button>
+          <p className="small muted">Everything is kept on this device (and in your account, if you sync). To move your wines to another copy of Vendange, copy them here and paste them there. Photos come along.</p>
+          <div className="row gap-8" style={{ flexWrap: "wrap" }}>
+            <button className="btn" onClick={copyAll}>Copy everything</button>
+            <button className="btn" onClick={pasteAll}>Paste a backup</button>
+          </div>
+          {manual === "copy" && (
+            <div className="stack gap-8">
+              <span className="small">Copying isn't allowed here. Tap in the box, Select All, then Copy.</span>
+              <textarea aria-label="Your export" readOnly value={text} rows={5} style={{ width: "100%", fontSize: 12 }}
+                onFocus={(e) => e.currentTarget.select()} />
+            </div>
+          )}
+          {manual === "paste" && (
+            <div className="stack gap-8">
+              <span className="small">Press and hold in the box, tap Paste, then Import.</span>
+              <textarea aria-label="Paste your export here" value={text} rows={5} style={{ width: "100%", fontSize: 12 }}
+                onChange={(e) => setText(e.target.value)} />
+              <button className="btn primary" disabled={!text.trim()} onClick={() => bringIn(text)}>Import</button>
+            </div>
+          )}
+          <div className="row gap-8" style={{ flexWrap: "wrap" }}>
+            <button className="btn link small" onClick={async () => download(await exportAll(), `vendange-${today()}.json`)}>Save as a file</button>
+            <button className="btn link small" onClick={() => fileRef.current?.click()}>Open a file</button>
+          </div>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden
             onChange={async (e) => {
               const f = e.target.files?.[0];
               if (!f) return;
-              try {
-                const r = await importAll(f);
-                setMsg(`Imported ${r.wines} wines and ${r.tastings} tastings.`);
-              } catch (err) {
-                setMsg((err as Error).message);
-              }
+              await bringIn(f);
               e.target.value = "";
             }} />
           {msg && <div className="notice" role="status">{msg}</div>}
