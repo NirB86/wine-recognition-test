@@ -7,6 +7,7 @@ import { createClient, type Session, type SupabaseClient } from "@supabase/supab
 import { SUPABASE } from "./syncConfig";
 import { db, getSetting, markRemote, setLocalChangeListener, setSetting, SYNCED, type SyncedTable } from "./db";
 
+import { tr } from "./i18n";
 export interface SyncConfig {
   url: string;
   key: string;
@@ -86,7 +87,7 @@ export async function functionAccess(name: string): Promise<{ url: string; key: 
 
 export async function signIn(email: string, password: string) {
   const sb = await getClient();
-  if (!sb) throw new Error("Sync isn't set up.");
+  if (!sb) throw new Error(tr("Sync isn't set up."));
   const { error } = await sb.auth.signInWithPassword({ email, password });
   if (error) throw new Error(error.message);
   await syncNow();
@@ -95,7 +96,7 @@ export async function signIn(email: string, password: string) {
 /** Returns true when the account still needs its email confirmed. */
 export async function signUp(email: string, password: string): Promise<boolean> {
   const sb = await getClient();
-  if (!sb) throw new Error("Sync isn't set up.");
+  if (!sb) throw new Error(tr("Sync isn't set up."));
   const { data, error } = await sb.auth.signUp({ email, password });
   if (error) throw new Error(error.message);
   if (!data.session) return true;

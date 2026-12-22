@@ -8,6 +8,7 @@ import { db, ensureVintage, now, savePhoto, uid } from "../lib/db";
 import { search, type ScoredEntry } from "../lib/searchClient";
 import { WINE_COLOURS, type StoredWine } from "../lib/types";
 import { VintagePicker } from "./Scan";
+import { tr } from "../lib/i18n";
 
 export function PrivateWine() {
   const nav = useNavigate();
@@ -95,24 +96,24 @@ export function PrivateWine() {
     <div className="screen">
       <div className="pad top row gap-10" style={{ justifyContent: "space-between" }}>
         <div className="stack gap-4">
-          <span className="eyebrow">{editing ? "Private wine" : "Not in the list"}</span>
-          <h1 className="display" style={{ fontSize: 30, lineHeight: 1.1 }}>{editing ? "Edit wine" : "Add a private wine"}</h1>
+          <span className="eyebrow">{editing ? tr("Private wine") : tr("Not in the list")}</span>
+          <h1 className="display" style={{ fontSize: 30, lineHeight: 1.1 }}>{editing ? tr("Edit wine") : tr("Add a private wine")}</h1>
         </div>
-        <button onClick={() => (history.length > 1 ? nav(-1) : nav("/"))} className="icon-btn" aria-label="Back"><BackIcon /></button>
+        <button onClick={() => (history.length > 1 ? nav(-1) : nav("/"))} className="icon-btn" aria-label={tr("Back")}><BackIcon /></button>
       </div>
       <div className="pad stack gap-14" style={{ paddingTop: 18, paddingBottom: 32, gap: 14 }}>
-        {editKey && editing === null && <p className="small" style={{ color: "var(--danger)" }}>This wine can't be edited here: only your private wines can.</p>}
-        <p className="small muted">{editing ? "Your tastings stay with it." : "It stays in your collection only."} Name and producer are needed, the rest helps you find it later.</p>
-        <Field label="Wine name *" value={name} onChange={setName} placeholder="e.g. Yarden Cabernet Sauvignon" onFocus={() => setFocus("name")} />
-        <Field label="Producer *" value={winery} onChange={setWinery} placeholder="e.g. Golan Heights Winery" onFocus={() => setFocus("winery")} />
+        {editKey && editing === null && <p className="small" style={{ color: "var(--danger)" }}>{tr("This wine can't be edited here: only your private wines can.")}</p>}
+        <p className="small muted">{editing ? tr("Your tastings stay with it.") : tr("It stays in your collection only.")}{" "}{tr("Name and producer are needed, the rest helps you find it later.")}</p>
+        <Field label={tr("Wine name *")} value={name} onChange={setName} placeholder={tr("e.g. Yarden Cabernet Sauvignon")} onFocus={() => setFocus("name")} />
+        <Field label={tr("Producer *")} value={winery} onChange={setWinery} placeholder={tr("e.g. Golan Heights Winery")} onFocus={() => setFocus("winery")} />
         {producers.length > 0 && (
-          <div className="chips" aria-label="Producer suggestions">
+          <div className="chips" aria-label={tr("Producer suggestions")}>
             {producers.map((w) => <button key={w} className="chip" onClick={() => { setWinery(w); setFocus(""); }}>{w}</button>)}
           </div>
         )}
         {!editing && matches.length > 0 && (
           <div className="stack gap-6">
-            <span className="label">Is it one of these? They're already in the wine list</span>
+            <span className="label">{tr("Is it one of these? They're already in the wine list")}</span>
             <div className="list">
               {matches.slice(0, 5).map((m) => (
                 <Link key={m.key} to={`/wine/${encodeURIComponent(m.key)}${vintage !== null ? `?v=${vintage}` : ""}`} className="list-row" replace>
@@ -126,32 +127,32 @@ export function PrivateWine() {
           </div>
         )}
         <div className="stack gap-8">
-          <span className="label">Colour</span>
+          <span className="label">{tr("Colour")}</span>
           <div className="chips">
             {WINE_COLOURS.map((c) => (
-              <button key={c} className={`chip ${type === c ? "on" : ""}`} aria-pressed={type === c} onClick={() => setType(type === c ? "" : c)}>{c}</button>
+              <button key={c} className={`chip ${type === c ? "on" : ""}`} aria-pressed={type === c} onClick={() => setType(type === c ? "" : c)}>{tr(c)}</button>
             ))}
           </div>
         </div>
         <label className="stack gap-6">
-          <span className="label">Country</span>
-          <input className="input" list="countries" value={country} onChange={(e) => setCountry(e.target.value)} placeholder="e.g. Israel" />
+          <span className="label">{tr("Country")}</span>
+          <input className="input" list="countries" value={country} onChange={(e) => setCountry(e.target.value)} placeholder={tr("e.g. Israel")} />
           <datalist id="countries">{countries.map((c) => <option key={c} value={c} />)}</datalist>
         </label>
-        <Field label="Region" value={region} onChange={setRegion} placeholder="e.g. Galilee" />
-        <Field label="Grapes (comma separated)" value={grapes} onChange={setGrapes} placeholder="e.g. Cabernet Sauvignon, Merlot" />
+        <Field label={tr("Region")} value={region} onChange={setRegion} placeholder={tr("e.g. Galilee")} />
+        <Field label={tr("Grapes (comma separated)")} value={grapes} onChange={setGrapes} placeholder={tr("e.g. Cabernet Sauvignon, Merlot")} />
         <div className="stack gap-8">
-          <span className="label">Label photo</span>
-          {photoId && <Photo id={photoId} alt="Label" style={{ width: 120, height: 160, borderRadius: 0 }} />}
-          <button className="btn" onClick={() => fileRef.current?.click()}><CameraIcon s={18} /> {photoId ? "Replace photo" : "Add a photo"}</button>
+          <span className="label">{tr("Label photo")}</span>
+          {photoId && <Photo id={photoId} alt={tr("Label")} style={{ width: 120, height: 160, borderRadius: 0 }} />}
+          <button className="btn" onClick={() => fileRef.current?.click()}><CameraIcon s={18} /> {photoId ? tr("Replace photo") : tr("Add a photo")}</button>
           <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden
             onChange={async (e) => {
               const f = e.target.files?.[0];
               if (f) setPhotoId(await savePhoto(f));
             }} />
         </div>
-        {!editKey && <VintagePicker value={vintage} onChange={setVintage} years={[]} label="Vintage (optional now, needed for a tasting)" />}
-        <button className="btn primary" disabled={!ok || busy || (!!editKey && !editing)} onClick={save}>{editing ? "Save changes" : "Save wine"}</button>
+        {!editKey && <VintagePicker value={vintage} onChange={setVintage} years={[]} label={tr("Vintage (optional now, needed for a tasting)")} />}
+        <button className="btn primary" disabled={!ok || busy || (!!editKey && !editing)} onClick={save}>{editing ? tr("Save changes") : tr("Save wine")}</button>
       </div>
     </div>
   );

@@ -2,6 +2,7 @@
 import { db } from "./db";
 import type { Photo } from "./types";
 
+import { tr } from "./i18n";
 const FORMAT = "wine-memory-export"; // kept, so older exports still import
 
 async function blobToDataUrl(b: Blob): Promise<string> {
@@ -28,9 +29,9 @@ export async function importAll(file: Blob | string): Promise<{ wines: number; t
   try {
     data = JSON.parse(typeof file === "string" ? file : await file.text());
   } catch {
-    throw new Error("This is not a Cépage (or Vendange) export.");
+    throw new Error(tr("This is not a Cépage (or Vendange) export."));
   }
-  if (data?.format !== FORMAT) throw new Error("This is not a Cépage (or Vendange) export.");
+  if (data?.format !== FORMAT) throw new Error(tr("This is not a Cépage (or Vendange) export."));
   // Stamp everything as changed now, so it goes up to the account on the next sync,
   // even records this phone already had with an older timestamp.
   const at = new Date().toISOString();

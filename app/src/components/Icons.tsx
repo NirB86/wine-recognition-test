@@ -20,10 +20,10 @@ export const CloseIcon = ({ s = 18 }) => (
   <svg width={s} height={s} viewBox="0 0 24 24" {...base}><path d="M6 6l12 12M18 6L6 18" /></svg>
 );
 export const BackIcon = ({ s = 18 }) => (
-  <svg width={s} height={s} viewBox="0 0 24 24" {...base}><path d="M15 5l-7 7 7 7" /></svg>
+  <svg className="flip-rtl" width={s} height={s} viewBox="0 0 24 24" {...base}><path d="M15 5l-7 7 7 7" /></svg>
 );
 export const ChevronIcon = ({ s = 18 }) => (
-  <svg width={s} height={s} viewBox="0 0 24 24" {...base}><path d="M9 5l7 7-7 7" /></svg>
+  <svg className="flip-rtl" width={s} height={s} viewBox="0 0 24 24" {...base}><path d="M9 5l7 7-7 7" /></svg>
 );
 export const PlusIcon = ({ s = 16 }) => (
   <svg width={s} height={s} viewBox="0 0 24 24" {...base}><path d="M12 5v14M5 12h14" /></svg>

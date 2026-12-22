@@ -16,6 +16,7 @@ import { Profile } from "./screens/Profile";
 import { Settings } from "./screens/Settings";
 import { TastingForm } from "./screens/Tasting";
 import { WineCard } from "./screens/WineCard";
+import { tr } from "./lib/i18n";
 
 /** Private wines are searchable like X-Wines wines: keep the search worker's copy current. */
 function PrivateSync() {
@@ -40,8 +41,7 @@ function Shell() {
   return (
     <div className="app">
       {import.meta.env.VITE_PREVIEW && (
-        <div className="preview-warning" role="note">
-          Preview only: wines added here may be lost. Use the app at{" "}
+        <div className="preview-warning" role="note">{tr("Preview only: wines added here may be lost. Use the app at")}{" "}
           <a href="https://nirb86.github.io/wine-recognition-test/" target="_blank" rel="noreferrer">nirb86.github.io/wine-recognition-test</a>.
         </div>
       )}

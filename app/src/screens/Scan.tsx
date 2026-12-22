@@ -14,6 +14,7 @@ import { combine, needsReread } from "../lib/reread";
 import { useCollectionKeys, useStatuses } from "../lib/hooks";
 import { search, type ScoredEntry } from "../lib/searchClient";
 import type { LabelReading } from "../lib/types";
+import { countryName, tk, tr } from "../lib/i18n";
 
 const MATCH = 80; // same threshold as the recognition test
 
@@ -27,12 +28,12 @@ async function readAnyway(photo: Blob, onFallback: (why: AiError) => void, onPro
     try {
       return await readLabelOnDevice(photo, onProgress, label);
     } catch (e2) {
-      throw e2 instanceof Error && e2.message.startsWith("Couldn't read") ? e2 : e; // reader failed to load: show why Claude didn't work
+      throw e2 instanceof Error && e2.message.startsWith(tr("Couldn't read")) ? e2 : e; // reader failed to load: show why Claude didn't work
     }
   }
 }
 
-export function VintagePicker({ value, onChange, years, label = "Vintage" }: {
+export function VintagePicker({ value, onChange, years, label = tk("Vintage") }: {
   value: number | null; onChange: (y: number) => void; years: number[]; label?: string;
 }) {
   const [other, setOther] = useState("");
@@ -40,14 +41,14 @@ export function VintagePicker({ value, onChange, years, label = "Vintage" }: {
   if (value && value > 0 && !list.includes(value)) list.unshift(value);
   return (
     <div className="stack gap-8">
-      <span className="label">{label}</span>
+      <span className="label">{tr(label)}</span>
       <div className="chips">
         {list.map((y) => (
           <button key={y} className={`chip ${value === y ? "on" : ""}`} onClick={() => onChange(y)}>{y}</button>
         ))}
-        <button className={`chip ${value === 0 ? "on" : ""}`} onClick={() => onChange(0)}>No vintage (NV)</button>
-        <input className="input" style={{ width: 96, height: 40, borderRadius: 999 }} inputMode="numeric" placeholder="Other"
-          aria-label="Other vintage" value={other} maxLength={4}
+        <button className={`chip ${value === 0 ? "on" : ""}`} onClick={() => onChange(0)}>{tr("No vintage (NV)")}</button>
+        <input className="input" style={{ width: 96, height: 40, borderRadius: 999 }} inputMode="numeric" placeholder={tr("Other")}
+          aria-label={tr("Other vintage")} value={other} maxLength={4}
           onChange={(e) => {
             const v = e.target.value.replace(/\D/g, "");
             setOther(v);
@@ -89,7 +90,7 @@ export function Scan() {
       let fellBack: AiError | null = null;
       try {
         const p = await db.photos.get(photoId);
-        if (!p) throw new Error("Photo not found.");
+        if (!p) throw new Error(tr("Photo not found."));
         const small = await shrinkImage(p.blob);
         await db.photos.update(photoId, { blob: small }); // keep the smaller copy
         label = handoff.take(photoId); // the label cut from the camera picture, when it came from there
@@ -134,7 +135,7 @@ export function Scan() {
     try {
       const r = await readAnyway(await shrinkImage(f), setNoClaude);
       if (r.vintage) setVintage(r.vintage);
-      else setError(new Error("No vintage found on that photo either. Pick it below."));
+      else setError(new Error(tr("No vintage found on that photo either. Pick it below.")));
     } catch (e) {
       setError(e as Error);
     } finally {
@@ -184,41 +185,41 @@ export function Scan() {
   return (
     <div className="screen">
       <div className="pad top row gap-12" style={{ justifyContent: "space-between" }}>
-        <h1 className="display" style={{ fontSize: 30 }}>{reading ? "Is this it?" : "Reading the label"}</h1>
-        <Link to="/" className="icon-btn" aria-label="Close" style={{ background: "var(--surface)" }}><CloseIcon /></Link>
+        <h1 className="display" style={{ fontSize: 30 }}>{reading ? tr("Is this it?") : tr("Reading the label")}</h1>
+        <Link to="/" className="icon-btn" aria-label={tr("Close")} style={{ background: "var(--surface)" }}><CloseIcon /></Link>
       </div>
 
       <div className="pad stack gap-16" style={{ paddingTop: 16, paddingBottom: 32 }}>
         <div className="row gap-12" style={{ alignItems: "flex-start" }}>
-          <Photo id={photoId} alt="Your label photo" style={{ width: 84, height: 112, borderRadius: 0, border: "1px solid var(--border)" }} />
+          <Photo id={photoId} alt={tr("Your label photo")} style={{ width: 84, height: 112, borderRadius: 0, border: "1px solid var(--border)" }} />
           <div className="grow stack gap-6">
             {!reading && !error && (
               <Spinner label={
-                !noClaude ? "Reading producer, name and vintage…"
-                  : progress?.stage === "reading" ? `Reading the words on this phone… ${Math.round(progress.share * 100)}%`
-                    : "Getting the phone's text reader ready (the first time takes a little while)…"
+                !noClaude ? tr("Reading producer, name and vintage…")
+                  : progress?.stage === "reading" ? tr("Reading the words on this phone… {pct}%", { pct: Math.round(progress.share * 100) })
+                    : tr("Getting the phone's text reader ready (the first time takes a little while)…")
               } />
             )}
             {!reading && !error && slow && (
               <div className="stack gap-6" style={{ marginTop: 6 }}>
-                <span className="tiny muted">Taking a while? You don't have to wait.</span>
-                <Link to="/" className="btn" style={{ alignSelf: "flex-start", height: 40 }}>Type the name instead</Link>
+                <span className="tiny muted">{tr("Taking a while? You don't have to wait.")}</span>
+                <Link to="/" className="btn" style={{ alignSelf: "flex-start", height: 40 }}>{tr("Type the name instead")}</Link>
               </div>
             )}
             {reading?.onDevice && (
               <>
-                <span className="caps">Words read on this phone</span>
+                <span className="caps">{tr("Words read on this phone")}</span>
                 <span className="small" style={{ overflowWrap: "anywhere" }}>{reading.wine_name.slice(0, 140)}</span>
                 {reading.vintage && <span className="small muted">{reading.vintage}</span>}
               </>
             )}
             {reading && !reading.onDevice && (
               <>
-                <span className="caps">Read on the label</span>
+                <span className="caps">{tr("Read on the label")}</span>
                 <span style={{ fontWeight: 600 }}>{reading.producer || "—"}</span>
                 <span>{reading.wine_name || "—"}</span>
                 <span className="small muted">
-                  {[reading.vintage ? String(reading.vintage) : "No vintage read", reading.wine_type !== "unknown" && reading.wine_type, reading.region]
+                  {[reading.vintage ? String(reading.vintage) : tr("No vintage read"), reading.wine_type !== "unknown" && tr(reading.wine_type), reading.region]
                     .filter(Boolean).join(" · ")}
                 </span>
               </>
@@ -228,24 +229,24 @@ export function Scan() {
 
         {reading?.onDevice && noClaude && (
           <div className="notice stack gap-6">
-            <span className="small">Read without Claude ({noClaude.message.replace(/\.$/, "")}). It gets about half of labels right, so check the match.</span>
-            {(noClaude.kind === "setup" || noClaude.kind === "auth") && <Link to="/settings" className="small">Open Settings</Link>}
-            {noClaude.kind === "off" && <span className="small muted">Tip: on an iPhone, press and hold the text in a photo to copy it (Live Text), then tap Paste on the Cellar screen.</span>}
+            <span className="small">{tr("Read without Claude ({why}). It gets about half of labels right, so check the match.", { why: noClaude.message.replace(/\.$/, "") })}</span>
+            {(noClaude.kind === "setup" || noClaude.kind === "auth") && <Link to="/settings" className="small">{tr("Open Settings")}</Link>}
+            {noClaude.kind === "off" && <span className="small muted">{tr("Tip: on an iPhone, press and hold the text in a photo to copy it (Live Text), then tap Paste on the Cellar screen.")}</span>}
           </div>
         )}
 
         {error && (
           <div className="notice error stack gap-8">
             <span>{error.message}</span>
-            {error instanceof AiError && (error.kind === "setup" || error.kind === "auth") && <Link to="/settings">Open Settings</Link>}
-            <Link to="/">Type the name instead</Link>
+            {error instanceof AiError && (error.kind === "setup" || error.kind === "auth") && <Link to="/settings">{tr("Open Settings")}</Link>}
+            <Link to="/">{tr("Type the name instead")}</Link>
           </div>
         )}
 
         {hits && (
           <>
-            {strong.length > 0 && <span className="caps">{strong.length === 1 ? "Match" : "Matches"}</span>}
-            {strong.length === 0 && !reading?.onDevice && <div className="notice">No sure match in X-Wines. It may be missing from the list, or the photo was hard to read.</div>}
+            {strong.length > 0 && <span className="caps">{strong.length === 1 ? tr("Match") : tr("Matches")}</span>}
+            {strong.length === 0 && !reading?.onDevice && <div className="notice">{tr("No sure match in X-Wines. It may be missing from the list, or the photo was hard to read.")}</div>}
             <div className="list">
               {[...strong, ...weak].map((h) => (
                 <button key={h.key} className="list-row" onClick={() => setPick(h)} aria-pressed={pick?.key === h.key}
@@ -253,7 +254,7 @@ export function Scan() {
                   <div className="bar" style={{ background: colourDot(h.type) }} />
                   <div className="grow stack gap-4">
                     <span style={{ fontWeight: 600 }}>{h.winery} {h.name}</span>
-                    <span className="tiny muted">{[h.region, h.country].filter(Boolean).join(", ")} · {h.type}{h.score < MATCH ? " · possible" : ""}</span>
+                    <span className="tiny muted">{[h.region, countryName(h.country)].filter(Boolean).join(", ")} · {tr(h.type)}{h.score < MATCH ? ` · ${tr("possible")}` : ""}</span>
                   </div>
                   <StatusBadge s={statuses.get(h.key)} />
                 </button>
@@ -264,7 +265,7 @@ export function Scan() {
                 void logOutcome(photoId, { outcome: "private" });
               }}>
                 <span className="gold row"><PlusIcon /></span>
-                <span className="small gold" style={{ fontWeight: 500 }}>None of these: add it as a private wine</span>
+                <span className="small gold" style={{ fontWeight: 500 }}>{tr("None of these: add it as a private wine")}</span>
               </Link>
             </div>
           </>
@@ -273,10 +274,9 @@ export function Scan() {
         {pick && (
           <div className="card stack gap-12">
             <VintagePicker value={vintage} onChange={setVintage} years={[...(reading?.vintage ? [reading.vintage] : []), ...pick.vintages]}
-              label={reading?.vintage ? `Vintage: ${reading.vintage} read on the label, please check` : "Vintage: not on this label, please choose"} />
+              label={reading?.vintage ? tr("Vintage: {year} read on the label, please check", { year: reading.vintage }) : tr("Vintage: not on this label, please choose")} />
             <button className="btn" onClick={() => backRef.current?.click()} disabled={backBusy}>
-              {backBusy ? <div className="spinner" /> : <CameraIcon s={18} />} Photo the back or neck label
-            </button>
+              {backBusy ? <div className="spinner" /> : <CameraIcon s={18} />}{" "}{tr("Photo the back or neck label")}</button>
             <input ref={backRef} type="file" accept="image/*" capture="environment" hidden
               onChange={(e) => backLabel(e.target.files?.[0])} />
           </div>
@@ -284,7 +284,7 @@ export function Scan() {
 
         {pick && (
           <button className="btn primary" disabled={vintage === null} onClick={confirm}>
-            {vintage === null ? "Choose the vintage" : "Yes, this one"}
+            {vintage === null ? tr("Choose the vintage") : tr("Yes, this one")}
           </button>
         )}
       </div>

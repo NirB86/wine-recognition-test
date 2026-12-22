@@ -1,6 +1,7 @@
 // What the tasting form asks, fitted to the wine: its colour decides the palate questions and the
 // colour words (after the WSET systematic approach), its grapes put their typical aromas first.
 import type { Palate } from "./types";
+import { tk } from "./i18n";
 
 export type Style = "red" | "white" | "rose" | "orange" | "sparkling" | "sweet" | "fortified";
 
@@ -28,63 +29,63 @@ export const PALATE_FOR: Record<Style, (keyof Palate)[]> = {
 };
 
 export const PALATE_NAMES: Record<keyof Palate, string> = {
-  sweetness: "Sweetness", acidity: "Acidity", tannin: "Tannin", body: "Body", alcohol: "Alcohol", mousse: "Bubbles",
+  sweetness: tk("Sweetness"), acidity: tk("Acidity"), tannin: tk("Tannin"), body: tk("Body"), alcohol: tk("Alcohol"), mousse: tk("Bubbles"),
 };
 
 /** Colour words for the glass (WSET). */
 export const COLOURS_FOR: Record<Style, string[]> = {
-  red: ["Purple", "Ruby", "Garnet", "Tawny"],
-  white: ["Lemon-green", "Lemon", "Gold", "Amber"],
-  rose: ["Pink", "Salmon", "Orange"],
-  orange: ["Gold", "Amber", "Orange"],
-  sparkling: ["Lemon-green", "Lemon", "Gold", "Pink", "Salmon"],
-  sweet: ["Lemon", "Gold", "Amber", "Brown"],
-  fortified: ["Ruby", "Garnet", "Tawny", "Amber", "Brown"],
+  red: [tk("Purple"), tk("Ruby"), tk("Garnet"), tk("Tawny")],
+  white: [tk("Lemon-green"), tk("Lemon"), tk("Gold"), tk("Amber")],
+  rose: [tk("Pink"), tk("Salmon"), tk("Orange")],
+  orange: [tk("Gold"), tk("Amber"), tk("Orange")],
+  sparkling: [tk("Lemon-green"), tk("Lemon"), tk("Gold"), tk("Pink"), tk("Salmon")],
+  sweet: [tk("Lemon"), tk("Gold"), tk("Amber"), tk("Brown")],
+  fortified: [tk("Ruby"), tk("Garnet"), tk("Tawny"), tk("Amber"), tk("Brown")],
 };
 
 const AROMAS: Record<Style, string[]> = {
-  red: ["Red cherry", "Raspberry", "Strawberry", "Blackberry", "Plum", "Blackcurrant", "Violet", "Black pepper", "Clove", "Vanilla", "Oak", "Tobacco", "Leather", "Forest floor", "Mushroom", "Earth"],
-  white: ["Lemon", "Lime", "Green apple", "Pear", "Peach", "Apricot", "Pineapple", "Grapefruit", "Honey", "Blossom", "Grass", "Butter", "Vanilla", "Toast", "Almond", "Mineral"],
-  rose: ["Strawberry", "Raspberry", "Red cherry", "Redcurrant", "Watermelon", "Peach", "Grapefruit", "Rose", "Blossom", "Herbs", "Mineral"],
-  orange: ["Apricot", "Orange peel", "Dried peach", "Tea", "Honey", "Ginger", "Nuts", "Herbs", "Bruised apple"],
-  sparkling: ["Green apple", "Lemon", "Pear", "Red berries", "Brioche", "Toast", "Biscuit", "Almond", "Honey", "Mineral"],
-  sweet: ["Honey", "Apricot", "Peach", "Orange peel", "Raisin", "Fig", "Caramel", "Saffron", "Ginger", "Vanilla"],
-  fortified: ["Raisin", "Fig", "Prune", "Blackberry", "Caramel", "Toffee", "Walnut", "Coffee", "Chocolate", "Orange peel"],
+  red: [tk("Red cherry"), tk("Raspberry"), tk("Strawberry"), tk("Blackberry"), tk("Plum"), tk("Blackcurrant"), tk("Violet"), tk("Black pepper"), tk("Clove"), tk("Vanilla"), tk("Oak"), tk("Tobacco"), tk("Leather"), tk("Forest floor"), tk("Mushroom"), tk("Earth")],
+  white: [tk("Lemon"), tk("Lime"), tk("Green apple"), tk("Pear"), tk("Peach"), tk("Apricot"), tk("Pineapple"), tk("Grapefruit"), tk("Honey"), tk("Blossom"), tk("Grass"), tk("Butter"), tk("Vanilla"), tk("Toast"), tk("Almond"), tk("Mineral")],
+  rose: [tk("Strawberry"), tk("Raspberry"), tk("Red cherry"), tk("Redcurrant"), tk("Watermelon"), tk("Peach"), tk("Grapefruit"), tk("Rose"), tk("Blossom"), tk("Herbs"), tk("Mineral")],
+  orange: [tk("Apricot"), tk("Orange peel"), tk("Dried peach"), tk("Tea"), tk("Honey"), tk("Ginger"), tk("Nuts"), tk("Herbs"), tk("Bruised apple")],
+  sparkling: [tk("Green apple"), tk("Lemon"), tk("Pear"), tk("Red berries"), tk("Brioche"), tk("Toast"), tk("Biscuit"), tk("Almond"), tk("Honey"), tk("Mineral")],
+  sweet: [tk("Honey"), tk("Apricot"), tk("Peach"), tk("Orange peel"), tk("Raisin"), tk("Fig"), tk("Caramel"), tk("Saffron"), tk("Ginger"), tk("Vanilla")],
+  fortified: [tk("Raisin"), tk("Fig"), tk("Prune"), tk("Blackberry"), tk("Caramel"), tk("Toffee"), tk("Walnut"), tk("Coffee"), tk("Chocolate"), tk("Orange peel")],
 };
 
 /** Typical aromas of common grapes, shown first. */
 const GRAPE_AROMAS: Record<string, string[]> = {
-  "sauvignon blanc": ["Gooseberry", "Grapefruit", "Lime", "Passion fruit", "Grass", "Green pepper", "Elderflower", "Flint"],
-  chardonnay: ["Green apple", "Lemon", "Peach", "Pineapple", "Butter", "Vanilla", "Toast", "Hazelnut"],
-  riesling: ["Lime", "Green apple", "Peach", "Apricot", "Blossom", "Honey", "Petrol", "Slate"],
-  "chenin blanc": ["Green apple", "Quince", "Pear", "Honey", "Chamomile", "Wet wool"],
-  "pinot grigio": ["Pear", "Lemon", "Green apple", "Almond", "Blossom"],
-  "pinot gris": ["Pear", "Peach", "Honey", "Ginger", "Smoke"],
-  "gewurztraminer": ["Lychee", "Rose", "Ginger", "Peach", "Orange blossom"],
-  viognier: ["Apricot", "Peach", "Honeysuckle", "Ginger"],
-  albarino: ["Peach", "Lemon", "Grapefruit", "Saline", "Blossom"],
-  "gruner veltliner": ["Green apple", "Lime", "White pepper", "Lentil", "Celery"],
-  muscat: ["Grape", "Orange blossom", "Peach", "Rose"],
-  moscato: ["Grape", "Orange blossom", "Peach", "Rose"],
-  semillon: ["Lemon", "Honey", "Lanolin", "Toast"],
-  "pinot noir": ["Red cherry", "Raspberry", "Strawberry", "Mushroom", "Forest floor", "Clove"],
-  "cabernet sauvignon": ["Blackcurrant", "Blackberry", "Green pepper", "Mint", "Cedar", "Vanilla", "Tobacco"],
-  merlot: ["Plum", "Black cherry", "Blackberry", "Chocolate", "Vanilla", "Clove"],
-  "cabernet franc": ["Raspberry", "Red cherry", "Green pepper", "Violet", "Graphite"],
-  carmenere: ["Green pepper", "Plum", "Blackberry", "Paprika", "Spice"],
-  syrah: ["Blackberry", "Black pepper", "Violet", "Smoke", "Olive", "Leather"],
-  shiraz: ["Blackberry", "Black pepper", "Plum", "Chocolate", "Eucalyptus", "Vanilla"],
-  grenache: ["Strawberry", "Raspberry", "White pepper", "Garrigue", "Liquorice"],
-  garnacha: ["Strawberry", "Raspberry", "White pepper", "Garrigue", "Liquorice"],
-  tempranillo: ["Red cherry", "Plum", "Leather", "Tobacco", "Vanilla", "Coconut"],
-  sangiovese: ["Sour cherry", "Plum", "Tomato leaf", "Dried herbs", "Leather"],
-  nebbiolo: ["Rose", "Tar", "Red cherry", "Dried herbs", "Leather"],
-  malbec: ["Plum", "Blackberry", "Violet", "Cocoa"],
-  zinfandel: ["Blackberry jam", "Raisin", "Black pepper", "Liquorice"],
-  primitivo: ["Blackberry jam", "Raisin", "Black pepper", "Liquorice"],
-  gamay: ["Raspberry", "Red cherry", "Banana", "Violet"],
-  "touriga nacional": ["Violet", "Blackberry", "Bergamot", "Rockrose"],
-  pinotage: ["Mulberry", "Smoke", "Banana", "Coffee"],
+  "sauvignon blanc": [tk("Gooseberry"), tk("Grapefruit"), tk("Lime"), tk("Passion fruit"), tk("Grass"), tk("Green pepper"), tk("Elderflower"), tk("Flint")],
+  chardonnay: [tk("Green apple"), tk("Lemon"), tk("Peach"), tk("Pineapple"), tk("Butter"), tk("Vanilla"), tk("Toast"), tk("Hazelnut")],
+  riesling: [tk("Lime"), tk("Green apple"), tk("Peach"), tk("Apricot"), tk("Blossom"), tk("Honey"), tk("Petrol"), tk("Slate")],
+  "chenin blanc": [tk("Green apple"), tk("Quince"), tk("Pear"), tk("Honey"), tk("Chamomile"), tk("Wet wool")],
+  "pinot grigio": [tk("Pear"), tk("Lemon"), tk("Green apple"), tk("Almond"), tk("Blossom")],
+  "pinot gris": [tk("Pear"), tk("Peach"), tk("Honey"), tk("Ginger"), tk("Smoke")],
+  "gewurztraminer": [tk("Lychee"), tk("Rose"), tk("Ginger"), tk("Peach"), tk("Orange blossom")],
+  viognier: [tk("Apricot"), tk("Peach"), tk("Honeysuckle"), tk("Ginger")],
+  albarino: [tk("Peach"), tk("Lemon"), tk("Grapefruit"), tk("Saline"), tk("Blossom")],
+  "gruner veltliner": [tk("Green apple"), tk("Lime"), tk("White pepper"), tk("Lentil"), tk("Celery")],
+  muscat: [tk("Grape"), tk("Orange blossom"), tk("Peach"), tk("Rose")],
+  moscato: [tk("Grape"), tk("Orange blossom"), tk("Peach"), tk("Rose")],
+  semillon: [tk("Lemon"), tk("Honey"), tk("Lanolin"), tk("Toast")],
+  "pinot noir": [tk("Red cherry"), tk("Raspberry"), tk("Strawberry"), tk("Mushroom"), tk("Forest floor"), tk("Clove")],
+  "cabernet sauvignon": [tk("Blackcurrant"), tk("Blackberry"), tk("Green pepper"), tk("Mint"), tk("Cedar"), tk("Vanilla"), tk("Tobacco")],
+  merlot: [tk("Plum"), tk("Black cherry"), tk("Blackberry"), tk("Chocolate"), tk("Vanilla"), tk("Clove")],
+  "cabernet franc": [tk("Raspberry"), tk("Red cherry"), tk("Green pepper"), tk("Violet"), tk("Graphite")],
+  carmenere: [tk("Green pepper"), tk("Plum"), tk("Blackberry"), tk("Paprika"), tk("Spice")],
+  syrah: [tk("Blackberry"), tk("Black pepper"), tk("Violet"), tk("Smoke"), tk("Olive"), tk("Leather")],
+  shiraz: [tk("Blackberry"), tk("Black pepper"), tk("Plum"), tk("Chocolate"), tk("Eucalyptus"), tk("Vanilla")],
+  grenache: [tk("Strawberry"), tk("Raspberry"), tk("White pepper"), tk("Garrigue"), tk("Liquorice")],
+  garnacha: [tk("Strawberry"), tk("Raspberry"), tk("White pepper"), tk("Garrigue"), tk("Liquorice")],
+  tempranillo: [tk("Red cherry"), tk("Plum"), tk("Leather"), tk("Tobacco"), tk("Vanilla"), tk("Coconut")],
+  sangiovese: [tk("Sour cherry"), tk("Plum"), tk("Tomato leaf"), tk("Dried herbs"), tk("Leather")],
+  nebbiolo: [tk("Rose"), tk("Tar"), tk("Red cherry"), tk("Dried herbs"), tk("Leather")],
+  malbec: [tk("Plum"), tk("Blackberry"), tk("Violet"), tk("Cocoa")],
+  zinfandel: [tk("Blackberry jam"), tk("Raisin"), tk("Black pepper"), tk("Liquorice")],
+  primitivo: [tk("Blackberry jam"), tk("Raisin"), tk("Black pepper"), tk("Liquorice")],
+  gamay: [tk("Raspberry"), tk("Red cherry"), tk("Banana"), tk("Violet")],
+  "touriga nacional": [tk("Violet"), tk("Blackberry"), tk("Bergamot"), tk("Rockrose")],
+  pinotage: [tk("Mulberry"), tk("Smoke"), tk("Banana"), tk("Coffee")],
 };
 
 const fold = (s: string) => s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().trim();

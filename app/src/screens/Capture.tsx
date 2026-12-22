@@ -7,6 +7,7 @@ import { CameraIcon, CloseIcon } from "../components/Icons";
 import { bottleFit, FIT_H, FIT_W, toGrey } from "../lib/bottleFit";
 import { savePhoto } from "../lib/db";
 import { handoff } from "../lib/handoff";
+import { tk, tr } from "../lib/i18n";
 
 const HOLD_MS = 900; // how long the bottle must stay in place before the photo is taken
 
@@ -31,7 +32,7 @@ export function Capture() {
   const [flash, setFlash] = useState(false);
   const [busy, setBusy] = useState(false);
   const [green, setGreen] = useState(false);
-  const [hint, setHint] = useState("Fit the bottle in the outline, label in the brackets");
+  const [hint, setHint] = useState<string>(tk("Fit the bottle in the outline, label in the brackets"));
   const [hold, setHold] = useState(0); // 0-1, how far through holding still
   const shootRef = useRef<() => void>(() => {});
 
@@ -98,7 +99,7 @@ export function Capture() {
       streak = fit.ok ? streak + 1 : Math.min(streak, 0) - 1;
       const on = streak >= 2; // two checks in a row, so a passing flicker doesn't count
       setGreen(on);
-      setHint(on ? "Hold still…" : fit.hint);
+      setHint(on ? tk("Hold still…") : fit.hint);
       if (!on) { since = 0; setHold(0); return; }
       since ||= Date.now();
       const p = Math.min(1, (Date.now() - since) / HOLD_MS);
@@ -182,16 +183,16 @@ export function Capture() {
             <rect className="capture-scan" x={lbl.x} y={lbl.y} width={lbl.w} height="3" fill="#C4423C" opacity="0.85"
               style={{ ["--travel" as string]: `${lbl.h - 3}px` }} />
           </g>
-          {!green && <text x={size.w / 2} y={lbl.y + lbl.h / 2} textAnchor="middle" dominantBaseline="middle" className="capture-label-hint">label here</text>}
+          {!green && <text x={size.w / 2} y={lbl.y + lbl.h / 2} textAnchor="middle" dominantBaseline="middle" className="capture-label-hint">{tr("label here")}</text>}
         </svg>
       )}
       {flash && <div className="capture-flash" onAnimationEnd={() => setFlash(false)} />}
 
       <div className="capture-top">
-        <button className="capture-round" aria-label="Close" onClick={() => nav(-1)}><CloseIcon /></button>
-        <span className="capture-title" role="status" aria-live="polite" data-fit={green ? "green" : "no"}>{state === "live" ? hint : "Opening the camera…"}</span>
+        <button className="capture-round" aria-label={tr("Close")} onClick={() => nav(-1)}><CloseIcon /></button>
+        <span className="capture-title" role="status" aria-live="polite" data-fit={green ? "green" : "no"}>{state === "live" ? tr(hint) : tr("Opening the camera…")}</span>
         {torch !== null
-          ? <button className={`capture-round ${torch ? "on" : ""}`} aria-label={torch ? "Light off" : "Light on"} aria-pressed={torch} onClick={toggleTorch}>
+          ? <button className={`capture-round ${torch ? "on" : ""}`} aria-label={torch ? tr("Light off") : tr("Light on")} aria-pressed={torch} onClick={toggleTorch}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z" /></svg>
             </button>
           : <span style={{ width: 44 }} />}
@@ -199,17 +200,17 @@ export function Capture() {
 
       {state === "failed" && (
         <div className="capture-failed stack gap-12">
-          <p>The camera couldn't open here. You may need to allow it in your phone's settings, or use the phone's own camera.</p>
-          <button className="btn primary" onClick={() => fileRef.current?.click()}><CameraIcon s={18} />Use the phone's camera</button>
+          <p>{tr("The camera couldn't open here. You may need to allow it in your phone's settings, or use the phone's own camera.")}</p>
+          <button className="btn primary" onClick={() => fileRef.current?.click()}><CameraIcon s={18} />{tr("Use the phone's camera")}</button>
         </div>
       )}
 
       <div className="capture-bottom">
-        <button className="capture-side" onClick={() => pickRef.current?.click()} aria-label="Choose a photo from your library">
+        <button className="capture-side" onClick={() => pickRef.current?.click()} aria-label={tr("Choose a photo from your library")}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="1.8" /><path d="m21 16-5-5-9 8" /></svg>
-          <span>Photos</span>
+          <span>{tr("Photos")}</span>
         </button>
-        <button className={`capture-shutter ${green ? "green" : ""}`} aria-label="Take the photo" disabled={state !== "live" || busy} onClick={shoot}>
+        <button className={`capture-shutter ${green ? "green" : ""}`} aria-label={tr("Take the photo")} disabled={state !== "live" || busy} onClick={shoot}>
           <svg viewBox="0 0 80 80" width="80" height="80" aria-hidden="true">
             <circle cx="40" cy="40" r="36" fill="none" stroke="rgba(244,238,227,0.9)" strokeWidth="4" />
             {hold > 0 && <circle cx="40" cy="40" r="36" fill="none" stroke="#3FD47A" strokeWidth="5" strokeLinecap="round"

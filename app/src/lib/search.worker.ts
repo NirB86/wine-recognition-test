@@ -7,6 +7,7 @@ import { colourOf, norm } from "./normalize";
 import type { LabelReading } from "./types";
 import { suggestFrom, type TasteAnswers } from "./suggest";
 
+import { tk } from "./i18n";
 export interface ScoredEntry extends WineEntry {
   score: number;
   recall: number;
@@ -92,8 +93,8 @@ function similar(key: string, exclude: Set<string>) {
     }
   };
   if (grape) {
-    pick((e) => e.region === w.region && colourOf(e.type) === colour, () => "Same grape and region", 3);
-    pick((e) => e.country !== w.country && colourOf(e.type) === colour, (e) => `Same grape · ${e.country}`, 3);
+    pick((e) => e.region === w.region && colourOf(e.type) === colour, () => tk("Same grape and region"), 3);
+    pick((e) => e.country !== w.country && colourOf(e.type) === colour, () => tk("Same grape, another country"), 3);
   }
   return out;
 }

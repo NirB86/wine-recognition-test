@@ -4,10 +4,11 @@ import { db } from "../lib/db";
 import { COLOUR_DOT } from "../lib/regions";
 
 export const stars = (n: number | null | undefined) => (n == null ? "" : `★ ${n.toFixed(1)}`);
+import { locale } from "../lib/i18n";
 
-export function fmtDate(iso: string): string {
+export function fmtDate(iso: string, year = true): string {
   const d = new Date(`${iso.slice(0, 10)}T12:00:00`);
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return d.toLocaleDateString(locale(), { month: "short", day: "numeric", ...(year ? { year: "numeric" } : {}) });
 }
 
 export function colourDot(type: string) {

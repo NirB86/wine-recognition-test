@@ -7,6 +7,7 @@ import { LABEL_PROMPT, LABEL_SCHEMA, SUMMARY_PROMPT } from "./prompts";
 import { functionAccess } from "./sync";
 import type { LabelReading } from "./types";
 
+import { tr } from "./i18n";
 export class AiError extends Error {
   constructor(message: string, readonly kind: "setup" | "auth" | "network" | "server" | "off") {
     super(message);
@@ -31,10 +32,10 @@ async function post<T>(body: unknown): Promise<T> {
     url = endpoint || `${import.meta.env.BASE_URL}api/claude`;
     headers = { "x-app-passcode": passcode };
   } else {
-    if (Date.now() < offUntil) throw new AiError("Claude isn't turned on for this site", "off");
+    if (Date.now() < offUntil) throw new AiError(tr("Claude isn't turned on for this site"), "off");
     // The sign-in library can hang on iPhones when the app comes back from the background.
     const fn = await within(functionAccess("claude").catch(() => null), 6000);
-    if (!fn) throw new AiError("To read labels, sign in under Settings → Account and sync.", "setup");
+    if (!fn) throw new AiError(tr("To read labels, sign in under Settings → Account and sync."), "setup");
     url = fn.url;
     headers = { authorization: `Bearer ${fn.token}`, apikey: fn.key };
   }
@@ -42,15 +43,15 @@ async function post<T>(body: unknown): Promise<T> {
   try {
     res = await fetch(url, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(30_000) });
   } catch {
-    throw new AiError("No connection. Type the name instead.", "network");
+    throw new AiError(tr("No connection. Type the name instead."), "network");
   }
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401) throw new AiError(passcode ? "Wrong passcode. Check it in Settings." : "Sign in again under Settings → Account and sync.", "auth");
+  if (res.status === 401) throw new AiError(passcode ? tr("Wrong passcode. Check it in Settings.") : tr("Sign in again under Settings → Account and sync."), "auth");
   if (data.code === "not_configured") {
     offUntil = Date.now() + OFF_FOR;
-    throw new AiError("Claude isn't turned on for this site", "off");
+    throw new AiError(tr("Claude isn't turned on for this site"), "off");
   }
-  if (!res.ok) throw new AiError(data.error || `Server error ${res.status}`, "server");
+  if (!res.ok) throw new AiError(data.error || tr("Server error {code}", { code: res.status }), "server");
   return data as T;
 }
 
@@ -63,7 +64,7 @@ export async function shrinkImage(file: Blob, max = 1568): Promise<Blob> {
   canvas.height = Math.round(bmp.height * scale);
   canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
   return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not read the photo"))), "image/jpeg", 0.88));
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(tr("Could not read the photo")))), "image/jpeg", 0.88));
 }
 
 async function toBase64(blob: Blob): Promise<string> {
@@ -98,11 +99,11 @@ async function viaClaude(): Promise<Sample | null> {
 function sampleError(e: unknown): AiError {
   const code = (e as { code?: string })?.code;
   if (code === "not_granted" || code === "sampling_disabled" || code === "capability_disabled" || code === "not_declared")
-    return new AiError("Claude isn't allowed to read photos here. Type the name instead.", "setup");
-  if (code === "rate_limited") return new AiError("Claude is busy or your usage limit is reached. Try again later, or type the name.", "server");
-  if (code === "image_rejected" || code === "images_unavailable") return new AiError("This photo couldn't be sent to Claude. Try another, or type the name.", "server");
-  if (code === "refused") return new AiError("Claude couldn't read this photo. Type the name instead.", "server");
-  return new AiError("Couldn't reach Claude. Try again, or type the name.", "network");
+    return new AiError(tr("Claude isn't allowed to read photos here. Type the name instead."), "setup");
+  if (code === "rate_limited") return new AiError(tr("Claude is busy or your usage limit is reached. Try again later, or type the name."), "server");
+  if (code === "image_rejected" || code === "images_unavailable") return new AiError(tr("This photo couldn't be sent to Claude. Try another, or type the name."), "server");
+  if (code === "refused") return new AiError(tr("Claude couldn't read this photo. Type the name instead."), "server");
+  return new AiError(tr("Couldn't reach Claude. Try again, or type the name."), "network");
 }
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");

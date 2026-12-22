@@ -65,7 +65,7 @@ h1, h2, h3, p { margin: 0; }
 .app { max-width: 480px; margin: 0 auto; min-height: 100dvh; position: relative; background: var(--bg); }
 .screen { min-height: 100dvh; display: flex; flex-direction: column; }
 .screen.with-nav { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); }
-.pad { padding-left: 20px; padding-right: 20px; }
+.pad { padding-inline: 20px; }
 .top { padding-top: calc(48px + env(safe-area-inset-top)); }
 .stack { display: flex; flex-direction: column; }
 .row { display: flex; align-items: center; }
@@ -126,7 +126,7 @@ h1, h2, h3, p { margin: 0; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px; box-shadow: 0 1px 0 rgba(43,38,34,0.12); }
 .list { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
 .list > * + * { border-top: 1px solid var(--border-2); }
-.list-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; color: var(--text); width: 100%; text-align: left; background: none; border: 0; }
+.list-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; color: var(--text); width: 100%; text-align: start; background: none; border: 0; }
 .bar { width: 6px; height: 34px; border-radius: 3px; flex-shrink: 0; }
 .badge { font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 999px; white-space: nowrap; }
 .badge { font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 500; }
@@ -138,7 +138,7 @@ h1, h2, h3, p { margin: 0; }
 .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Tiles */
-.hscroll { display: flex; gap: 12px; overflow-x: auto; padding-right: 20px; }
+.hscroll { display: flex; gap: 12px; overflow-x: auto; padding-inline-end: 20px; }
 .tile { display: flex; flex-direction: column; gap: 8px; width: 150px; flex-shrink: 0; color: var(--text); }
 .tile-title { font-size: 13px; font-weight: 600; line-height: 1.3; }
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
@@ -164,14 +164,14 @@ h1, h2, h3, p { margin: 0; }
 .wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 12px; row-gap: 18px; }
 .label-card { display: flex; flex-direction: column; gap: 5px; color: var(--text); }
 .label-card .face { aspect-ratio: 3 / 4; position: relative; box-shadow: 0 1px 0 rgba(43,38,34,0.3), 0 4px 10px rgba(43,38,34,0.12); }
-.label-card .bottles-badge { position: absolute; bottom: -8px; left: -6px; font-family: var(--mono); font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 3px; background: var(--text); color: var(--bg); }
-.label-card .stamp { position: absolute; top: -9px; right: -9px; width: 32px; height: 32px; font-size: 11px; background: var(--bg); color: var(--gold); transform: rotate(-10deg); }
+.label-card .bottles-badge { position: absolute; bottom: -8px; inset-inline-start: -6px; font-family: var(--mono); font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 3px; background: var(--text); color: var(--bg); }
+.label-card .stamp { position: absolute; top: -9px; inset-inline-end: -9px; width: 32px; height: 32px; font-size: 11px; background: var(--bg); color: var(--gold); transform: rotate(-10deg); }
 /* The search bar docked above the bottom navigation */
 .dock { position: fixed; left: 50%; transform: translateX(-50%); width: calc(100% - 32px); max-width: 448px;
   bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px); z-index: 19;
   background: var(--surface); border: 1.5px solid var(--text); border-radius: 10px; padding: 8px 8px 8px 14px;
   display: flex; align-items: center; gap: 8px; box-shadow: 0 6px 18px rgba(43,38,34,0.16); }
-.dock-field { flex: 1; min-width: 0; height: 44px; border: 0; border-bottom: 1.5px dashed var(--dashed); background: transparent; text-align: left;
+.dock-field { flex: 1; min-width: 0; height: 44px; border: 0; border-bottom: 1.5px dashed var(--dashed); background: transparent; text-align: start;
   font-family: var(--hand); font-size: 24px; color: var(--muted); padding: 2px 0; cursor: text; }
 /* Search view: the field sits at the top, where the keyboard can't reach it. */
 .search-top { position: sticky; top: 0; z-index: 30; background: var(--bg); border-bottom: 1.5px solid var(--text);
@@ -188,13 +188,13 @@ body.searching .nav { display: none; }
 .sheet-back.full { background: var(--bg); display: block; overflow-y: auto; }
 
 /* First-run steps on an empty cellar. */
-.steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--soft); }
+.steps { margin: 0; padding-inline-start: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--soft); }
 .steps li::marker { font-family: var(--mono); color: var(--gold); }
 
 /* Grape / style / alcohol in one row (result screen). */
 .facts-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
 
-.sort-select { border: 0; background: transparent; font-family: var(--mono); font-size: 16px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text); padding: 6px 0; min-height: 36px; }
+.sort-select { min-width: 0; max-width: 52vw; text-overflow: ellipsis; border: 0; background: transparent; font-family: var(--mono); font-size: 16px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text); padding: 6px 0; min-height: 36px; }
 .dock-field { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 
 /* The nameplate at the top of the Cellar screen: mark, name in Fraunces italic, a double rule. */
@@ -279,7 +279,7 @@ h1.display { font-size: clamp(32px, 9vw, 40px) !important; line-height: 0.98 !im
 /* Masthead on the Cellar screen */
 .mag-mast { display: flex; justify-content: space-between; align-items: flex-end; margin: 0 20px; padding-bottom: 8px; border-bottom: 3px double var(--text); }
 .mag-mast .wordmark { font-weight: 900; }
-.mag-mast-side { font-size: 10px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; text-align: right; line-height: 1.5; }
+.mag-mast-side { font-size: 10px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; text-align: end; line-height: 1.5; }
 
 /* The cover picture */
 .sunset { position: relative; overflow: hidden; color: #fff; }
@@ -301,7 +301,7 @@ h1.display { font-size: clamp(32px, 9vw, 40px) !important; line-height: 0.98 !im
 .mag-story:hover { color: var(--text); }
 .mini-face { aspect-ratio: 3 / 4; transform: rotate(-2.5deg); box-shadow: 4px 6px 0 rgba(0,0,0,.12); }
 .dropcap { font-family: var(--serif); font-size: 16px; line-height: 1.38; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
-.dropcap::first-letter { float: left; font-size: 50px; line-height: 0.84; font-weight: 900; color: var(--gold); margin: 5px 7px 0 0; }
+.dropcap::first-letter { float: left; float: inline-start; font-size: 50px; line-height: 0.84; font-weight: 900; color: var(--gold); margin-top: 5px; margin-inline-end: 7px; }
 
 /* Label wall: printed offset shadows */
 .label-card .face { box-shadow: 3px 4px 0 rgba(43, 38, 34, 0.14); }
@@ -313,7 +313,7 @@ h1.display { font-size: clamp(32px, 9vw, 40px) !important; line-height: 0.98 !im
 /* How to serve */
 .serve-grid { display: grid; grid-template-columns: 1.2fr 1fr 1fr; border-top: 3px double var(--text); border-bottom: 1px solid var(--text); }
 .serve-grid > div { display: flex; flex-direction: column; gap: 4px; padding: 12px 10px 12px 0; }
-.serve-grid > div + div { border-left: 1px solid var(--border); padding-left: 10px; }
+.serve-grid > div + div { border-inline-start: 1px solid var(--border); padding-inline-start: 10px; }
 .serve-big { font-family: var(--serif); font-weight: 900; font-size: 22px; line-height: 1.05; color: var(--gold); }
 .serve-when { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; background: var(--surface); border: 1px solid var(--text); box-shadow: 4px 4px 0 rgba(43,38,34,.12); }
 .serve-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
@@ -321,7 +321,7 @@ h1.display { font-size: clamp(32px, 9vw, 40px) !important; line-height: 0.98 !im
 .serve-list li { display: flex; gap: 10px; align-items: baseline; }
 .serve-list.good li::before { content: "✓"; color: var(--green); font-weight: 700; }
 .serve-list.bad li::before { content: "✕"; color: var(--gold); font-weight: 700; }
-.serve-strip { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-left: 4px solid var(--gold); background: var(--surface); color: var(--text); }
+.serve-strip { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-inline-start: 4px solid var(--gold); background: var(--surface); color: var(--text); }
 .serve-strip:hover { color: var(--text); }
 
 /* Quick tasting: one tap per question, four answers in a 2 × 2 grid. */
@@ -329,9 +329,9 @@ h1.display { font-size: clamp(32px, 9vw, 40px) !important; line-height: 0.98 !im
 .q-num { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
 .qgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .qopt { min-height: 56px; padding: 10px 12px; border: 1px solid var(--text); background: var(--surface); color: var(--text);
-  font: 600 14px/1.2 var(--sans); text-align: left; border-radius: 0; box-shadow: 3px 3px 0 rgba(43, 38, 34, 0.1); }
+  font: 600 14px/1.2 var(--sans); text-align: start; border-radius: 0; box-shadow: 3px 3px 0 rgba(43, 38, 34, 0.1); }
 .qopt.on { background: var(--gold); border-color: var(--gold); color: #fbf8f2; box-shadow: none; transform: translate(2px, 2px); }
-.tip-card { border-left: 4px solid var(--gold); background: var(--gold-bg); padding: 12px 14px; font-size: 14px; }
+.tip-card { border-inline-start: 4px solid var(--gold); background: var(--gold-bg); padding: 12px 14px; font-size: 14px; }
 /* Narrow phones: the seal and the name need the room; the date beside them goes. */
 @media (max-width: 379px) { .mag-mast-side { display: none; } }
 /* The bigger text sizes zoom the whole layout, so the same cut comes on wider phones. */
@@ -341,7 +341,7 @@ h1.display { font-size: clamp(32px, 9vw, 40px) !important; line-height: 0.98 !im
 /* Home: list views of the cellar */
 .view-switch { display: inline-flex; border: 1px solid var(--text); }
 .view-switch button { width: 40px; height: 36px; border: 0; background: var(--surface); color: var(--text); display: grid; place-items: center; padding: 0; }
-.view-switch button + button { border-left: 1px solid var(--text); }
+.view-switch button + button { border-inline-start: 1px solid var(--text); }
 .view-switch button.on { background: var(--text); color: var(--bg); }
 .wine-rows { display: flex; flex-direction: column; border-top: 1px solid var(--border); }
 .wine-row { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-bottom: 1px solid var(--border); color: var(--text); min-height: 64px; }
@@ -349,3 +349,12 @@ h1.display { font-size: clamp(32px, 9vw, 40px) !important; line-height: 0.98 !im
 .wine-row-title { font-family: var(--serif); font-weight: 600; font-size: 16px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wine-row-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .country-head { font-family: var(--serif); font-weight: 900; font-size: 19px; align-items: center; }
+
+/* Hebrew: right to left. Arrows and chevrons that point "forward" flip; system Hebrew fonts stand in where the brand fonts have no Hebrew letters. */
+html[dir="rtl"] body { font-family: var(--sans), "Arial Hebrew", "Noto Sans Hebrew", "Rubik", Arial, sans-serif; }
+html[dir="rtl"] .flip-rtl { transform: scaleX(-1); }
+/* Hebrew letters aren't spaced out, and has no capitals. */
+html[dir="rtl"] * { letter-spacing: 0 !important; }
+/* Numbers like 3½ and ×2 stay in reading order. */
+.stamp, .bottles-badge, .vintage-pill { unicode-bidi: isolate; direction: ltr; }
+html[dir="rtl"] .dropcap::first-letter { float: right; margin: 5px 0 0 7px; }

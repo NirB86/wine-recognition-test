@@ -1,5 +1,6 @@
 // Suggestions under a text field, as tappable rows (datalist is unreliable on phones).
 import { useState } from "react";
+import { tr } from "../lib/i18n";
 import { norm } from "../lib/normalize";
 
 /** Up to `max` options that start with, then contain, what was typed. */
@@ -41,7 +42,7 @@ export function SuggestField({ label, value, options, placeholder, onPick, id }:
             if (exact || !e.target.value.trim()) onPick(exact ?? "");
           }}
           onFocus={() => setOpen(true)} />
-        {draft && <button className="muted" style={{ background: "none", border: 0, padding: 4 }} aria-label={`Clear ${label}`} onClick={() => pick("")}>✕</button>}
+        {draft && <button className="muted" style={{ background: "none", border: 0, padding: 4 }} aria-label={tr("Clear {name}", { name: label })} onClick={() => pick("")}>✕</button>}
       </div>
       {shown.length > 0 && (
         <div className="list" role="listbox" aria-label={`${label} suggestions`}>

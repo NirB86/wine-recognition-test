@@ -6,6 +6,7 @@ import { moveTasting } from "../lib/db";
 import { useCollectionKeys } from "../lib/hooks";
 import { search, type ScoredEntry } from "../lib/searchClient";
 import { vintageLabel } from "../lib/types";
+import { tr } from "../lib/i18n";
 
 export function MoveTasting({ tastingId, fromKey, year, onDone, onClose }: {
   tastingId: string; fromKey: string; year: number; onDone: (key: string, year: number) => void; onClose: () => void;
@@ -39,24 +40,24 @@ export function MoveTasting({ tastingId, fromKey, year, onDone, onClose }: {
   }
 
   return (
-    <div className="sheet-back full" role="dialog" aria-modal="true" aria-label="Move this tasting">
+    <div className="sheet-back full" role="dialog" aria-modal="true" aria-label={tr("Move this tasting")}>
       <div className="search-top">
         <div className="row gap-8">
           {pick ? <span className="serif grow ellipsis" style={{ fontSize: 18 }}>{pick.winery} {pick.name}</span>
-            : <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="the right wine is…" aria-label="Search for the right wine"
+            : <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("the right wine is…")} aria-label={tr("Search for the right wine")}
                 autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" />}
-          <button className="btn link" style={{ height: 44, padding: "0 4px" }} onClick={pick ? () => setPick(null) : onClose}>{pick ? "Back" : "Cancel"}</button>
+          <button className="btn link" style={{ height: 44, padding: "0 4px" }} onClick={pick ? () => setPick(null) : onClose}>{pick ? tr("Back") : tr("Cancel")}</button>
         </div>
       </div>
       <div className="stack gap-12" style={{ padding: "16px 20px 40px" }}>
-        <h1 className="display" style={{ fontSize: 26 }}>Move this tasting</h1>
+        <h1 className="display" style={{ fontSize: 26 }}>{tr("Move this tasting")}</h1>
         {!pick && (
           <>
-            <p className="muted small">Search for the wine it really was. Your stars, notes and photos go with it.</p>
+            <p className="muted small">{tr("Search for the wine it really was. Your stars, notes and photos go with it.")}</p>
             {hits.length > 0 && (
               <div className="list">
                 {hits.map((h) => (
-                  <button key={h.key} className="list-row" style={{ width: "100%", textAlign: "left", background: "none", border: 0 }}
+                  <button key={h.key} className="list-row" style={{ width: "100%", textAlign: "start", background: "none", border: 0 }}
                     onClick={() => setPick(h)}>
                     <div className="bar" style={{ background: colourDot(h.type) }} />
                     <div className="grow stack gap-4">
@@ -71,9 +72,9 @@ export function MoveTasting({ tastingId, fromKey, year, onDone, onClose }: {
         )}
         {pick && (
           <>
-            <VintagePicker value={v} onChange={setV} years={[...(pick.vintages ?? []), year]} label="Which vintage was it?" />
+            <VintagePicker value={v} onChange={setV} years={[...(pick.vintages ?? []), year]} label={tr("Which vintage was it?")} />
             <button className="btn primary" disabled={busy || v === null} onClick={move}>
-              {busy ? "Moving…" : `Move to ${pick.name}${v !== null ? ` ${vintageLabel(v)}` : ""}`}
+              {busy ? tr("Moving…") : tr("Move to {wine}", { wine: `${pick.name}${v !== null ? ` ${vintageLabel(v)}` : ""}` })}
             </button>
           </>
         )}

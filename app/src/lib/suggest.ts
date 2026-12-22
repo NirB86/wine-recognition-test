@@ -6,6 +6,7 @@ import { colourOf, norm } from "./normalize";
 import { grapeTannin } from "./serving";
 import type { Style } from "./tasting";
 
+import { ltr, tk, tr } from "./i18n";
 export type Feel = "light" | "smooth" | "rich" | "harsh";
 export type Meal = "meat" | "fish" | "veg" | "none";
 export type Match = "perfect" | "good" | "fine" | "clash";
@@ -14,36 +15,36 @@ export type Through = "fresh" | "ripe" | "earthy" | "oak";
 
 /** "How much did you enjoy it?" sets the stars. */
 export const ENJOY = [
-  { label: "Loved it", rating: 5 },
-  { label: "Liked it", rating: 4 },
-  { label: "It was OK", rating: 3 },
-  { label: "Not for me", rating: 1.5 },
+  { label: tk("Loved it"), rating: 5 },
+  { label: tk("Liked it"), rating: 4 },
+  { label: tk("It was OK"), rating: 3 },
+  { label: tk("Not for me"), rating: 1.5 },
 ] as const;
 export function enjoyOf(rating: number): number | null {
   if (!rating) return null;
   return rating >= 4.5 ? 0 : rating >= 3.5 ? 1 : rating >= 2.5 ? 2 : 3;
 }
 
-const RED_FEEL: Record<Feel, string> = { light: "Light and fresh", smooth: "Smooth and soft", rich: "Rich and bold", harsh: "Harsh or sour" };
-const WHITE_FEEL: Record<Feel, string> = { light: "Light and crisp", smooth: "Smooth and creamy", rich: "Rich and full", harsh: "Too sour or too sweet" };
+const RED_FEEL: Record<Feel, string> = { light: tk("Light and fresh"), smooth: tk("Smooth and soft"), rich: tk("Rich and bold"), harsh: tk("Harsh or sour") };
+const WHITE_FEEL: Record<Feel, string> = { light: tk("Light and crisp"), smooth: tk("Smooth and creamy"), rich: tk("Rich and full"), harsh: tk("Too sour or too sweet") };
 export function feelLabels(style: Style): Record<Feel, string> {
   return style === "red" || style === "orange" || style === "fortified" ? RED_FEEL : WHITE_FEEL;
 }
 export const FEELS: Feel[] = ["light", "smooth", "rich", "harsh"];
 
 export const MEALS: { v: Meal; label: string }[] = [
-  { v: "meat", label: "Meat" }, { v: "fish", label: "Fish or seafood" },
-  { v: "veg", label: "Pasta, pizza or vegetables" }, { v: "none", label: "Nothing or just snacks" },
+  { v: "meat", label: tk("Meat") }, { v: "fish", label: tk("Fish or seafood") },
+  { v: "veg", label: tk("Pasta, pizza or vegetables") }, { v: "none", label: tk("Nothing or just snacks") },
 ];
 export const MATCHES: { v: Match; label: string }[] = [
-  { v: "perfect", label: "Perfect match" }, { v: "good", label: "Good" }, { v: "fine", label: "Fine" }, { v: "clash", label: "They clashed" },
+  { v: "perfect", label: tk("Perfect match") }, { v: "good", label: tk("Good") }, { v: "fine", label: tk("Fine") }, { v: "clash", label: tk("They clashed") },
 ];
 export const TEMPS: { v: Temp; label: string }[] = [
-  { v: "cold", label: "Too cold" }, { v: "right", label: "Just right" }, { v: "warm", label: "A bit warm" }, { v: "hot", label: "Too warm" },
+  { v: "cold", label: tk("Too cold") }, { v: "right", label: tk("Just right") }, { v: "warm", label: tk("A bit warm") }, { v: "hot", label: tk("Too warm") },
 ];
 export const THROUGH: { v: Through; label: string }[] = [
-  { v: "fresh", label: "Fresh fruit" }, { v: "ripe", label: "Ripe, jammy fruit" },
-  { v: "earthy", label: "Earthy and spicy" }, { v: "oak", label: "Oak, vanilla, toast" },
+  { v: "fresh", label: tk("Fresh fruit") }, { v: "ripe", label: tk("Ripe, jammy fruit") },
+  { v: "earthy", label: tk("Earthy and spicy") }, { v: "oak", label: tk("Oak, vanilla, toast") },
 ];
 
 /** The list's food words for each meal answer. */
@@ -52,7 +53,7 @@ const MEAL_FOOD: Record<Exclude<Meal, "none">, Set<string>> = {
   fish: new Set(["Fish", "Rich Fish", "Lean Fish", "Shellfish", "Codfish", "Seafood"]),
   veg: new Set(["Pasta", "Pizza", "Vegetarian", "Mushrooms", "Risotto", "Salad"]),
 };
-const MEAL_WORD: Record<Exclude<Meal, "none">, string> = { meat: "meat", fish: "fish", veg: "pasta and vegetables" };
+const GOOD_WITH: Record<Exclude<Meal, "none">, string> = { meat: tk("good with meat"), fish: tk("good with fish"), veg: tk("good with pasta and vegetables") };
 
 const BODY: Record<string, number> = { "Very light-bodied": 0, "Light-bodied": 1, "Medium-bodied": 2, "Full-bodied": 3, "Very full-bodied": 4 };
 const ACID: Record<string, number> = { Low: 0, Medium: 1, High: 2 };
@@ -91,20 +92,20 @@ export function suggestFrom(tasted: WineEntry, a: TasteAnswers, entries: WineEnt
   let say = "";
   switch (a.feel) {
     case "light":
-      if (liked) { tb = Math.min(b0, 1.5); ta = 2; say = colour === "red" ? "Also light and fresh" : "Also light and crisp"; }
-      else { tb = b0 + 1; say = "Fuller than this one"; }
+      if (liked) { tb = Math.min(b0, 1.5); ta = 2; say = colour === "red" ? tk("Also light and fresh") : tk("Also light and crisp"); }
+      else { tb = b0 + 1; say = tk("Fuller than this one"); }
       break;
     case "smooth":
-      if (liked) { tb = 2; ta = 1; tt = Math.min(t0, 1); say = colour === "red" ? "Also smooth and soft" : "Also smooth and creamy"; }
-      else { tb = b0 + 1; ta = 2; say = "More character"; }
+      if (liked) { tb = 2; ta = 1; tt = Math.min(t0, 1); say = colour === "red" ? tk("Also smooth and soft") : tk("Also smooth and creamy"); }
+      else { tb = b0 + 1; ta = 2; say = tk("More character"); }
       break;
     case "rich":
-      if (liked) { tb = Math.max(b0, 3.5); say = colour === "red" ? "Also rich and bold" : "Also rich and full"; }
-      else { tb = 2; tt = Math.min(t0, 1); say = "Lighter and softer"; }
+      if (liked) { tb = Math.max(b0, 3.5); say = colour === "red" ? tk("Also rich and bold") : tk("Also rich and full"); }
+      else { tb = 2; tt = Math.min(t0, 1); say = tk("Lighter and softer"); }
       break;
     case "harsh":
       tt = Math.max(0, t0 - 1.5); ta = Math.min(a0, 1);
-      say = colour === "red" ? "Softer, rounder" : "Rounder, less sharp";
+      say = colour === "red" ? tk("Softer, rounder") : tk("Rounder, less sharp");
       break;
   }
   const meal = a.meal && a.meal !== "none" && (a.match === "perfect" || a.match === "good") ? a.meal : null;
@@ -136,13 +137,11 @@ export function suggestFrom(tasted: WineEntry, a: TasteAnswers, entries: WineEnt
   const grapes = new Set<string>(), countries = new Set<string>();
   const reasonFor = (e: WineEntry, t: number | null, same: boolean) => {
     const parts: string[] = [];
-    if (same) parts.push("Same grape, another region");
-    else if (a.feel === "harsh" && t !== null && t < t0) parts.push("Softer tannins");
+    if (same) parts.push(tk("Same grape, another region"));
+    else if (a.feel === "harsh" && t !== null && t < t0) parts.push(tk("Softer tannins"));
     else if (say) parts.push(say);
-    if (meal && e.food?.some((f) => MEAL_FOOD[meal].has(f))) parts.push(`good with ${MEAL_WORD[meal]}`);
-    parts.push(`${e.grapes[0]}, ${e.country}`);
-    const r = parts.join(" · ");
-    return r.charAt(0).toUpperCase() + r.slice(1);
+    if (meal && e.food?.some((f) => MEAL_FOOD[meal].has(f))) parts.push(GOOD_WITH[meal]);
+    return parts.join(" · "); // English keys: reasonText() translates them where they're shown
   };
   if (sameGrapeOk && g0) {
     const same = scored.find((x) => norm(x.e.grapes[0]) === g0 && x.e.region !== tasted.region);
@@ -162,6 +161,13 @@ export function suggestFrom(tasted: WineEntry, a: TasteAnswers, entries: WineEnt
 /** After "How was the temperature?": what to do next time, from the serving guide's temperature. */
 export function tempTip(temp: Temp | undefined, best: { c: string; tip: string }): string | null {
   if (!temp || temp === "right") return null;
-  if (temp === "cold") return `This one shows best at ${best.c}. Next time take it out of the fridge a little earlier, or warm the glass in your hands: too cold hides the fruit.`;
-  return `This one shows best at ${best.c}. ${best.tip} Too warm makes a wine taste of alcohol, so don't blame the wine.`;
+  if (temp === "cold") return tr("This one shows best at {temp}. Next time take it out of the fridge a little earlier, or warm the glass in your hands: too cold hides the fruit.", { temp: ltr(best.c) });
+  return `${tr("This one shows best at {temp}.", { temp: ltr(best.c) })} ${best.tip} ${tr("Too warm makes a wine taste of alcohol, so don't blame the wine.")}`;
+}
+
+/** A suggestion's reason in the app's language, then its grape and country. */
+export function reasonText(reason: string, e: Pick<WineEntry, "grapes" | "country">, country: (c: string) => string = (c) => c): string {
+  const r = reason ? reason.split(" · ").map((x) => tr(x)).join(" · ") : "";
+  const where = [e.grapes[0], country(e.country)].filter(Boolean).join(", ");
+  return [r && r.charAt(0).toUpperCase() + r.slice(1), where].filter(Boolean).join(" · ");
 }

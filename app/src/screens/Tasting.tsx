@@ -18,18 +18,19 @@ import { regionTheme } from "../lib/regions";
 import { COLOURS_FOR, PALATE_FOR, PALATE_NAMES, aromasFor, styleOf } from "../lib/tasting";
 import { ratingWord, vintageLabel, type Palate, type Tasting } from "../lib/types";
 import { ENJOY, FEELS, MATCHES, MEALS, TEMPS, THROUGH, enjoyOf, feelLabels } from "../lib/suggest";
+import { tk, tr } from "../lib/i18n";
 
 /** One closed question: four answers, tap again to clear. */
 function Question<T extends string>({ n, title, options, value, onChange }:
   { n?: number; title: string; options: { v: T; label: string }[]; value?: T; onChange: (v?: T) => void }) {
   return (
     <section className="q">
-      {n && <span className="q-num">Question {n}</span>}
+      {n && <span className="q-num">{tr("Question {n}", { n })}</span>}
       <h2 className="form-head">{title}</h2>
       <div className="qgrid" role="group" aria-label={title}>
         {options.map((o) => (
           <button key={o.v} className={`qopt ${value === o.v ? "on" : ""}`} aria-pressed={value === o.v}
-            onClick={() => onChange(value === o.v ? undefined : o.v)}>{o.label}</button>
+            onClick={() => onChange(value === o.v ? undefined : o.v)}>{tr(o.label)}</button>
         ))}
       </div>
     </section>
@@ -40,7 +41,7 @@ function Choice<T extends string>({ options, value, onChange, label }: { options
   return (
     <div className="chips big" role="group" aria-label={label}>
       {options.map((o) => (
-        <button key={o} className={`chip ${value === o ? "on" : ""}`} aria-pressed={value === o} onClick={() => onChange(value === o ? undefined : o)}>{o}</button>
+        <button key={o} className={`chip ${value === o ? "on" : ""}`} aria-pressed={value === o} onClick={() => onChange(value === o ? undefined : o)}>{tr(o)}</button>
       ))}
     </div>
   );
@@ -86,8 +87,8 @@ export function TastingForm() {
     } else if (!editId) setT(blank(key, year ?? 0));
   }, [existing, editId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (loading || !t) return <div className="screen pad top"><Spinner label="Loading…" /></div>;
-  if (!w) return <div className="screen pad top">Wine not found. <Link to="/">Back</Link></div>;
+  if (loading || !t) return <div className="screen pad top"><Spinner label={tr("Loading…")} /></div>;
+  if (!w) return <div className="screen pad top">{tr("Wine not found.")}{" "}<Link to="/">{tr("Back")}</Link></div>;
 
   const set = (patch: Partial<Tasting>) => setT({ ...t, ...patch });
   const full = Math.floor(t.rating);
@@ -97,7 +98,7 @@ export function TastingForm() {
     setError("");
   };
   const toggleHalf = () => {
-    if (!full) return setError("Pick the stars first.");
+    if (!full) return setError(tr("Pick the stars first."));
     if (full >= 5) return;
     const h = !half;
     setHalf(h);
@@ -108,12 +109,12 @@ export function TastingForm() {
   async function save(complete: boolean) {
     if (!t || !w) return;
     if (!t.rating) {
-      setError("Answer the first question: how much did you enjoy it?");
+      setError(tr("Answer the first question: how much did you enjoy it?"));
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
     if (year === null) {
-      setError("Which vintage was it?");
+      setError(tr("Which vintage was it?"));
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
@@ -145,7 +146,7 @@ export function TastingForm() {
   const { typical, all: styleAromas } = aromasFor(style, w.grapes);
   const aromas = [...new Set([...styleAromas, ...t.aromas])];
   const palate = [...new Set([...PALATE_FOR[style], ...(Object.keys(t.palate) as (keyof Palate)[]).filter((k) => t.palate[k])])];
-  const grapeNames = w.grapes?.filter(Boolean).slice(0, 2).join(" and ");
+  const grapeNames = w.grapes?.filter(Boolean).slice(0, 2).join(" & ");
   const shownAromas = allAromas ? aromas : [...new Set([...aromas.slice(0, Math.max(10, typical.length)), ...t.aromas])];
   const hasDetail = !!(t.colour || t.appearance || t.intensity || t.finish || Object.values(t.palate).some(Boolean));
   const hasExpert = hasDetail || !!(t.through || t.aromas.length || t.aromaOther || t.rating % 1);
@@ -159,12 +160,12 @@ export function TastingForm() {
   return (
     <div className="screen pad top stack gap-22" style={{ paddingTop: "calc(36px + env(safe-area-inset-top))", paddingBottom: 32 }}>
       <div className="row" style={{ justifyContent: "space-between" }}>
-        <button className="btn link" style={{ padding: 0 }} onClick={() => nav(-1)}>Cancel</button>
-        <span className="small muted">Only question 1 is required</span>
+        <button className="btn link" style={{ padding: 0 }} onClick={() => nav(-1)}>{tr("Cancel")}</button>
+        <span className="small muted">{tr("Only question 1 is required")}</span>
       </div>
 
       <div className="stack gap-4">
-        <h1 className="display" style={{ fontSize: 32, lineHeight: 1.15 }}>{editId ? "Edit tasting" : "New tasting"}</h1>
+        <h1 className="display" style={{ fontSize: 32, lineHeight: 1.15 }}>{editId ? tr("Edit tasting") : tr("New tasting")}</h1>
         <span className="muted" style={{ fontSize: 14 }}>{w.winery} {w.name}{year !== null ? ` · ${vintageLabel(year)}` : ""}</span>
         <div className="row gap-8" style={{ marginTop: 6 }}>
           <Flag t={theme} w={20} h={14} />
@@ -174,7 +175,7 @@ export function TastingForm() {
       </div>
 
       {(year === null || !params.get("v")) && !editId && (
-        <div className="card"><VintagePicker value={year} onChange={(y) => setYear(y)} years={w.vintages ?? []} label="Vintage" /></div>
+        <div className="card"><VintagePicker value={year} onChange={(y) => setYear(y)} years={w.vintages ?? []} label={tr("Vintage")} /></div>
       )}
 
       {(() => {
@@ -183,7 +184,7 @@ export function TastingForm() {
         return (
           <div className="stack gap-12">
             <button className="fold" aria-expanded={showServe} onClick={() => setServe(!showServe)}>
-              <span>How to serve <span className="muted">· {serveShort(serve)}</span></span><span aria-hidden="true">{showServe ? "−" : "+"}</span>
+              <span>{tr("How to serve")}{" "}<span className="muted">· {serveShort(serve)}</span></span><span aria-hidden="true">{showServe ? "−" : "+"}</span>
             </button>
             {showServe && <ServeGuide wine={serve} bare />}
           </div>
@@ -191,165 +192,163 @@ export function TastingForm() {
       })()}
 
       <div className="q">
-        <Question n={1} title="How much did you enjoy it?" value={enjoy === null ? undefined : String(enjoy)}
+        <Question n={1} title={tr("How much did you enjoy it?")} value={enjoy === null ? undefined : String(enjoy)}
           options={ENJOY.map((e, i) => ({ v: String(i), label: e.label }))}
           onChange={(v) => { setHalf(false); setError(""); set({ rating: v === undefined ? 0 : ENJOY[Number(v)].rating }); }} />
         {error && <span className="small" style={{ color: "var(--danger)" }}>{error}</span>}
       </div>
-      <Question n={2} title="How did it feel in your mouth?" value={t.feel} options={FEELS.map((f) => ({ v: f, label: feels[f] }))}
+      <Question n={2} title={tr("How did it feel in your mouth?")} value={t.feel} options={FEELS.map((f) => ({ v: f, label: feels[f] }))}
         onChange={(v) => set({ feel: v })} />
-      <Question n={3} title="What did you have with it?" value={t.meal} options={MEALS}
+      <Question n={3} title={tr("What did you have with it?")} value={t.meal} options={MEALS}
         onChange={(v) => set({ meal: v, ...(v === "none" || !v ? { match: undefined } : {}) })} />
       {t.meal && t.meal !== "none" && (
-        <Question title="How did they go together?" value={t.match} options={MATCHES} onChange={(v) => set({ match: v })} />
+        <Question title={tr("How did they go together?")} value={t.match} options={MATCHES} onChange={(v) => set({ match: v })} />
       )}
-      <Question n={4} title="How was the temperature?" value={t.temp} options={TEMPS} onChange={(v) => set({ temp: v })} />
+      <Question n={4} title={tr("How was the temperature?")} value={t.temp} options={TEMPS} onChange={(v) => set({ temp: v })} />
 
       <section className="stack gap-10">
-        <h2 className="form-head">A note <span className="muted" style={{ fontFamily: "var(--sans)", fontSize: 14, fontWeight: 400 }}>· optional</span></h2>
-        <textarea className="textarea" rows={2} aria-label="Notes" placeholder="What will you want to remember?" value={t.notes ?? ""} onChange={(e) => set({ notes: e.target.value })} />
+        <h2 className="form-head">{tr("A note")}{" "}<span className="muted" style={{ fontFamily: "var(--sans)", fontSize: 14, fontWeight: 400 }}>· {tr("optional")}</span></h2>
+        <textarea className="textarea" rows={2} aria-label={tr("Notes")} placeholder={tr("What will you want to remember?")} value={t.notes ?? ""} onChange={(e) => set({ notes: e.target.value })} />
       </section>
 
       <button className="fold" aria-expanded={showExpert} onClick={() => setExpert(!showExpert)}>
-        <span>Expert tasting <span className="muted">· stars, aromas, colour, palate, finish</span></span><span aria-hidden="true">{showExpert ? "−" : "+"}</span>
+        <span>{tr("Expert tasting")}{" "}<span className="muted">· {tr("stars, aromas, colour, palate, finish")}</span></span><span aria-hidden="true">{showExpert ? "−" : "+"}</span>
       </button>
       {showExpert && (<>
       <div className="card stack gap-10">
-        <h2 className="form-head">Stars</h2>
+        <h2 className="form-head">{tr("Stars")}</h2>
         <div className="row gap-4">
           {[1, 2, 3, 4, 5].map((n) => (
             <button key={n} onClick={() => pickStar(n)} aria-label={`${n} star${n > 1 ? "s" : ""}`} aria-pressed={full === n}
               style={{ width: 44, height: 44, border: 0, background: "transparent", fontSize: 32, lineHeight: 1, padding: 0,
                 color: n <= full || (half && n === full + 1) ? "var(--gold)" : "#D6CCBD" }}>★</button>
           ))}
-          <span className="gold" style={{ marginLeft: "auto", fontSize: 22, fontWeight: 600 }}>{t.rating ? t.rating.toFixed(1) : "–"}</span>
+          <span className="gold" style={{ marginInlineStart: "auto", fontSize: 22, fontWeight: 600 }}>{t.rating ? t.rating.toFixed(1) : "–"}</span>
         </div>
         <button className="chip" onClick={toggleHalf} aria-pressed={half}
-          style={{ alignSelf: "flex-start", fontSize: 13, fontWeight: 500, padding: "6px 12px", minHeight: 36, ...(half ? { background: "var(--gold-bg)" } : {}) }}>+ ½ star</button>
-        {t.rating > 0 && <span className="small" style={{ fontWeight: 600 }}>{ratingWord(t.rating)}</span>}
-        <span className="tiny muted">1 Poor · 2 Acceptable · 3 Good · 4 Very good · 5 Outstanding (WSET quality). Question 1 sets them; fine-tune here.</span>
+          style={{ alignSelf: "flex-start", fontSize: 13, fontWeight: 500, padding: "6px 12px", minHeight: 36, ...(half ? { background: "var(--gold-bg)" } : {}) }}>{tr("+ ½ star")}</button>
+        {t.rating > 0 && <span className="small" style={{ fontWeight: 600 }}>{tr(ratingWord(t.rating))}</span>}
+        <span className="tiny muted">{tr("1 Poor · 2 Acceptable · 3 Good · 4 Very good · 5 Outstanding (WSET quality). Question 1 sets them; fine-tune here.")}</span>
       </div>
 
-      <Question title="What came through most?" value={t.through} options={THROUGH} onChange={(v) => set({ through: v })} />
+      <Question title={tr("What came through most?")} value={t.through} options={THROUGH} onChange={(v) => set({ through: v })} />
 
       <section className="stack gap-10">
-        <h2 className="form-head">Nose: aromas</h2>
-        {typical.length > 0 && <span className="small muted">The first ones are typical of {grapeNames}.</span>}
+        <h2 className="form-head">{tr("Nose: aromas")}</h2>
+        {typical.length > 0 && <span className="small muted">{tr("The first ones are typical of {grapes}.", { grapes: grapeNames ?? "" })}</span>}
         <div className="chips big">
           {shownAromas.map((a) => {
             const on = t.aromas.includes(a);
             return (
               <button key={a} className={`chip ${on ? "on" : ""}`} aria-pressed={on}
-                onClick={() => set({ aromas: on ? t.aromas.filter((x) => x !== a) : [...t.aromas, a] })}>{a}</button>
+                onClick={() => set({ aromas: on ? t.aromas.filter((x) => x !== a) : [...t.aromas, a] })}>{tr(a)}</button>
             );
           })}
-          {!allAromas && aromas.length > shownAromas.length && <button className="chip add" onClick={() => setAllAromas(true)}>More aromas…</button>}
-          <button className="chip add" onClick={() => setOtherOpen(true)}>+ Other</button>
+          {!allAromas && aromas.length > shownAromas.length && <button className="chip add" onClick={() => setAllAromas(true)}>{tr("More aromas…")}</button>}
+          <button className="chip add" onClick={() => setOtherOpen(true)}>+ {tr("Other")}</button>
         </div>
-        {otherOpen && <input className="input" placeholder="Other aromas, in your words" aria-label="Other aromas" value={t.aromaOther ?? ""} onChange={(e) => set({ aromaOther: e.target.value })} />}
+        {otherOpen && <input className="input" placeholder={tr("Other aromas, in your words")} aria-label={tr("Other aromas")} value={t.aromaOther ?? ""} onChange={(e) => set({ aromaOther: e.target.value })} />}
       </section>
       <section className="stack gap-10">
-        <h2 className="form-head">Appearance</h2>
-        <Choice label="Colour" options={COLOURS_FOR[style]} value={t.colour} onChange={(v) => set({ colour: v })} />
-        <span className="label">Depth of colour</span>
-        <Choice label="Depth of colour" options={["Pale", "Medium", "Deep"] as const} value={t.appearance} onChange={(v) => set({ appearance: v })} />
+        <h2 className="form-head">{tr("Appearance")}</h2>
+        <Choice label={tr("Colour")} options={COLOURS_FOR[style]} value={t.colour} onChange={(v) => set({ colour: v })} />
+        <span className="label">{tr("Depth of colour")}</span>
+        <Choice label={tr("Depth of colour")} options={[tk("Pale"), tk("Medium"), tk("Deep")] as const} value={t.appearance} onChange={(v) => set({ appearance: v })} />
       </section>
       <section className="stack gap-10">
-        <h2 className="form-head">Nose: intensity</h2>
-        <Choice label="Intensity" options={["Light", "Medium", "Pronounced"] as const} value={t.intensity} onChange={(v) => set({ intensity: v })} />
+        <h2 className="form-head">{tr("Nose: intensity")}</h2>
+        <Choice label={tr("Intensity")} options={[tk("Light"), tk("Medium"), tk("Pronounced")] as const} value={t.intensity} onChange={(v) => set({ intensity: v })} />
       </section>
 
       <section className="stack gap-12">
-        <h2 className="form-head">Palate</h2>
+        <h2 className="form-head">{tr("Palate")}</h2>
         {palate.map((p) => (
           <div key={p} className="row gap-12">
-            <span style={{ width: 84, fontSize: 14 }}>{PALATE_NAMES[p]}</span>
+            <span style={{ width: 84, fontSize: 14 }}>{tr(PALATE_NAMES[p])}</span>
             <div className="grow" style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 4 }}>
               {[1, 2, 3, 4, 5].map((n) => (
-                <button key={n} aria-label={`${PALATE_NAMES[p]} ${n} of 5`} aria-pressed={t.palate[p] === n}
+                <button key={n} aria-label={tr("{name} {n} of 5", { name: tr(PALATE_NAMES[p]), n })} aria-pressed={t.palate[p] === n}
                   onClick={() => set({ palate: { ...t.palate, [p]: t.palate[p] === n ? undefined : n } })}
                   style={{ height: 40, borderRadius: 6, border: 0, background: n <= (t.palate[p] ?? 0) ? "var(--gold)" : "var(--border-2)" }} />
               ))}
             </div>
           </div>
         ))}
-        <div className="row tiny muted" style={{ justifyContent: "space-between", paddingLeft: 96 }}><span>Low</span><span>High</span></div>
+        <div className="row tiny muted" style={{ justifyContent: "space-between", paddingInlineStart: 96 }}><span>{tr("Low")}</span><span>{tr("High")}</span></div>
       </section>
 
       <section className="stack gap-10">
-        <h2 className="form-head">Finish</h2>
-        <Choice label="Finish" options={["Short", "Medium", "Long"] as const} value={t.finish} onChange={(v) => set({ finish: v })} />
+        <h2 className="form-head">{tr("Finish")}</h2>
+        <Choice label={tr("Finish")} options={[tk("Short"), tk("Medium"), tk("Long")] as const} value={t.finish} onChange={(v) => set({ finish: v })} />
       </section>
       </>)}
 
       <button className="fold" aria-expanded={showMoment} onClick={() => setMoment(!showMoment)}>
-        <span>The moment <span className="muted">· when, where, who, food</span></span><span aria-hidden="true">{showMoment ? "−" : "+"}</span>
+        <span>{tr("The moment")}{" "}<span className="muted">· {tr("when, where, who, food")}</span></span><span aria-hidden="true">{showMoment ? "−" : "+"}</span>
       </button>
 
       {showMoment && (
       <section className="stack gap-12">
         <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
-          <label className="stack gap-4"><span className="label">Date</span>
+          <label className="stack gap-4"><span className="label">{tr("Date")}</span>
             <input className="input" type="date" value={t.date} max={today()} onChange={(e) => set({ date: e.target.value || today() })} /></label>
-          <label className="stack gap-4"><span className="label">Where</span>
-            <input className="input" placeholder="Home, restaurant…" value={t.place ?? ""} onChange={(e) => set({ place: e.target.value })} /></label>
-          <label className="stack gap-4"><span className="label">With whom</span>
-            <input className="input" placeholder="Names" value={t.people ?? ""} onChange={(e) => set({ people: e.target.value })} /></label>
-          <label className="stack gap-4"><span className="label">Food</span>
-            <input className="input" placeholder="What you ate" value={t.food ?? ""} onChange={(e) => set({ food: e.target.value })} /></label>
+          <label className="stack gap-4"><span className="label">{tr("Where")}</span>
+            <input className="input" placeholder={tr("Home, restaurant…")} value={t.place ?? ""} onChange={(e) => set({ place: e.target.value })} /></label>
+          <label className="stack gap-4"><span className="label">{tr("With whom")}</span>
+            <input className="input" placeholder={tr("Names")} value={t.people ?? ""} onChange={(e) => set({ people: e.target.value })} /></label>
+          <label className="stack gap-4"><span className="label">{tr("Food")}</span>
+            <input className="input" placeholder={tr("What you ate")} value={t.food ?? ""} onChange={(e) => set({ food: e.target.value })} /></label>
         </div>
-        <label className="stack gap-4"><span className="label">Occasion</span>
-          <input className="input" placeholder="Birthday, Friday dinner…" value={t.occasion ?? ""} onChange={(e) => set({ occasion: e.target.value })} /></label>
+        <label className="stack gap-4"><span className="label">{tr("Occasion")}</span>
+          <input className="input" placeholder={tr("Birthday, Friday dinner…")} value={t.occasion ?? ""} onChange={(e) => set({ occasion: e.target.value })} /></label>
       </section>
       )}
 
       <section className="stack gap-12">        {t.photoIds.length > 0 && (
           <div className="row gap-8" style={{ flexWrap: "wrap" }}>
             {t.photoIds.map((id) => (
-              <button key={id} onClick={() => set({ photoIds: t.photoIds.filter((x) => x !== id) })} aria-label="Remove photo"
+              <button key={id} onClick={() => set({ photoIds: t.photoIds.filter((x) => x !== id) })} aria-label={tr("Remove photo")}
                 style={{ padding: 0, border: 0, background: "none", position: "relative" }}>
-                <Photo id={id} alt="Tasting photo" style={{ width: 72, height: 72, borderRadius: 0 }} />
-                <span style={{ position: "absolute", top: 2, right: 4, fontSize: 12 }}>✕</span>
+                <Photo id={id} alt={tr("Tasting photo")} style={{ width: 72, height: 72, borderRadius: 0 }} />
+                <span style={{ position: "absolute", top: 2, insetInlineEnd: 4, fontSize: 12 }}>✕</span>
               </button>
             ))}
           </div>
         )}
         <button onClick={() => photoRef.current?.click()} className="row gap-8 muted"
           style={{ height: 64, border: "1px dashed var(--dashed)", borderRadius: 0, justifyContent: "center", fontSize: 14, background: "none" }}>
-          <CameraIcon s={18} />Add photos
-        </button>
+          <CameraIcon s={18} />{tr("Add photos")}</button>
         <input ref={photoRef} type="file" accept="image/*" multiple hidden onChange={(e) => addPhotos(e.target.files)} />
       </section>
 
       <div className="stack gap-10">
         {!editId && stock > 0 && (
           <label className="row gap-10 small" style={{ minHeight: 44 }}>
-            <input type="checkbox" checked={opened} onChange={(e) => setOpened(e.target.checked)} style={{ width: 22, height: 22 }} />
-            Opened a bottle from my cellar ({stock} left, will be {stock - 1})
+            <input type="checkbox" checked={opened} onChange={(e) => setOpened(e.target.checked)} style={{ width: 22, height: 22 }} />{tr("Opened a bottle from my cellar ({left} left, will be {after})", { left: stock, after: stock - 1 })}
           </label>
         )}
-        <button className="btn primary" style={{ borderRadius: 0 }} onClick={() => save(true)}>Save tasting</button>
-        <button className="btn link" onClick={() => save(false)}>Save now, finish later</button>
+        <button className="btn primary" style={{ borderRadius: 0 }} onClick={() => save(true)}>{tr("Save tasting")}</button>
+        <button className="btn link" onClick={() => save(false)}>{tr("Save now, finish later")}</button>
         {editId && existing && t.rating > 0 && (
           <button className="btn" onClick={async () => {
             const r = await shareTasting({ ...w, labelPhotoId: (w as { labelPhotoId?: string }).labelPhotoId }, { ...t, year: year ?? t.year });
-            if (r === "saved") setError("The picture was saved: look in your Downloads.");
-          }}>Share as a picture</button>
+            if (r === "saved") setError(tr("The picture was saved: look in your Downloads."));
+          }}>{tr("Share as a picture")}</button>
         )}
-        {editId && <button className="btn link" style={{ color: "var(--danger)" }} onClick={() => setAskDelete(true)}>Delete tasting</button>}
+        {editId && <button className="btn link" style={{ color: "var(--danger)" }} onClick={() => setAskDelete(true)}>{tr("Delete tasting")}</button>}
         {editId && existing && <button className="btn link" onClick={async () => {
           // Keep what was changed on this form before moving it.
           if (t.rating) await db.tastings.put({ ...t, year: year ?? t.year, updatedAt: now() });
           setMoving(true);
-        }}>Wrong wine? Move this tasting</button>}
+        }}>{tr("Wrong wine? Move this tasting")}</button>}
         {moving && existing && (
           <MoveTasting tastingId={existing.id} fromKey={key} year={existing.year} onClose={() => setMoving(false)}
             onDone={(k, y) => nav(`/wine/${encodeURIComponent(k)}/details?v=${y}`, { replace: true })} />
         )}
         {askDelete && (
-          <Sheet title="Delete this tasting?" onClose={() => setAskDelete(false)}>
-            <p className="small muted">The stars, notes and photos of this tasting will be gone. The wine stays in your cellar.</p>
-            <button className="btn primary" style={{ background: "var(--danger)" }} onClick={remove}>Delete tasting</button>
+          <Sheet title={tr("Delete this tasting?")} onClose={() => setAskDelete(false)}>
+            <p className="small muted">{tr("The stars, notes and photos of this tasting will be gone. The wine stays in your cellar.")}</p>
+            <button className="btn primary" style={{ background: "var(--danger)" }} onClick={remove}>{tr("Delete tasting")}</button>
           </Sheet>
         )}
       </div>

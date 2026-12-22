@@ -20,14 +20,15 @@ import { useCollectionKeys, useTastings, useWine, type AnyWine } from "../lib/ho
 import { regionTheme } from "../lib/regions";
 import { search, type WineEntry } from "../lib/searchClient";
 import { ratingWord, vintageLabel } from "../lib/types";
-import { hasAnswers, tempTip } from "../lib/suggest";
+import { hasAnswers, reasonText, tempTip } from "../lib/suggest";
 import { serving } from "../lib/serving";
 import { regionStory, wineryStory, type WikiStory } from "../lib/wiki";
+import { countryName, tr, trNodes } from "../lib/i18n";
 
 function Fact({ k, v }: { k: string; v: string }) {
   return (
     <div style={{ background: "var(--surface)", padding: 14 }} className="stack gap-4">
-      <span style={{ fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase" }} className="muted">{k}</span>
+      <span style={{ fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase" }} className="muted">{tr(k)}</span>
       <span style={{ fontSize: 14, fontWeight: 600 }}>{v}</span>
     </div>
   );
@@ -62,14 +63,14 @@ function Summary({ w }: { w: AnyWine }) {
   return (
     <div className="stack gap-10">
       <div className="row" style={{ justifyContent: "space-between", gap: 8 }}>
-        <h2 className="rule-head">About this wine</h2>
-        <span className="gold" style={{ fontSize: 11, fontWeight: 600, border: "1px solid var(--gold)", padding: "3px 8px", borderRadius: 999 }}>Auto summary · not verified</span>
+        <h2 className="rule-head">{tr("About this wine")}</h2>
+        <span className="gold" style={{ fontSize: 11, fontWeight: 600, border: "1px solid var(--gold)", padding: "3px 8px", borderRadius: 999 }}>{tr("Auto summary · not verified")}</span>
       </div>
       {stored && <p style={{ fontSize: 15, lineHeight: 1.55, color: "var(--soft)" }}>{stored}</p>}
-      {state.busy && <Spinner label="Writing a short summary…" />}
+      {state.busy && <Spinner label={tr("Writing a short summary…")} />}
       {state.error && (
         <p className="small muted">
-          {state.setup ? <>Summaries need the Claude connection. <Link to="/settings">Set it up</Link>.</> : <>{state.error} <button className="btn link" style={{ height: "auto", padding: 0 }} onClick={write}>Try again</button></>}
+          {state.setup ? <>{tr("Summaries need the Claude connection.")}{" "}<Link to="/settings">{tr("Set it up")}</Link></> : <>{state.error} <button className="btn link" style={{ height: "auto", padding: 0 }} onClick={write}>{tr("Try again")}</button></>}
         </p>
       )}
     </div>
@@ -79,9 +80,9 @@ function Summary({ w }: { w: AnyWine }) {
 function Story({ s, theme }: { s: WikiStory; theme: ReturnType<typeof regionTheme> }) {
   return (
     <div className="stack gap-10" style={{ background: theme.light ? "#4A3A20" : theme.bg, borderRadius: 0, padding: 20, color: "#F7ECE6" }}>
-      <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.2em", textTransform: "uppercase", color: "#E9C9A0" }}>From {s.title}</span>
+      <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.2em", textTransform: "uppercase", color: "#E9C9A0" }}>{tr("From {title}", { title: s.title })}</span>
       <p className="display" style={{ fontWeight: 500, fontSize: 18, lineHeight: 1.4 }}>{s.extract.length > 420 ? `${s.extract.slice(0, 420).replace(/\s+\S*$/, "")}…` : s.extract}</p>
-      <a href={s.url} target="_blank" rel="noreferrer" style={{ fontSize: 13, fontWeight: 500, color: "#E9C9A0" }}>Read more on Wikipedia</a>
+      <a href={s.url} target="_blank" rel="noreferrer" style={{ fontSize: 13, fontWeight: 500, color: "#E9C9A0" }}>{tr("Read more on Wikipedia")}</a>
     </div>
   );
 }
@@ -103,13 +104,13 @@ function WikiPhoto({ story, wineKey, onUse }: { story: WikiStory; wineKey: strin
   }
   return (
     <div className="card row gap-12" style={{ alignItems: "flex-start" }}>
-      <img src={story.image} alt={`From the Wikipedia article ${story.title}`} style={{ width: 72, height: 96, objectFit: "cover", borderRadius: 4, flexShrink: 0, background: "var(--surface-2)" }} />
+      <img src={story.image} alt={tr("From the Wikipedia article {title}", { title: story.title })} style={{ width: 72, height: 96, objectFit: "cover", borderRadius: 4, flexShrink: 0, background: "var(--surface-2)" }} />
       <div className="grow stack gap-8">
-        <span className="small">A picture from Wikipedia's <b>{story.title}</b>. Use it as this wine's label?</span>
-        {state === "failed" && <span className="tiny" style={{ color: "var(--danger)" }}>Couldn't download it. Try again when you're online.</span>}
+        <span className="small">{trNodes("A picture from Wikipedia's {title}. Use it as this wine's label?", { title: <b>{story.title}</b> })}</span>
+        {state === "failed" && <span className="tiny" style={{ color: "var(--danger)" }}>{tr("Couldn't download it. Try again when you're online.")}</span>}
         <div className="row gap-8">
-          <button className="btn primary" style={{ height: 38, padding: "0 12px" }} disabled={state === "busy"} onClick={use}>{state === "busy" ? "Saving…" : "Use it"}</button>
-          <button className="btn" style={{ height: 38, padding: "0 12px" }} onClick={() => db.kv.put({ key: `nophoto:${wineKey}`, value: true })}>Not this one</button>
+          <button className="btn primary" style={{ height: 38, padding: "0 12px" }} disabled={state === "busy"} onClick={use}>{state === "busy" ? tr("Saving…") : tr("Use it")}</button>
+          <button className="btn" style={{ height: 38, padding: "0 12px" }} onClick={() => db.kv.put({ key: `nophoto:${wineKey}`, value: true })}>{tr("Not this one")}</button>
         </div>
       </div>
     </div>
@@ -163,8 +164,8 @@ export function WineCard() {
     if (hash === "#serve" && !loading) setTimeout(() => document.getElementById("serve")?.scrollIntoView({ block: "start" }), 50);
   }, [hash, loading]);
 
-  if (loading) return <div className="screen pad top"><Spinner label="Loading…" /></div>;
-  if (!w) return <div className="screen pad top">Wine not found. <Link to="/">Back</Link></div>;
+  if (loading) return <div className="screen pad top"><Spinner label={tr("Loading…")} /></div>;
+  if (!w) return <div className="screen pad top">{tr("Wine not found.")}{" "}<Link to="/">{tr("Back")}</Link></div>;
 
   const theme = regionTheme(w.region, w.country);
   const justSaved = savedId ? tastings.find((t) => t.id === savedId) : undefined;
@@ -172,14 +173,14 @@ export function WineCard() {
     acidity: (w as WineEntry).acidity, abv: w.abv, year: justSaved.year, name: w.name, region: w.region }).temp) : null;
   const likeBlock = similar.length > 0 && (
     <div className="stack gap-12" id="like">
-      <h2 className="rule-head">{asked ? "You may also like" : "If you liked this"}</h2>
-      {asked && <span className="small muted">Picked from your answers about this wine.</span>}
-      <div className="hscroll noscroll" style={{ marginRight: -20 }}>
+      <h2 className="rule-head">{asked ? tr("You may also like") : tr("If you liked this")}</h2>
+      {asked && <span className="small muted">{tr("Picked from your answers about this wine.")}</span>}
+      <div className="hscroll noscroll" style={{ marginInlineEnd: -20 }}>
         {similar.map(({ entry: e, reason }) => (
           <Link key={e.key} to={`/wine/${encodeURIComponent(e.key)}`} className="tile" style={{ width: 140, gap: 6 }}>
             <MiniLabel wineKey={e.key} type={e.type} winery={e.winery} name={e.name} width={140} height={170} />
             <span className="tile-title">{e.winery} {e.name}</span>
-            <span className="tiny muted">{reason}</span>
+            <span className="tiny muted">{reasonText(reason, e, countryName)}</span>
           </Link>
         ))}
       </div>
@@ -190,7 +191,7 @@ export function WineCard() {
   const year = vp !== null ? Number(vp) : years[0] ?? null;
   const vintage = vintages.find((v) => v.year === year);
   const labelId = vintage?.labelPhotoId ?? (w as { labelPhotoId?: string }).labelPhotoId;
-  const style = [(w as WineEntry).body, w.type?.toLowerCase()].filter(Boolean).join(" ") || w.type;
+  const style = [(w as WineEntry).body && tr((w as WineEntry).body!), w.type && tr(w.type)].filter(Boolean).join(" · ");
   const food = (w as WineEntry).food ?? [];
   const buy = `https://www.google.com/search?q=${encodeURIComponent(`${w.winery} ${w.name} ${year ? vintageLabel(year) : ""} buy`.trim())}`;
 
@@ -214,25 +215,25 @@ export function WineCard() {
     <div className="screen">
       <div style={{ position: "relative" }}>
         <RegionHero theme={theme} height={230} />
-        <button onClick={() => (history.length > 1 ? nav(-1) : nav("/"))} className="icon-btn" aria-label="Back"
-          style={{ position: "absolute", top: "calc(16px + env(safe-area-inset-top))", right: 16 }}><BackIcon /></button>
-        <button onClick={() => labelRef.current?.click()} aria-label={labelId ? "Replace label photo" : "Add a label photo"}
-          style={{ position: "absolute", right: 20, bottom: -36, width: 72, height: 96, borderRadius: 6, padding: 0, overflow: "hidden",
+        <button onClick={() => (history.length > 1 ? nav(-1) : nav("/"))} className="icon-btn" aria-label={tr("Back")}
+          style={{ position: "absolute", top: "calc(16px + env(safe-area-inset-top))", insetInlineEnd: 16 }}><BackIcon /></button>
+        <button onClick={() => labelRef.current?.click()} aria-label={labelId ? tr("Replace label photo") : tr("Add a label photo")}
+          style={{ position: "absolute", insetInlineEnd: 20, bottom: -36, width: 72, height: 96, borderRadius: 6, padding: 0, overflow: "hidden",
             background: "var(--surface)", border: labelId ? "3px solid var(--bg)" : "1.5px dashed var(--text)", color: "var(--text)",
             display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, fontFamily: "var(--mono)", fontSize: 10, textTransform: "uppercase", letterSpacing: "0.06em" }}>
-          {labelId ? <Photo id={labelId} alt="Your label" style={{ width: "100%", height: "100%" }} /> : <><CameraIcon s={20} />Add label</>}
+          {labelId ? <Photo id={labelId} alt={tr("Your label")} style={{ width: "100%", height: "100%" }} /> : <><CameraIcon s={20} />{tr("Add label")}</>}
         </button>
         <input ref={labelRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => addLabel(e.target.files?.[0])} />
       </div>
 
       <div className="stack gap-22" style={{ padding: "20px 20px 32px" }}>
-        <div className="stack gap-6" style={{ paddingRight: 88 }}>
+        <div className="stack gap-6" style={{ paddingInlineEnd: 88 }}>
           <h1 className="display" style={{ fontSize: 32, lineHeight: 1 }}>{w.winery} <i>{w.name}</i></h1>
-          <span className="small muted">{w.winery} · {w.type}{w.source === "private" ? " · Private wine" : ""}</span>
-          {w.source === "private" && <Link to={`/add?edit=${encodeURIComponent(w.key)}`} className="small" style={{ alignSelf: "flex-start" }}>Edit details</Link>}
+          <span className="small muted">{w.winery} · {tr(w.type)}{w.source === "private" ? ` · ${tr("Private wine")}` : ""}</span>
+          {w.source === "private" && <Link to={`/add?edit=${encodeURIComponent(w.key)}`} className="small" style={{ alignSelf: "flex-start" }}>{tr("Edit details")}</Link>}
           {tastings.length > 0 && (() => {
             const a = avg(tastings.map((t) => t.rating))!;
-            return <span className="small" style={{ marginTop: 4 }}><b className="gold">★ {a}</b> · {ratingWord(a)} <span className="muted">· {tastings.length === 1 ? "1 tasting" : `average of ${tastings.length} tastings`}</span></span>;
+            return <span className="small" style={{ marginTop: 4 }}><b className="gold">★ {a}</b> · {tr(ratingWord(a))} <span className="muted">· {tastings.length === 1 ? tr("1 tasting") : tr("average of {n} tastings", { n: tastings.length })}</span></span>;
           })()}
         </div>
 
@@ -243,16 +244,16 @@ export function WineCard() {
             return (
               <button key={y} className="chip" onClick={() => setParams({ v: String(y) }, { replace: true })} aria-pressed={on}
                 style={on ? { background: "var(--gold)", color: "var(--bg)", border: 0, fontWeight: 600, minHeight: 44 } : { background: "transparent", borderColor: "var(--border-strong)", minHeight: 44 }}>
-                {vintageLabel(y)}{r ? ` · ${stars(r)}` : vintages.find((v) => v.year === y)?.want ? " · Want" : ""}
+                {vintageLabel(y)}{r ? ` · ${stars(r)}` : vintages.find((v) => v.year === y)?.want ? ` · ${tr("Want")}` : ""}
               </button>
             );
           })}
-          <button className="chip add" style={{ minHeight: 44 }} onClick={() => setPickVintage(true)}>+ Vintage</button>
+          <button className="chip add" style={{ minHeight: 44 }} onClick={() => setPickVintage(true)}>{tr("+ Vintage")}</button>
         </div>
 
         {justSaved && (
           <div className="stack gap-16">
-            <div className="tip-card"><b>Tasting saved.</b>{tip ? <> {tip}</> : null}</div>
+            <div className="tip-card"><b>{tr("Tasting saved.")}</b>{tip ? <> {tip}</> : null}</div>
             {likeBlock}
           </div>
         )}
@@ -274,32 +275,32 @@ export function WineCard() {
 
         <Summary w={w} />
 
-        {region === undefined && <Spinner label="Looking up the region…" />}
+        {region === undefined && <Spinner label={tr("Looking up the region…")} />}
         {region && <Story s={region} theme={theme} />}
         {winery && winery.title !== region?.title && <Story s={winery} theme={theme} />}
 
         {pos && (
-          <Link to={`/map?focus=${encodeURIComponent(`${w.region}|${w.country}`)}`} aria-label={`Open ${w.region || w.country} on the map`}
+          <Link to={`/map?focus=${encodeURIComponent(`${w.region}|${w.country}`)}`} aria-label={tr("Open {place} on the map", { place: w.region || countryName(w.country) })}
             style={{ height: 150, borderRadius: 0, position: "relative", overflow: "hidden", display: "block" }}>
             <div style={{ pointerEvents: "none", height: "100%" }}>
               <LeafletMap pins={[{ id: "here", pos, colour: "#C8576E", size: 18, label: "", selected: true }]} height={150} zoom={5} interactive={false} countries={[w.country]} />
             </div>
-            <span style={{ position: "absolute", left: 14, bottom: 12, fontSize: 13, fontWeight: 600, color: "var(--text)", zIndex: 500, background: "var(--surface)", padding: "2px 8px", borderRadius: 4 }}>
-              {[w.region, w.country].filter(Boolean).join(", ")}
+            <span style={{ position: "absolute", insetInlineStart: 14, bottom: 12, fontSize: 13, fontWeight: 600, color: "var(--text)", zIndex: 500, background: "var(--surface)", padding: "2px 8px", borderRadius: 4 }}>
+              {[w.region, countryName(w.country)].filter(Boolean).join(", ")}
             </span>
           </Link>
         )}
 
         {tastings.length > 0 && (
           <div className="stack gap-10">
-            <h2 className="rule-head">Your tastings</h2>
+            <h2 className="rule-head">{tr("Your tastings")}</h2>
             <div className="card stack gap-10" style={{ paddingTop: 6 }}>
               {tastings.map((t) => (
                 <Link key={t.id} to={`/wine/${encodeURIComponent(key)}/taste?v=${t.year}&id=${t.id}`} style={{ color: "inherit" }}>
                   <TastingLine t={t} showYear />
                   {(t.people || t.food || t.aromas.length > 0) && (
                     <p className="tiny muted" style={{ marginTop: 4 }}>
-                      {[t.people && `With ${t.people}`, t.food, t.aromas.slice(0, 4).join(", ")].filter(Boolean).join(" · ")}
+                      {[t.people && tr("With {people}", { people: t.people }), t.food, t.aromas.slice(0, 4).map((a) => tr(a)).join(", ")].filter(Boolean).join(" · ")}
                     </p>
                   )}
                 </Link>
@@ -311,13 +312,13 @@ export function WineCard() {
         {!justSaved && likeBlock}
 
         <div className="row gap-10">
-          <a href={buy} target="_blank" rel="noreferrer" className="btn" style={{ flex: 1 }}><SearchIcon s={16} />Find online</a>
-          <Link to={`/wine/${encodeURIComponent(key)}/taste${year !== null ? `?v=${year}` : ""}`} className="btn primary" style={{ flex: 1.3 }}>Add a tasting</Link>
+          <a href={buy} target="_blank" rel="noreferrer" className="btn" style={{ flex: 1 }}><SearchIcon s={16} />{tr("Find online")}</a>
+          <Link to={`/wine/${encodeURIComponent(key)}/taste${year !== null ? `?v=${year}` : ""}`} className="btn primary" style={{ flex: 1.3 }}>{tr("Add a tasting")}</Link>
         </div>
         {stored && (
           <div className="row gap-16" style={{ justifyContent: "center", flexWrap: "wrap" }}>
-            <button className="btn link" onClick={() => setMerging(true)}>Merge with another wine</button>
-            <button className="btn link" style={{ color: "var(--danger)" }} onClick={() => setAskRemove(true)}>Remove from my cellar</button>
+            <button className="btn link" onClick={() => setMerging(true)}>{tr("Merge with another wine")}</button>
+            <button className="btn link" style={{ color: "var(--danger)" }} onClick={() => setAskRemove(true)}>{tr("Remove from my cellar")}</button>
           </div>
         )}
         {merging && (
@@ -325,22 +326,21 @@ export function WineCard() {
             onDone={(k) => { setMerging(false); nav(`/wine/${encodeURIComponent(k)}/details`, { replace: true }); }} />
         )}
         {askRemove && (
-          <Sheet title="Remove this wine?" onClose={() => setAskRemove(false)}>
+          <Sheet title={tr("Remove this wine?")} onClose={() => setAskRemove(false)}>
             <p className="small muted">
-              {w.winery} {w.name} leaves your cellar
-              {tastings.length ? `, with its ${tastings.length} ${tastings.length === 1 ? "tasting" : "tastings"}` : ""}, its label photos and notes.
-              {" "}If you're signed in, it's removed from your account too. This can't be undone.
-            </p>
+              {tastings.length
+                ? tr("{wine} leaves your cellar, with its tastings ({n}), label photos and notes.", { wine: `${w.winery} ${w.name}`, n: tastings.length })
+                : tr("{wine} leaves your cellar, with its label photos and notes.", { wine: `${w.winery} ${w.name}` })}{" "}{tr("If you're signed in, it's removed from your account too. This can't be undone.")}</p>
             <button className="btn primary" style={{ background: "var(--danger)" }}
-              onClick={async () => { await deleteWine(w.key); nav("/", { replace: true }); }}>Remove from my cellar</button>
+              onClick={async () => { await deleteWine(w.key); nav("/", { replace: true }); }}>{tr("Remove from my cellar")}</button>
           </Sheet>
         )}
         {pickVintage && (
-          <Sheet title="Add a vintage" onClose={() => setPickVintage(false)}>
-            <VintagePicker value={null} onChange={addVintage} years={[...(w.vintages ?? []), ...years].filter((y) => !years.includes(y) || y === 0)} label="Which year is on the bottle?" />
+          <Sheet title={tr("Add a vintage")} onClose={() => setPickVintage(false)}>
+            <VintagePicker value={null} onChange={addVintage} years={[...(w.vintages ?? []), ...years].filter((y) => !years.includes(y) || y === 0)} label={tr("Which year is on the bottle?")} />
           </Sheet>
         )}
-        {w.source === "xwines" && <p className="tiny muted">Wine facts: X-Wines dataset (de Azambuja et al., 2023). Map: Natural Earth; places © OpenStreetMap contributors.</p>}
+        {w.source === "xwines" && <p className="tiny muted">{tr("Wine facts: X-Wines dataset (de Azambuja et al., 2023). Map: Natural Earth; places © OpenStreetMap contributors.")}</p>}
       </div>
     </div>
   );

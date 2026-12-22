@@ -1,3 +1,4 @@
+import { tk } from "./i18n";
 // Does a bottle fill the outline on the camera screen? A quick check on a small grey picture of
 // the outline's area (the outline's own 200 × 520 box, at half size: 100 × 260 pixels):
 //  - the bottle's two sides: a strong left-right change in brightness close to each side of the
@@ -42,9 +43,9 @@ export function bottleFit(grey: ArrayLike<number>): Fit {
   const sidesOk = left >= 0.6 && right >= 0.6;
   const labelOk = label >= 18;
   const ok = sidesOk && labelOk;
-  const hint = ok ? "Hold still…"
-    : labelOk ? "Line the bottle's sides up with the outline"
-        : "Fit the bottle in the outline, label in the brackets";
+  const hint = ok ? tk("Hold still…")
+    : labelOk ? tk("Line the bottle's sides up with the outline")
+        : tk("Fit the bottle in the outline, label in the brackets");
   return { left, right, label, ok, hint };
 }
 

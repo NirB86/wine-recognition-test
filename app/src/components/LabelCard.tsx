@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { usePhotoUrl } from "./bits";
 import type { CollItem } from "../screens/Collection";
 import { vintageLabel } from "../lib/types";
+import { plural, tr } from "../lib/i18n";
 
 const PAPERS: Record<string, [string, string][]> = {
   // [background, ink]
@@ -97,11 +98,11 @@ export function LabelCard({ item }: { item: CollItem }) {
   const photo = usePhotoUrl(photoId);
   const year = item.lastYear;
   const last = item.tastings[0];
-  const raw = last?.notes?.trim() || last?.aromas.slice(0, 2).join(", ").toLowerCase() || "";
+  const raw = last?.notes?.trim() || last?.aromas.slice(0, 2).map((x) => tr(x)).join(", ").toLowerCase() || "";
   const note = raw.length > 34 ? `${raw.slice(0, 32).trimEnd()}…` : raw;
   return (
     <Link to={`/wine/${encodeURIComponent(w.key)}/details${year !== null ? `?v=${year}` : ""}`} className="label-card"
-      aria-label={`${w.winery} ${w.name}${year ? ` ${vintageLabel(year)}` : ""}${item.rating !== null ? `, rated ${item.rating}` : item.want ? ", want to try" : ""}${item.bottles ? `, ${item.bottles} ${item.bottles === 1 ? "bottle" : "bottles"} in stock` : ""}`}>
+      aria-label={[`${w.winery} ${w.name}${year ? ` ${vintageLabel(year)}` : ""}`, item.rating !== null ? tr("rated {n}", { n: item.rating }) : item.want ? tr("want to try") : "", item.bottles ? plural(item.bottles, "1 bottle in stock", "{n} bottles in stock") : ""].filter(Boolean).join(", ")}>
       <div className="face" style={{ background: bg, color: ink, transform: `rotate(${TILTS[h % TILTS.length]})`, padding: photo ? 0 : 7 }}>
         {photo ? (
           <img src={photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
@@ -114,7 +115,7 @@ export function LabelCard({ item }: { item: CollItem }) {
         )}
         {item.bottles > 0 && <span className="bottles-badge" aria-hidden="true">×{item.bottles}</span>}
         {item.rating !== null ? <span className="stamp" aria-hidden="true">{stampText(item.rating)}</span>
-          : item.want ? <span className="stamp" aria-hidden="true" style={{ fontSize: 9 }}>try</span> : null}
+          : item.want ? <span className="stamp" aria-hidden="true" style={{ fontSize: 9 }}>{tr("try")}</span> : null}
       </div>
       {/* A photo needs its name written under it; a drawn label already shows it, so it gets the last note instead. */}
       {photo ? <span className="hand" style={{ fontSize: 18, lineHeight: 1.05 }}>{w.name}</span>

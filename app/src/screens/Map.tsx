@@ -6,6 +6,7 @@ import { stars } from "../components/bits";
 import { useCollection, type CollItem } from "./Collection";
 import { COUNTRY_CENTRE, regionPosition, type LatLng } from "../lib/geo";
 import { regionTheme } from "../lib/regions";
+import { plural, tr, tk } from "../lib/i18n";
 
 interface Group {
   id: string;
@@ -14,7 +15,7 @@ interface Group {
   items: CollItem[];
 }
 
-const COLOURS = ["All", "Red", "White", "Rosé", "Sparkling", "Dessert"];
+const COLOURS = [tk("All"), tk("Red"), tk("White"), tk("Rosé"), tk("Sparkling"), tk("Dessert")];
 
 export function MapScreen() {
   const items = useCollection();
@@ -82,26 +83,26 @@ export function MapScreen() {
   return (
     <div className="screen with-nav" style={{ position: "relative" }}>
       <div className="pad top stack gap-8">
-        <span className="eyebrow">Wine passport</span>
+        <span className="eyebrow">{tr("Wine passport")}</span>
         <div className="row gap-14" style={{ alignItems: "baseline", gap: 14 }}>
-          <h1 className="display" style={{ fontSize: 36, lineHeight: 1 }}>{countries} {countries === 1 ? "country" : "countries"}</h1>
-          <span className="muted" style={{ fontSize: 14 }}>{regionsN} region{regionsN === 1 ? "" : "s"}</span>
+          <h1 className="display" style={{ fontSize: 36, lineHeight: 1 }}>{plural(countries, "1 country", "{n} countries")}</h1>
+          <span className="muted" style={{ fontSize: 14 }}>{plural(regionsN, "1 region", "{n} regions")}</span>
         </div>
       </div>
       <div className="noscroll row gap-8" style={{ overflowX: "auto", padding: "14px 20px 10px" }}>
         {COLOURS.map((c) => (
-          <button key={c} className={`chip ${colour === c ? "on" : ""}`} style={{ height: 34, minHeight: 34, fontSize: 13, flexShrink: 0 }} onClick={() => setColour(c)}>{c}</button>
+          <button key={c} className={`chip ${colour === c ? "on" : ""}`} style={{ height: 34, minHeight: 34, fontSize: 13, flexShrink: 0 }} onClick={() => setColour(c)}>{tr(c)}</button>
         ))}
-        <select aria-label="Status" className="select" value={status} onChange={(e) => setStatus(e.target.value)} style={{ width: "auto", height: 34, fontSize: 13, flexShrink: 0 }}>
-          <option value="">Tasted & want</option><option value="tasted">Tasted</option><option value="want">Want to try</option>
+        <select aria-label={tr("Status")} className="select" value={status} onChange={(e) => setStatus(e.target.value)} style={{ width: "auto", height: 34, fontSize: 13, flexShrink: 0 }}>
+          <option value="">{tr("Tasted & want")}</option><option value="tasted">{tr("Tasted")}</option><option value="want">{tr("Want to try")}</option>
         </select>
-        <select aria-label="Rating" className="select" value={minRating} onChange={(e) => setMinRating(+e.target.value)} style={{ width: "auto", height: 34, fontSize: 13, flexShrink: 0 }}>
-          <option value={0}>Any rating</option><option value={3}>★ 3+</option><option value={4}>★ 4+</option><option value={4.5}>★ 4.5+</option>
+        <select aria-label={tr("Rating")} className="select" value={minRating} onChange={(e) => setMinRating(+e.target.value)} style={{ width: "auto", height: 34, fontSize: 13, flexShrink: 0 }}>
+          <option value={0}>{tr("Any rating")}</option><option value={3}>★ 3+</option><option value={4}>★ 4+</option><option value={4.5}>★ 4.5+</option>
         </select>
       </div>
       <div className="grow" style={{ position: "relative", minHeight: 360 }}>
         {all.length === 0 && items ? (
-          <p className="pad muted small">The map fills in as you taste. Each region you drink from gets a dot.</p>
+          <p className="pad muted small">{tr("The map fills in as you taste. Each region you drink from gets a dot.")}</p>
         ) : (
           <div style={{ position: "absolute", inset: 0 }}><LeafletMap pins={pins} onPick={onPick} height="100%" countries={[...new Set(filtered.map((i) => i.w.country))]} /></div>
         )}
@@ -114,9 +115,9 @@ export function MapScreen() {
               <span className="display" style={{ fontSize: gt.local.length > 12 ? 15 : 18, lineHeight: 1 }}>{gt.local}</span>
             </div>
             <div className="grow stack gap-6" style={{ height: "100%" }}>
-              <span style={{ fontSize: 16, fontWeight: 600 }}>{g.items.length} wine{g.items.length > 1 ? "s" : ""} from here</span>
-              <span className="small muted">{best ? `Best rated: ${best.w.winery} ${best.w.name} ${stars(best.rating)}` : "On your want list"}</span>
-              <Link to={`/collection?region=${encodeURIComponent(g.id)}`} className="btn primary spacer" style={{ height: 40, borderRadius: 0, fontSize: 14 }}>Show these wines</Link>
+              <span style={{ fontSize: 16, fontWeight: 600 }}>{plural(g.items.length, "1 wine from here", "{n} wines from here")}</span>
+              <span className="small muted">{best ? tr("Best rated: {wine}", { wine: `${best.w.winery} ${best.w.name} ${stars(best.rating)}` }) : tr("On your want list")}</span>
+              <Link to={`/collection?region=${encodeURIComponent(g.id)}`} className="btn primary spacer" style={{ height: 40, borderRadius: 0, fontSize: 14 }}>{tr("Show these wines")}</Link>
             </div>
           </div>
         </div>

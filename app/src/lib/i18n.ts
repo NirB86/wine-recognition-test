@@ -1,0 +1,95 @@
+import { createElement, Fragment, type ReactNode } from "react";
+// The app's languages. The English text is the key: tr("Save tasting") looks it up in the chosen
+// language's dictionary (src/i18n/*.ts) and falls back to the English. {name} marks a value to fill in.
+// Wine names, wineries and regions are never translated: they stay as on the label.
+export type Lang = "en" | "he" | "es" | "fr";
+export const LANGS: { v: Lang; label: string }[] = [
+  { v: "en", label: "English" }, { v: "he", label: "עברית" }, { v: "es", label: "Español" }, { v: "fr", label: "Français" },
+];
+const LOCALE: Record<Lang, string> = { en: "en-GB", he: "he-IL", es: "es-ES", fr: "fr-FR" };
+
+let lang: Lang = "en";
+let dict: Record<string, string> = {};
+
+/** The saved choice, else the phone's language when we have it, else English. */
+export function savedLang(): Lang {
+  try {
+    const v = localStorage.getItem("lang") as Lang | null;
+    if (v && LANGS.some((l) => l.v === v)) return v;
+  } catch { /* storage not allowed here */ }
+  const nav = (typeof navigator !== "undefined" ? navigator.language : "en").slice(0, 2).toLowerCase();
+  return nav === "he" || nav === "iw" ? "he" : nav === "es" ? "es" : nav === "fr" ? "fr" : "en";
+}
+
+/** Loads a language's dictionary and makes it current (the search worker calls it too). */
+export async function loadLang(l: Lang) {
+  lang = l;
+  dict = l === "en" ? {} : (await LOADERS[l]()).default;
+}
+const LOADERS: Record<Exclude<Lang, "en">, () => Promise<{ default: Record<string, string> }>> = {
+  he: () => import("../i18n/he"), es: () => import("../i18n/es"), fr: () => import("../i18n/fr"),
+};
+
+/** Start-up: the saved language, its dictionary, and the page's direction (Hebrew reads right to left). */
+export async function startLang() {
+  await loadLang(savedLang());
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "he" ? "rtl" : "ltr";
+}
+
+export function setLang(l: Lang) {
+  try { localStorage.setItem("lang", l); } catch { /* storage not allowed here */ }
+  location.reload(); // every screen is drawn again in the new language
+}
+
+export const currentLang = () => lang;
+export const locale = () => LOCALE[lang];
+export const isRtl = () => lang === "he";
+/** Keeps a left-to-right bit (a temperature like "16–18 °C") in order inside Hebrew text. */
+export const ltr = (s: string) => (lang === "he" ? `\u2066${s}\u2069` : s);
+
+/** Marks an English text to translate later, where it is stored (a label in a list): tr() shows it. */
+export const tk = <T extends string>(text: T): T => text;
+
+export function tr(text: string, vars?: Record<string, string | number>): string {
+  let s = dict[text] ?? text;
+  if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v));
+  return s;
+}
+
+/** One or many: tr("1 wine") / tr("{n} wines"). */
+export function plural(n: number, one: string, many: string): string {
+  return n === 1 ? tr(one, { n }) : tr(many, { n });
+}
+
+/** A date in the language's own way, e.g. "Tue 22 Dec". */
+export function fmtDate(d: Date | string, opts: Intl.DateTimeFormatOptions) {
+  return (typeof d === "string" ? new Date(d) : d).toLocaleDateString(LOCALE[lang], opts);
+}
+
+// The wine list's countries (in English) and their ISO codes, so the phone can name them in the language.
+const ISO: Record<string, string> = {
+  Brazil: "BR", Portugal: "PT", Chile: "CL", Uruguay: "UY", Italy: "IT", Argentina: "AR", "United States": "US", France: "FR",
+  Australia: "AU", Bulgaria: "BG", Spain: "ES", Austria: "AT", Japan: "JP", Croatia: "HR", Germany: "DE", "South Africa": "ZA",
+  Hungary: "HU", Poland: "PL", Romania: "RO", Denmark: "DK", Mexico: "MX", "New Zealand": "NZ", Syria: "SY", Netherlands: "NL",
+  Serbia: "RS", "United Kingdom": "GB", Myanmar: "MM", Belarus: "BY", Russia: "RU", Cyprus: "CY", Greece: "GR", Israel: "IL",
+  Turkey: "TR", Lebanon: "LB", Belgium: "BE", Bolivia: "BO", Moldova: "MD", Ukraine: "UA", "Czech Republic": "CZ", Sweden: "SE",
+  Canada: "CA", China: "CN", Georgia: "GE", Morocco: "MA", Slovenia: "SI", Switzerland: "CH", "North Macedonia": "MK",
+  Montenegro: "ME", India: "IN", Peru: "PE", Armenia: "AM", Malta: "MT", Tunisia: "TN", Liechtenstein: "LI", Azerbaijan: "AZ",
+  "San Marino": "SM", Luxembourg: "LU", Slovakia: "SK", Thailand: "TH", Albania: "AL", Jordan: "JO", Colombia: "CO",
+};
+let names: Intl.DisplayNames | null = null;
+/** A country (stored in English) in the chosen language; unknown names are shown as they are. */
+export function countryName(country: string | undefined | null): string {
+  if (!country) return "";
+  if (lang === "en" || !ISO[country]) return country;
+  try {
+    names ??= new Intl.DisplayNames([LOCALE[lang]], { type: "region" });
+    return names.of(ISO[country]) ?? country;
+  } catch { return country; }
+}
+
+/** tr() for a sentence with parts in markup: "{a} moves to {b}" with a and b as React nodes. */
+export function trNodes(text: string, nodes: Record<string, ReactNode>): ReactNode[] {
+  return (dict[text] ?? text).split(/\{(\w+)\}/).map((part, i) => (i % 2 ? createElement(Fragment, { key: i }, nodes[part] ?? `{${part}}`) : part));
+}

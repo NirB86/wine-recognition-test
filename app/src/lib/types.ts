@@ -1,4 +1,5 @@
 // Shared domain types.
+import { tk } from "./i18n";
 
 /** What the vision model reads from a label (see api/claude.ts). */
 export interface LabelReading {
@@ -17,7 +18,7 @@ export interface LabelReading {
   readerWords?: [string, number][];
 }
 
-export const WINE_COLOURS = ["Red", "White", "Rosé", "Orange", "Sparkling", "Dessert", "Fortified"] as const;
+export const WINE_COLOURS = [tk("Red"), tk("White"), tk("Rosé"), tk("Orange"), tk("Sparkling"), tk("Dessert"), tk("Fortified")] as const;
 export type WineColour = (typeof WINE_COLOURS)[number];
 
 /** A wine in the personal collection: a snapshot of the X-Wines entry, or a private wine. */
@@ -107,7 +108,7 @@ export interface Photo {
 export const vintageLabel = (year: number) => (year ? String(year) : "NV");
 
 /** WSET quality words for the stars (Systematic Approach to Tasting, quality conclusion). */
-export const RATING_WORDS = ["", "Poor", "Acceptable", "Good", "Very good", "Outstanding"] as const;
+export const RATING_WORDS = ["", tk("Poor"), tk("Acceptable"), tk("Good"), tk("Very good"), tk("Outstanding")] as const;
 export function ratingWord(r: number | null | undefined): string {
   if (!r) return "";
   return RATING_WORDS[Math.min(5, Math.max(1, Math.floor(r)))];

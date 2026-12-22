@@ -1,0 +1,8 @@
+// Words from the X-Wines list that the app shows: listed here so the dictionaries cover them.
+// (They stay English in the data; tr() translates them where they are shown.)
+import { tk } from "./i18n";
+
+export const TYPE_WORDS = [tk("Sparkling"), tk("Red"), tk("White"), tk("Dessert/Port"), tk("Dessert"), tk("Rosé"), tk("Fortified"), tk("Orange")];
+export const BODY_WORDS = [tk("Medium-bodied"), tk("Full-bodied"), tk("Very light-bodied"), tk("Very full-bodied"), tk("Light-bodied")];
+export const ACIDITY_WORDS = [tk("High"), tk("Medium"), tk("Low")];
+export const FOOD_WORDS = [tk("Pork"), tk("Rich Fish"), tk("Shellfish"), tk("Beef"), tk("Barbecue"), tk("Codfish"), tk("Pasta"), tk("Pizza"), tk("Cheese"), tk("Lamb"), tk("Poultry"), tk("Sweet Dessert"), tk("Game Meat"), tk("Veal"), tk("Spicy Food"), tk("Maturated Cheese"), tk("Hard Cheese"), tk("Vegetarian"), tk("Appetizer"), tk("Snack"), tk("Fish"), tk("Citric Dessert"), tk("Mushrooms"), tk("Soft Cheese"), tk("Grilled"), tk("Soufflé"), tk("Cured Meat"), tk("Seafood"), tk("Risotto"), tk("Medium-cured Cheese"), tk("Salad"), tk("Lean Fish"), tk("Fruit Dessert"), tk("Dessert"), tk("Meat"), tk("Fruit"), tk("Blue Cheese"), tk("Chicken"), tk("Mild Cheese"), tk("Chocolate"), tk("Ham"), tk("Cake"), tk("Yakissoba"), tk("Sashimi"), tk("Curry Chicken"), tk("Sushi"), tk("Baked Potato"), tk("Goat Cheese"), tk("Beans"), tk("Lasagna"), tk("Eggplant Parmigiana"), tk("Aperitif"), tk("Chestnut"), tk("French Fries"), tk("Tomato Dishes"), tk("Dried Fruits"), tk("Spiced Fruit Cake"), tk("Light Stews"), tk("Duck"), tk("Asian Food"), tk("Cream"), tk("Cookies"), tk("Cold Cuts"), tk("Roast"), tk("Tagliatelle"), tk("Paella")];

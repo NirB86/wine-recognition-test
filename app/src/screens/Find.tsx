@@ -10,6 +10,7 @@ import { search, type WineEntry } from "../lib/searchClient";
 import { WINE_COLOURS } from "../lib/types";
 import { colourOf } from "../lib/normalize";
 import { useCollection } from "./Collection";
+import { countryName, locale, tr } from "../lib/i18n";
 
 const MAX = 10;
 
@@ -60,37 +61,37 @@ export function Find() {
   return (
     <div className="screen">
       <div className="pad top row gap-10" style={{ justifyContent: "space-between" }}>
-        <h1 className="display" style={{ fontSize: 32, lineHeight: 1.1 }}>Find by style</h1>
-        <button onClick={() => (history.length > 1 ? nav(-1) : nav("/"))} className="icon-btn" aria-label="Back"><BackIcon /></button>
+        <h1 className="display" style={{ fontSize: 32, lineHeight: 1.1 }}>{tr("Find by style")}</h1>
+        <button onClick={() => (history.length > 1 ? nav(-1) : nav("/"))} className="icon-btn" aria-label={tr("Back")}><BackIcon /></button>
       </div>
       <div className="pad stack gap-12" style={{ paddingTop: 16 }}>
         <div className="noscroll row gap-8" style={{ overflowX: "auto" }}>
           {WINE_COLOURS.map((c) => (
             <button key={c} className={`chip ${type === c ? "on" : ""}`} aria-pressed={type === c} onClick={() => set("type", type === c ? "" : c)}
-              style={{ height: 38, minHeight: 38, fontSize: 13, flexShrink: 0 }}>{c}</button>
+              style={{ height: 38, minHeight: 38, fontSize: 13, flexShrink: 0 }}>{tr(c)}</button>
           ))}
         </div>
         <label className="stack gap-6">
-          <span className="label">Country</span>
+          <span className="label">{tr("Country")}</span>
           <select className="select" value={country} onChange={(e) => set("country", e.target.value)}>
-            <option value="">Any country</option>
-            {facets.countries.map((c) => <option key={c} value={c}>{c}</option>)}
+            <option value="">{tr("Any country")}</option>
+            {facets.countries.map((c) => <option key={c} value={c}>{countryName(c)}</option>)}
           </select>
         </label>
-        <SuggestField id="grape" label="Grape" placeholder="Any grape, e.g. Merlot" value={grape} options={facets.grapes} onPick={(g) => set("grape", g)} />
+        <SuggestField id="grape" label={tr("Grape")} placeholder={tr("Any grape, e.g. Merlot")} value={grape} options={facets.grapes} onPick={(g) => set("grape", g)} />
       </div>
 
-      {!ready && <div className="pad" style={{ paddingTop: 20 }}><Spinner label="Loading the wine list…" /></div>}
-      {!any && ready && <p className="pad small muted" style={{ paddingTop: 20 }}>Pick a colour, a country or a grape.</p>}
+      {!ready && <div className="pad" style={{ paddingTop: 20 }}><Spinner label={tr("Loading the wine list…")} /></div>}
+      {!any && ready && <p className="pad small muted" style={{ paddingTop: 20 }}>{tr("Pick a colour, a country or a grape.")}</p>}
 
       {mine.length > 0 && (
         <section className="pad stack gap-12" style={{ paddingTop: 24 }}>
-          <span className="eyebrow">Yours · {mine.length}</span>
+          <span className="eyebrow">{tr("Yours")} · {mine.length}</span>
           <div className="grid2">
             {mine.slice(0, showAnyway ? undefined : MAX).map((i) => (
               <Tile key={i.w.key} to={`/wine/${encodeURIComponent(i.w.key)}/details${i.lastYear !== null ? `?v=${i.lastYear}` : ""}`}
                 title={`${i.w.winery} ${i.w.name}`} region={i.w.region} country={i.w.country} wineKey={i.w.key} type={i.w.type} winery={i.w.winery} name={i.w.name}
-                sub={i.rating !== null ? stars(i.rating) : "Want to try"} gold={i.rating !== null} />
+                sub={i.rating !== null ? stars(i.rating) : tr("Want to try")} gold={i.rating !== null} />
             ))}
           </div>
         </section>
@@ -98,18 +99,18 @@ export function Find() {
 
       {any && res && (
         <section className="pad stack gap-12" style={{ paddingTop: 24, paddingBottom: 32 }}>
-          <span className="eyebrow">From X-Wines · {otherCount.toLocaleString("en-US")}</span>
-          {otherCount === 0 && <p className="small muted">No wines in the list match all of these.</p>}
+          <span className="eyebrow">{tr("From X-Wines")} · {otherCount.toLocaleString(locale())}</span>
+          {otherCount === 0 && <p className="small muted">{tr("No wines in the list match all of these.")}</p>}
           {tooMany ? (
             <div className="notice stack gap-10">
-              <span>{otherCount.toLocaleString("en-US")} wines match. Add another criterion to narrow it down.</span>
-              <button className="btn link" style={{ height: 32, padding: 0, alignSelf: "flex-start" }} onClick={() => setShowAnyway(true)}>Show 10 of them anyway</button>
+              <span>{tr("{n} wines match. Add another criterion to narrow it down.", { n: otherCount.toLocaleString(locale()) })}</span>
+              <button className="btn link" style={{ height: 32, padding: 0, alignSelf: "flex-start" }} onClick={() => setShowAnyway(true)}>{tr("Show 10 of them anyway")}</button>
             </div>
           ) : (
             <div className="grid2">
               {others.slice(0, MAX).map((e) => (
                 <Tile key={e.key} to={`/wine/${encodeURIComponent(e.key)}/details`} title={`${e.winery} ${e.name}`} region={e.region} country={e.country} wineKey={e.key} type={e.type} winery={e.winery} name={e.name}
-                  sub={[e.type, e.grapes.slice(0, 2).join(", ")].filter(Boolean).join(" · ")} />
+                  sub={[tr(e.type), e.grapes.slice(0, 2).join(", ")].filter(Boolean).join(" · ")} />
               ))}
             </div>
           )}
@@ -125,7 +126,7 @@ function Tile({ to, title, region, country, sub, gold, wineKey, type, winery, na
   return (
     <Link to={to} className="stack gap-6" style={{ color: "var(--text)" }}>
       <MiniLabel wineKey={wineKey} type={type} winery={winery} name={name} width="100%" height={150} />
-      <span className="tiny muted">{[region, country].filter(Boolean).join(", ")}</span>
+      <span className="tiny muted">{[region, countryName(country)].filter(Boolean).join(", ")}</span>
       <span className="tile-title">{title}</span>
       <span className={`tiny ${gold ? "gold" : "muted"}`} style={{ fontWeight: 500 }}>{sub}</span>
     </Link>

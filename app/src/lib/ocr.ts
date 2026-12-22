@@ -6,6 +6,7 @@ import type { Worker } from "tesseract.js";
 import { labelWords, yearIn } from "./text";
 import type { LabelReading } from "./types";
 
+import { tr } from "./i18n";
 let worker: Promise<Worker> | null = null;
 /** Progress for the screen: what the reader is doing, and how far (0-1). */
 type Progress = (stage: "loading" | "reading", share: number) => void;
@@ -91,7 +92,7 @@ export async function readLabelOnDevice(photo: Blob, onProgress: Progress = () =
   const timeout = new Promise<never>((_, rej) => {
     timer = setTimeout(() => {
       reset();
-      rej(new Error("Couldn't read the label on this phone in time. Type the name instead, or try a closer photo."));
+      rej(new Error(tr("Couldn't read the label on this phone in time. Type the name instead, or try a closer photo.")));
     }, 60_000);
   });
   const readAll = async (pics: HTMLCanvasElement[]) => {
@@ -119,7 +120,7 @@ export async function readLabelOnDevice(photo: Blob, onProgress: Progress = () =
     // Each picture is read twice, so show each word once.
     const seen = new Set<string>();
     const shown = labelWords(text).split(" ").filter((w) => !seen.has(w.toLowerCase()) && seen.add(w.toLowerCase())).join(" ");
-    if (!shown) throw new Error("Couldn't read any words on this photo. Type the name instead.");
+    if (!shown) throw new Error(tr("Couldn't read any words on this photo. Type the name instead."));
     return {
       producer: "", wine_name: shown, vintage: yearIn(text), country: "", region: "",
       wine_type: "unknown", grapes: [], visible_text: [shown], confidence: "low", onDevice: true, readerWords: words,

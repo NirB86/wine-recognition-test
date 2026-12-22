@@ -16,6 +16,7 @@ import { registerSW } from "virtual:pwa-register";
 import { App } from "./App";
 import { startSync } from "./lib/sync";
 import { applyTextSize } from "./lib/textSize";
+import { startLang } from "./lib/i18n";
 
 registerSW({ immediate: true });
 applyTextSize();
@@ -23,4 +24,5 @@ applyTextSize();
 // (The map still zooms: it handles touches itself.)
 for (const g of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(g, (e) => e.preventDefault(), { passive: false });
 void startSync();
-createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
+// The language's words load first, so the first screen is already in it.
+startLang().finally(() => createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>));

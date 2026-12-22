@@ -18,6 +18,7 @@ import { useCollectionKeys, useDataset, useStatuses } from "../lib/hooks";
 import { search, type ScoredEntry } from "../lib/searchClient";
 import { useCollection, type CollItem } from "./Collection";
 import { onStatus, type SyncStatus } from "../lib/sync";
+import { countryName, fmtDate, plural, tr, tk } from "../lib/i18n";
 
 // Remembers the search and filter for this visit. Some frames refuse storage: then it just forgets.
 const memo = {
@@ -26,9 +27,9 @@ const memo = {
 };
 
 export function StatusBadge({ s }: { s?: { tasted: boolean; want: boolean } }) {
-  if (s?.tasted) return <span className="badge tasted">Tasted</span>;
-  if (s?.want) return <span className="badge want">Want to try</span>;
-  return <span className="badge new">New to you</span>;
+  if (s?.tasted) return <span className="badge tasted">{tr("Tasted")}</span>;
+  if (s?.want) return <span className="badge want">{tr("Want to try")}</span>;
+  return <span className="badge new">{tr("New to you")}</span>;
 }
 
 export function Home() {
@@ -120,40 +121,40 @@ export function Home() {
         <div className="search-top">
           <div className="row gap-8">
             <input id="q" ref={qRef} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" autoCorrect="off" spellCheck={false}
-              enterKeyHint="search" placeholder="have I tasted it?" aria-label="Search wines: winery, wine or grape"
+              enterKeyHint="search" placeholder={tr("have I tasted it?")} aria-label={tr("Search wines: winery, wine or grape")}
               onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
-            {q ? <button className="btn" style={{ height: 40, padding: "0 10px" }} onClick={() => { setQ(""); qRef.current?.focus(); }} aria-label="Clear">✕</button>
-              : canPaste ? <button className="btn" style={{ height: 40, padding: "0 10px" }} onClick={pasteName} aria-label="Paste a copied name">Paste</button> : null}
-            <button className="btn link" style={{ height: 44, padding: "0 4px" }} onClick={closeSearch}>Cancel</button>
+            {q ? <button className="btn" style={{ height: 40, padding: "0 10px" }} onClick={() => { setQ(""); qRef.current?.focus(); }} aria-label={tr("Clear")}>✕</button>
+              : canPaste ? <button className="btn" style={{ height: 40, padding: "0 10px" }} onClick={pasteName} aria-label={tr("Paste a copied name")}>{tr("Paste")}</button> : null}
+            <button className="btn link" style={{ height: 44, padding: "0 4px" }} onClick={closeSearch}>{tr("Cancel")}</button>
           </div>
         </div>
         <div className="stack gap-10" style={{ padding: "16px 20px 40px" }}>
-          <h1 className="display" style={{ fontSize: 26, lineHeight: 1.05 }}>Have I tasted it?</h1>
+          <h1 className="display" style={{ fontSize: 26, lineHeight: 1.05 }}>{tr("Have I tasted it?")}</h1>
           {!q.trim() ? (
-            <p className="muted small">Type the winery, the wine or the grape. Your own wines come first.</p>
+            <p className="muted small">{tr("Type the winery, the wine or the grape. Your own wines come first.")}</p>
           ) : (
             <div className="list">
-              {!ds.ready && !ds.error && <div className="list-row muted small"><div className="spinner" />Loading the wine list (first time only)…</div>}
+              {!ds.ready && !ds.error && <div className="list-row muted small"><div className="spinner" />{tr("Loading the wine list (first time only)…")}</div>}
               {ds.error && <div className="list-row small" style={{ color: "var(--danger)" }}>{ds.error}</div>}
               {hits?.map((h) => (
                 <Link key={h.key} to={`/wine/${encodeURIComponent(h.key)}`} className="list-row">
                   <div className="bar" style={{ background: colourDot(h.type) }} />
                   <div className="grow stack gap-4">
                     <span className="serif ellipsis" style={{ fontSize: 16, fontWeight: 600 }}>{h.winery} {h.name}</span>
-                    <span className="tiny muted ellipsis">{[h.region, h.country].filter(Boolean).join(", ")} · {h.type}{h.source === "private" ? " · Private" : ""}</span>
+                    <span className="tiny muted ellipsis">{[h.region, countryName(h.country)].filter(Boolean).join(", ")} · {tr(h.type)}{h.source === "private" ? ` · ${tr("Private")}` : ""}</span>
                   </div>
                   <StatusBadge s={statuses.get(h.key)} />
                 </Link>
               ))}
-              {ds.ready && hits?.length === 0 && !busy && <div className="list-row muted small">No match in your cellar or in X-Wines.</div>}
+              {ds.ready && hits?.length === 0 && !busy && <div className="list-row muted small">{tr("No match in your cellar or in X-Wines.")}</div>}
               <Link to={`/add?name=${encodeURIComponent(q)}`} className="list-row">
                 <span className="gold row"><PlusIcon /></span>
-                <span className="small gold" style={{ fontWeight: 500 }}>Not listed? Add it as a private wine</span>
+                <span className="small gold" style={{ fontWeight: 500 }}>{tr("Not listed? Add it as a private wine")}</span>
               </Link>
             </div>
           )}
-          <Link to="/find" className="small">Don't know the name? Find by colour, country and grape</Link>
-          <button className="btn" style={{ alignSelf: "flex-start", marginTop: 8 }} onClick={() => nav("/capture")}><CameraIcon s={18} />Scan the label instead</button>
+          <Link to="/find" className="small">{tr("Don't know the name? Find by colour, country and grape")}</Link>
+          <button className="btn" style={{ alignSelf: "flex-start", marginTop: 8 }} onClick={() => nav("/capture")}><CameraIcon s={18} />{tr("Scan the label instead")}</button>
           <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
         </div>
       </div>
@@ -165,42 +166,42 @@ export function Home() {
   const lastT = lastItem?.tastings[0];
   const rated = all.filter((i) => i.rating !== null);
   const avg = rated.length ? rated.reduce((n, i) => n + (i.rating ?? 0), 0) / rated.length : null;
-  const today = new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  const today = fmtDate(new Date(), { weekday: "short", day: "numeric", month: "short" });
 
   return (
     <div className="screen with-nav with-dock">
-      <h1 className="sr-only">My cellar</h1>
+      <h1 className="sr-only">{tr("My cellar")}</h1>
       <header className="mag-mast top">
         <span className="row gap-8" style={{ alignItems: "center" }}><LogoMark size={46} /><Wordmark size={44} /></span>
         <div className="row gap-10" style={{ alignItems: "center" }}>
-          <span className="mag-mast-side">The cellar<br />{today}</span>
-          <Link to="/settings" aria-label="Settings" className="row" style={{ color: "var(--text)", width: 36, height: 44, justifyContent: "flex-end" }}>
+          <span className="mag-mast-side">{tr("The cellar")}<br />{today}</span>
+          <Link to="/settings" aria-label={tr("Settings")} className="row" style={{ color: "var(--text)", width: 36, height: 44, justifyContent: "flex-end" }}>
             <GearIcon />
           </Link>
         </div>
       </header>
 
       {lastItem && lastT ? (
-        <Link to={`/wine/${encodeURIComponent(lastItem.w.key)}/details?v=${lastT.year}`} className="mag-cover" aria-label={`Last tasted: ${lastItem.w.winery} ${lastItem.w.name}`}>
+        <Link to={`/wine/${encodeURIComponent(lastItem.w.key)}/details?v=${lastT.year}`} className="mag-cover" aria-label={tr("Last tasted: {wine}", { wine: `${lastItem.w.winery} ${lastItem.w.name}` })}>
           <Sunset type={lastItem.w.type} height={236}>
-            <span className="kicker">Last tasted{lastItem.w.region ? ` · ${lastItem.w.region}` : lastItem.w.country ? ` · ${lastItem.w.country}` : ""}</span>
+            <span className="kicker">{tr("Last tasted")}{lastItem.w.region ? ` · ${lastItem.w.region}` : lastItem.w.country ? ` · ${countryName(lastItem.w.country)}` : ""}</span>
             <h2 className="cover-title"><CoverTitle name={lastItem.w.name} />{lastT.year ? <>, {vintageLabel(lastT.year)}</> : null}</h2>
             <span className="cover-by">{lastItem.w.winery}</span>
           </Sunset>
         </Link>
       ) : (
         <Sunset height={210}>
-          <span className="kicker">Issue one</span>
-          <h2 className="cover-title">Your first <i>bottle</i> awaits</h2>
+          <span className="kicker">{tr("Issue one")}</span>
+          <h2 className="cover-title">{tr("Your first bottle awaits")}</h2>
         </Sunset>
       )}
 
       {all.length > 0 && (
-        <div className="mag-band" role="group" aria-label="Your cellar in numbers">
-          <div><b>{all.length}</b>{all.length === 1 ? "wine" : "wines"}</div>
-          <div><b>{inStock}</b>{inStock === 1 ? "bottle" : "bottles"}</div>
-          <div><b>{countries}</b>{countries === 1 ? "country" : "countries"}</div>
-          <div><b>{avg !== null ? `★${(Math.round(avg * 10) / 10).toString()}` : "—"}</b>average</div>
+        <div className="mag-band" role="group" aria-label={tr("Your cellar in numbers")}>
+          <div><b>{all.length}</b>{all.length === 1 ? tr("wine") : tr("wines")}</div>
+          <div><b>{inStock}</b>{inStock === 1 ? tr("bottle") : tr("bottles")}</div>
+          <div><b>{countries}</b>{countries === 1 ? tr("country") : tr("countries")}</div>
+          <div><b>{avg !== null ? `★${(Math.round(avg * 10) / 10).toString()}` : "—"}</b>{tr("average")}</div>
         </div>
       )}
 
@@ -209,15 +210,15 @@ export function Home() {
           <div style={{ width: 84, flexShrink: 0 }}><MiniFace item={lastItem} /></div>
           <div className="stack gap-6 grow">
             <p className="dropcap">{storyText(lastT)}</p>
-            <span className="hand gold" style={{ fontSize: 21, lineHeight: 1 }}>{stars(lastT.rating)} {ratingWord(lastT.rating).toLowerCase()}</span>
-            <span className="tiny muted">{tastings} {tastings === 1 ? "tasting" : "tastings"} in your notebook</span>
+            <span className="hand gold" style={{ fontSize: 21, lineHeight: 1 }}>{stars(lastT.rating)} {tr(ratingWord(lastT.rating)).toLowerCase()}</span>
+            <span className="tiny muted">{plural(tastings, "1 tasting in your notebook", "{n} tastings in your notebook")}</span>
           </div>
         </Link>
       )}
 
       <div className="pad stack gap-8" style={{ paddingTop: 14 }}>
         {all.length > 0 && sync && <SyncLine s={sync} />}
-        {all.length > 0 && <h2 className="rule-head">From the cellar</h2>}
+        {all.length > 0 && <h2 className="rule-head">{tr("From the cellar")}</h2>}
       </div>
 
       {all.length > 0 && (
@@ -225,41 +226,40 @@ export function Home() {
           {filters.map((f) => (
             <button key={f.id} className={`chip ${active.id === f.id ? "on" : ""}`} aria-pressed={active.id === f.id}
               onClick={() => setFilter(f.id)} style={{ height: 36, minHeight: 36, flexShrink: 0 }}>
-              {f.id === "All" ? `All ${all.length}` : f.label}
+              {f.id === "All" ? tr("All {n}", { n: all.length }) : tr(f.label)}
             </button>
           ))}
         </div>
       )}
       {all.length > 0 && (
         <div className="row" style={{ justifyContent: "space-between", alignItems: "center", padding: "10px 20px 0" }}>
-          <div className="view-switch" role="group" aria-label="View">
+          <div className="view-switch" role="group" aria-label={tr("View")}>
             {HOME_VIEWS.map((x) => (
-              <button key={x.v} className={view === x.v ? "on" : ""} aria-pressed={view === x.v} aria-label={x.label} title={x.label}
+              <button key={x.v} className={view === x.v ? "on" : ""} aria-pressed={view === x.v} aria-label={tr(x.label)} title={tr(x.label)}
                 onClick={() => { setView(x.v); setHomeView(x.v); }}>{x.icon}</button>
             ))}
           </div>
-          {all.length > 1 && <label className="row gap-6 tiny muted">Sort
-            <select aria-label="Sort the wall" value={sort} onChange={(e) => setSort(e.target.value)} className="sort-select">
-              {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+          {all.length > 1 && <label className="row gap-6 tiny muted" style={{ minWidth: 0, flexShrink: 1 }}>{tr("Sort")}<select aria-label={tr("Sort the wall")} value={sort} onChange={(e) => setSort(e.target.value)} className="sort-select">
+              {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{tr(v.label)}</option>)}
             </select>
           </label>}
         </div>
       )}
       {items && all.length === 0 && (
         <div className="pad stack gap-14" style={{ paddingTop: 22 }}>
-          <h2 className="rule-head">How it works</h2>
+          <h2 className="rule-head">{tr("How it works")}</h2>
           <ol className="steps">
-            <li><b>Find the wine.</b> Scan the label with the camera, or type its name below.</li>
-            <li><b>Rate it.</b> Tap <b>Tasting it now</b> and give it stars, or <b>Want to try</b> to keep it for later.</li>
-            <li><b>It joins your wall</b>, with its label. Own bottles? Add them on the wine's page.</li>
+            <li><b>{tr("Find the wine.")}</b>{" "}{tr("Scan the label with the camera, or type its name below.")}</li>
+            <li><b>{tr("Rate it.")}</b>{" "}{tr("Tap “Tasting it now” and answer four quick questions, or “Want to try” to keep it for later.")}</li>
+            <li><b>{tr("It joins your cellar")}</b>{" "}{tr("with its label. Own bottles? Add them on the wine's page.")}</li>
           </ol>
           {sync && (sync.state === "signed-out" || sync.state === "off") && (
-            <p className="small muted">Your wines are kept on this phone. <Link to="/settings">Sign in</Link> to back them up.</p>
+            <p className="small muted">{tr("Your wines are kept on this phone.")}{" "}<Link to="/settings">{tr("Sign in to back them up.")}</Link></p>
           )}
-          <Link to="/find" className="small">Or find a wine by colour, country and grape</Link>
+          <Link to="/find" className="small">{tr("Or find a wine by colour, country and grape")}</Link>
         </div>
       )}
-      {all.length > 0 && shown.length === 0 && <p className="pad muted small" style={{ paddingTop: 20 }}>None here yet.</p>}
+      {all.length > 0 && shown.length === 0 && <p className="pad muted small" style={{ paddingTop: 20 }}>{tr("None here yet.")}</p>}
       {view === "labels" ? (
         <div className="wall" style={{ padding: "22px 24px 8px" }}>
           {shown.map((i) => <LabelCard key={i.w.key} item={i} />)}
@@ -271,9 +271,9 @@ export function Home() {
       )}
 
       <div className="dock">
-        <button className="dock-field" onClick={openSearch} aria-label="Search: have I tasted it?">have I tasted it?</button>
-        {canPaste && <button className="btn" style={{ height: 44, padding: "0 10px" }} onClick={pasteName} aria-label="Paste a copied name">Paste</button>}
-        <button className="btn primary" style={{ width: 56, height: 56, padding: 0, borderRadius: 28, flexShrink: 0 }} aria-label="Scan a label with the camera"
+        <button className="dock-field" onClick={openSearch} aria-label={tr("Search: have I tasted it?")}>{tr("have I tasted it?")}</button>
+        {canPaste && <button className="btn" style={{ height: 44, padding: "0 10px" }} onClick={pasteName} aria-label={tr("Paste a copied name")}>{tr("Paste")}</button>}
+        <button className="btn primary" style={{ width: 56, height: 56, padding: 0, borderRadius: 28, flexShrink: 0 }} aria-label={tr("Scan a label with the camera")}
           onClick={() => nav("/capture")}>
           <CameraIcon />
         </button>
@@ -284,34 +284,34 @@ export function Home() {
 }
 
 const FILTERS: { id: string; label: string; test: (i: CollItem) => boolean }[] = [
-  { id: "All", label: "All", test: () => true },
-  { id: "stock", label: "In stock", test: (i) => i.bottles > 0 },
-  { id: "want", label: "Want to try", test: (i) => i.want },
+  { id: "All", label: tk("All"), test: () => true },
+  { id: "stock", label: tk("In stock"), test: (i) => i.bottles > 0 },
+  { id: "want", label: tk("Want to try"), test: (i) => i.want },
   { id: "Red", label: "Red", test: (i) => i.w.type === "Red" },
   { id: "White", label: "White", test: (i) => i.w.type === "White" },
   { id: "Rosé", label: "Rosé", test: (i) => i.w.type === "Rosé" },
   { id: "Sparkling", label: "Sparkling", test: (i) => i.w.type === "Sparkling" },
-  { id: "Sweet", label: "Sweet & fortified", test: (i) => ["Dessert", "Fortified", "Dessert/Port"].includes(i.w.type) },
+  { id: "Sweet", label: tk("Sweet & fortified"), test: (i) => ["Dessert", "Fortified", "Dessert/Port"].includes(i.w.type) },
 ];
 
 const byName = (a: CollItem, b: CollItem) => `${a.w.winery} ${a.w.name}`.localeCompare(`${b.w.winery} ${b.w.name}`);
 const SORTS: Record<string, { label: string; cmp: (a: CollItem, b: CollItem) => number }> = {
-  recent: { label: "Newest", cmp: (a, b) => b.last.localeCompare(a.last) },
-  rating: { label: "Best rated", cmp: (a, b) => (b.rating ?? -1) - (a.rating ?? -1) || byName(a, b) },
-  country: { label: "Country", cmp: (a, b) => (a.w.country || "~").localeCompare(b.w.country || "~") || byName(a, b) },
-  vintage: { label: "Vintage", cmp: (a, b) => (b.lastYear ?? -1) - (a.lastYear ?? -1) || byName(a, b) },
-  name: { label: "Name", cmp: byName },
+  recent: { label: tk("Newest"), cmp: (a, b) => b.last.localeCompare(a.last) },
+  rating: { label: tk("Best rated"), cmp: (a, b) => (b.rating ?? -1) - (a.rating ?? -1) || byName(a, b) },
+  country: { label: tk("Country"), cmp: (a, b) => (a.w.country || "~").localeCompare(b.w.country || "~") || byName(a, b) },
+  vintage: { label: tk("Vintage"), cmp: (a, b) => (b.lastYear ?? -1) - (a.lastYear ?? -1) || byName(a, b) },
+  name: { label: tk("Name"), cmp: byName },
 };
 
 /** One line under the counts: is this cellar backed up? */
 function SyncLine({ s }: { s: SyncStatus }) {
   const [dot, text, link] =
-    s.state === "ok" ? ["var(--green, #2F5D44)", "Backed up to your account", false]
-      : s.state === "syncing" ? ["var(--muted)", "Syncing…", false]
-        : s.state === "offline" ? ["var(--muted)", "Offline: will sync when back online", false]
-          : s.state === "error" ? ["var(--danger)", "Sync problem", true]
-            : ["var(--gold)", "Only on this phone: sign in to back up", true];
-  const body = <><span style={{ width: 8, height: 8, borderRadius: 4, background: dot, display: "inline-block" }} />{text}</>;
+    s.state === "ok" ? ["var(--green, #2F5D44)", tk("Backed up to your account"), false]
+      : s.state === "syncing" ? ["var(--muted)", tk("Syncing…"), false]
+        : s.state === "offline" ? ["var(--muted)", tk("Offline: will sync when back online"), false]
+          : s.state === "error" ? ["var(--danger)", tk("Sync problem"), true]
+            : ["var(--gold)", tk("Only on this phone: sign in to back up"), true];
+  const body = <><span style={{ width: 8, height: 8, borderRadius: 4, background: dot, display: "inline-block" }} />{tr(text as string)}</>;
   return link
     ? <Link to="/settings" className="row gap-6 tiny" style={{ alignSelf: "flex-start" }}>{body}</Link>
     : <span className="row gap-6 tiny muted">{body}</span>;
@@ -333,9 +333,11 @@ function stars(r: number) {
 function storyText(t: Tasting): string {
   if (t.notes?.trim()) return t.notes.trim();
   const bits: string[] = [];
-  if (t.aromas.length) bits.push(`${t.aromas.slice(0, 3).join(", ")}${t.finish ? `, with a ${t.finish.toLowerCase()} finish` : ""}.`);
-  const moment = [t.occasion, t.place && `at ${t.place}`, t.people && `with ${t.people}`].filter(Boolean).join(" ");
+  if (t.aromas.length) bits.push(t.finish
+    ? tr("{aromas}, with a {finish} finish.", { aromas: t.aromas.slice(0, 3).map((a) => tr(a)).join(", "), finish: tr(t.finish).toLowerCase() })
+    : `${t.aromas.slice(0, 3).map((a) => tr(a)).join(", ")}.`);
+  const moment = [t.occasion, t.place && tr("at {place}", { place: t.place }), t.people && tr("with {people}", { people: t.people })].filter(Boolean).join(" ");
   if (moment) bits.push(moment.charAt(0).toUpperCase() + moment.slice(1) + ".");
   const s = bits.join(" ");
-  return s ? s.charAt(0).toUpperCase() + s.slice(1) : "No notes yet. Tap to add what you noticed.";
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : tr("No notes yet. Tap to add what you noticed.");
 }

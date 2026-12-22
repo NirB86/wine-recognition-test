@@ -1,7 +1,8 @@
-// The app's own text size (pinch zoom is off, so this is how to make everything bigger).
+
+import { tk } from "./i18n";// The app's own text size (pinch zoom is off, so this is how to make everything bigger).
 // Kept in localStorage so it applies before the first paint; some frames refuse storage: then it's per visit.
 export type TextSize = "normal" | "large" | "larger";
-export const TEXT_SIZES: [TextSize, string][] = [["normal", "Normal"], ["large", "Large"], ["larger", "Larger"]];
+export const TEXT_SIZES: [TextSize, string][] = [["normal", tk("Normal")], ["large", tk("Large")], ["larger", tk("Larger")]];
 const SCALE: Record<TextSize, number> = { normal: 1, large: 1.12, larger: 1.25 };
 
 export function getTextSize(): TextSize {

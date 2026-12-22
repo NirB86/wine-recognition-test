@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { expand, type Dataset } from "../src/lib/dataset";
 import { grapeTannin } from "../src/lib/serving";
-import { enjoyOf, suggestFrom, tempTip, type TasteAnswers } from "../src/lib/suggest";
+import { enjoyOf, reasonText, suggestFrom, tempTip, type TasteAnswers } from "../src/lib/suggest";
 
 const entries = expand(JSON.parse(readFileSync(new URL("../public/data/wines.json", import.meta.url), "utf8")) as Dataset);
 const find = (grape: string, country: string, type = "Red") =>
@@ -14,7 +14,7 @@ const lines: string[] = [];
 const run = (label: string, w: ReturnType<typeof find>, a: TasteAnswers) => {
   const out = suggestFrom(w, a, entries, none);
   lines.push(`\n### ${label}\nTasted: ${w.winery} ${w.name} (${w.grapes[0]}, ${w.country}, ${w.body}, acidity ${w.acidity})\nAnswers: ${JSON.stringify(a)}`);
-  for (const s of out) lines.push(`- ${s.entry.winery} ${s.entry.name} — ${s.entry.body}, acidity ${s.entry.acidity} — ${s.reason}`);
+  for (const s of out) lines.push(`- ${s.entry.winery} ${s.entry.name} — ${s.entry.body}, acidity ${s.entry.acidity} — ${reasonText(s.reason, s.entry)}`);
   return out;
 };
 

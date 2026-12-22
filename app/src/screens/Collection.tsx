@@ -11,6 +11,7 @@ import { avg, db } from "../lib/db";
 import { norm } from "../lib/normalize";
 import { COLOUR_DOT } from "../lib/regions";
 import { vintageLabel, type StoredWine, type Tasting } from "../lib/types";
+import { countryName, plural, tr, tk } from "../lib/i18n";
 
 export interface CollItem {
   w: StoredWine;
@@ -45,8 +46,8 @@ export function useCollection(): CollItem[] | undefined {
   }, []);
 }
 
-const SORT_NAMES: Record<string, string> = { recent: "Recent", rating: "Rating", name: "Name" };
-const COLOURS = ["All", "Red", "White", "Rosé", "Orange", "Sparkling", "Dessert", "Fortified"];
+const SORT_NAMES: Record<string, string> = { recent: tk("Recent"), rating: tk("Rating"), name: tk("Name") };
+const COLOURS = [tk("All"), tk("Red"), tk("White"), tk("Rosé"), tk("Orange"), tk("Sparkling"), tk("Dessert"), tk("Fortified")];
 const matchesColour = (type: string, c: string) =>
   c === "All" || type === c || (c === "Fortified" && type === "Dessert/Port") || (c === "Dessert" && type === "Dessert/Port");
 
@@ -83,10 +84,10 @@ export function Collection() {
     .filter((i) => !qn || norm([i.w.winery, i.w.name, i.w.region, i.w.country, i.w.grapes.join(" "),
       ...i.tastings.flatMap((t) => [t.place, t.people, t.food, t.occasion, t.notes, t.aromas.join(" "), t.aromaOther])].join(" ")).includes(qn))
     .sort((a, b) => sort === "rating" ? (b.rating ?? -1) - (a.rating ?? -1) : sort === "name" ? `${a.w.winery} ${a.w.name}`.localeCompare(`${b.w.winery} ${b.w.name}`) : b.last.localeCompare(a.last));
-  const STATUS_NAMES: Record<string, string> = { tasted: "Tasted", want: "Want to try", stock: "In stock", unfinished: "To finish" };
+  const STATUS_NAMES: Record<string, string> = { tasted: tk("Tasted"), want: tk("Want to try"), stock: tk("In stock"), unfinished: tk("To finish") };
   const active: [string, string][] = [
-    colour !== "All" ? ["colour", colour] : null, country ? ["country", country] : null, grape ? ["grape", grape] : null,
-    status ? ["status", STATUS_NAMES[status] ?? status] : null, region ? ["region", region.split("|")[0] || region.split("|")[1]] : null,
+    colour !== "All" ? ["colour", tr(colour)] : null, country ? ["country", countryName(country)] : null, grape ? ["grape", grape] : null,
+    status ? ["status", tr(STATUS_NAMES[status] ?? status)] : null, region ? ["region", region.split("|")[0] || region.split("|")[1]] : null,
   ].filter((x): x is [string, string] => !!x);
   const activeCount = active.length;
   const unfinished = all.filter((i) => i.tastings.some((t) => !t.complete)).length;
@@ -94,91 +95,88 @@ export function Collection() {
   return (
     <div className="screen with-nav">
       <div className="pad top stack gap-12">
-        <div className="masthead" style={{ minHeight: 44 }}><span className="row gap-8"><LogoMark size={26} /><span className="eyebrow">Cépage · Notes</span></span></div>
-        <h1 className="display" style={{ fontSize: 38, lineHeight: 1.05 }}>Tasting notes</h1>
-        <span className="mono small muted">{all.length} wines · {countries.length} countries · {regions.size} regions</span>
+        <div className="masthead" style={{ minHeight: 44 }}><span className="row gap-8"><LogoMark size={26} /><span className="eyebrow">{tr("Cépage · Notes")}</span></span></div>
+        <h1 className="display" style={{ fontSize: 38, lineHeight: 1.05 }}>{tr("Tasting notes")}</h1>
+        <span className="mono small muted">{[plural(all.length, "1 wine", "{n} wines"), plural(countries.length, "1 country", "{n} countries"), plural(regions.size, "1 region", "{n} regions")].join(" · ")}</span>
       </div>
       <div className="pad" style={{ paddingTop: 16 }}>
-        <label htmlFor="cq" className="sr-only">Search your collection</label>
+        <label htmlFor="cq" className="sr-only">{tr("Search your collection")}</label>
         <div className="field" style={{ height: 46 }}>
           <span className="muted row"><SearchIcon s={18} /></span>
-          <input id="cq" placeholder="Name, place, people, food…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input id="cq" placeholder={tr("Name, place, people, food…")} value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
       </div>
       <div className="row gap-8" style={{ padding: "12px 20px 0", flexWrap: "wrap" }}>
-        <button className={`chip ${activeCount ? "on" : ""}`} onClick={() => setFiltering(true)} style={{ minHeight: 40 }}>
-          Filter{activeCount ? ` · ${activeCount}` : ""}
+        <button className={`chip ${activeCount ? "on" : ""}`} onClick={() => setFiltering(true)} style={{ minHeight: 40 }}>{tr("Filter")}{activeCount ? ` · ${activeCount}` : ""}
         </button>
-        <button className="chip" onClick={() => setFiltering(true)} style={{ minHeight: 40 }}>Sort: {SORT_NAMES[sort] ?? "Recent"}</button>
+        <button className="chip" onClick={() => setFiltering(true)} style={{ minHeight: 40 }}>{tr("Sort:")}{" "}{tr(SORT_NAMES[sort] ?? "Recent")}</button>
         {active.map(([k, label]) => (
-          <button key={k} className="chip" style={{ minHeight: 40, background: "var(--gold-bg)" }} onClick={() => set(k, "")} aria-label={`Remove filter ${label}`}>{label} ✕</button>
+          <button key={k} className="chip" style={{ minHeight: 40, background: "var(--gold-bg)" }} onClick={() => set(k, "")} aria-label={tr("Remove filter {name}", { name: label })}>{label} ✕</button>
         ))}
       </div>
       {filtering && (
-        <Sheet title="Filter and sort" onClose={() => setFiltering(false)}>
+        <Sheet title={tr("Filter and sort")} onClose={() => setFiltering(false)}>
           <div className="stack gap-8">
-            <span className="caps">Colour</span>
+            <span className="caps">{tr("Colour")}</span>
             <div className="chips">
               {COLOURS.map((c) => (
                 <button key={c} className={`chip ${colour === c ? "on" : ""}`} aria-pressed={colour === c} onClick={() => set("colour", c === "All" ? "" : c)}>
-                  <span style={{ width: 10, height: 10, borderRadius: 999, background: c === "All" ? "#5E5650" : COLOUR_DOT[c] }} />{c}
+                  <span style={{ width: 10, height: 10, borderRadius: 999, background: c === "All" ? "#5E5650" : COLOUR_DOT[c] }} />{tr(c)}
                 </button>
               ))}
             </div>
           </div>
           {[
-            { k: "country", label: "Country", opts: countries.map((c) => [c, c]) },
-            { k: "grape", label: "Grape", opts: grapes.map((g) => [g, g]) },
-            { k: "status", label: "Show", opts: [["tasted", "Tasted"], ["want", "Want to try"], ["stock", "In stock"], ["unfinished", "To finish"]] },
-            { k: "sort", label: "Sort", opts: [["recent", "Recent"], ["rating", "Rating"], ["name", "Name"]] },
+            { k: "country", label: tk("Country"), opts: countries.map((c) => [c, countryName(c)]) },
+            { k: "grape", label: tk("Grape"), opts: grapes.map((g) => [g, g]) },
+            { k: "status", label: tk("Show"), opts: [["tasted", tk("Tasted")], ["want", tk("Want to try")], ["stock", tk("In stock")], ["unfinished", tk("To finish")]] },
+            { k: "sort", label: tk("Sort"), opts: [["recent", tk("Recent")], ["rating", tk("Rating")], ["name", tk("Name")]] },
           ].map(({ k, label, opts }) => (
             <label key={k} className="stack gap-6">
-              <span className="caps">{label}</span>
-              <select aria-label={label} className="select" value={params.get(k) ?? (k === "sort" ? "recent" : "")} onChange={(e) => set(k, e.target.value)}>
-                {k !== "sort" && <option value="">Any</option>}
-                {opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              <span className="caps">{tr(label)}</span>
+              <select aria-label={tr(label)} className="select" value={params.get(k) ?? (k === "sort" ? "recent" : "")} onChange={(e) => set(k, e.target.value)}>
+                {k !== "sort" && <option value="">{tr("Any")}</option>}
+                {opts.map(([v, l]) => <option key={v} value={v}>{k === "grape" || k === "country" ? l : tr(l)}</option>)}
               </select>
             </label>
           ))}
           <div className="row gap-10">
-            {activeCount > 0 && <button className="btn" style={{ flex: 1 }} onClick={() => { setParams(new URLSearchParams(sort !== "recent" ? { sort } : {}), { replace: true }); }}>Clear filters</button>}
-            <button className="btn primary" style={{ flex: 1.4 }} onClick={() => setFiltering(false)}>Show {shown.length} {shown.length === 1 ? "wine" : "wines"}</button>
+            {activeCount > 0 && <button className="btn" style={{ flex: 1 }} onClick={() => { setParams(new URLSearchParams(sort !== "recent" ? { sort } : {}), { replace: true }); }}>{tr("Clear filters")}</button>}
+            <button className="btn primary" style={{ flex: 1.4 }} onClick={() => setFiltering(false)}>{plural(shown.length, "Show 1 wine", "Show {n} wines")}</button>
           </div>
         </Sheet>
       )}
 
       {unfinished > 0 && status !== "unfinished" && (
-        <button className="notice" style={{ margin: "14px 20px 0", textAlign: "left", border: 0 }} onClick={() => set("status", "unfinished")}>
-          <span className="gold">{unfinished} tasting{unfinished > 1 ? "s" : ""} to finish</span>
+        <button className="notice" style={{ margin: "14px 20px 0", textAlign: "start", border: 0 }} onClick={() => set("status", "unfinished")}>
+          <span className="gold">{plural(unfinished, "1 tasting to finish", "{n} tastings to finish")}</span>
         </button>
       )}
 
       {items && all.length === 0 && (
-        <p className="pad muted small" style={{ paddingTop: 24 }}>
-          No notes yet. Search or scan a wine, then <b>Tasting it now</b> or <b>Want to try</b>. You can also add wines you remember: type a name on the Cellar tab.
-        </p>
+        <p className="pad muted small" style={{ paddingTop: 24 }}>{tr("No notes yet. Search or scan a wine, then tap “Tasting it now” or “Want to try”. You can also add wines you remember: type a name on the Cellar tab.")}</p>
       )}
-      {items && all.length > 0 && shown.length === 0 && <p className="pad muted small" style={{ paddingTop: 24 }}>No wines match these filters.</p>}
-      {all.some((i) => i.tastings.length) && <Link to="/profile" className="pad small" style={{ display: "block", paddingTop: 14 }}>Your taste profile: favourite grapes, regions and styles ›</Link>}
+      {items && all.length > 0 && shown.length === 0 && <p className="pad muted small" style={{ paddingTop: 24 }}>{tr("No wines match these filters.")}</p>}
+      {all.some((i) => i.tastings.length) && <Link to="/profile" className="pad small" style={{ display: "block", paddingTop: 14 }}>{tr("Your taste profile: favourite grapes, regions and styles ›")}</Link>}
 
       <div className="stack" style={{ padding: "10px 20px 24px" }}>
         {shown.map((i) => {
           const t = i.tastings[0];
-          const note = t?.notes?.trim() || (t?.aromas.length ? t.aromas.slice(0, 3).join(", ").toLowerCase() : "");
+          const note = t?.notes?.trim() || (t?.aromas.length ? t.aromas.slice(0, 3).map((a) => tr(a)).join(", ").toLowerCase() : "");
           return (
             <Link key={i.w.key} to={`/wine/${encodeURIComponent(i.w.key)}/details${i.lastYear !== null ? `?v=${i.lastYear}` : ""}`}
               className="row gap-12" style={{ color: "var(--text)", alignItems: "flex-start", padding: "14px 0", borderBottom: "1px solid var(--border)" }}>
               <div className="stack gap-2 mono" style={{ width: 54, flexShrink: 0, fontSize: 11, color: "var(--muted)" }}>
-                <span>{t ? fmtDate(t.date).replace(/, \d{4}$/, "") : "to try"}</span>
+                <span>{t ? fmtDate(t.date, false) : tr("to try")}</span>
                 <span style={{ fontSize: 18, color: "var(--text)" }}>{i.lastYear !== null ? vintageLabel(i.lastYear) : ""}</span>
               </div>
               <div className="grow stack gap-2">
                 <span className="serif" style={{ fontSize: 18, lineHeight: 1.2 }}>{i.w.name}</span>
-                <span className="tiny muted">{[i.w.winery, i.w.region || i.w.country].filter(Boolean).join(" · ")}</span>
+                <span className="tiny muted">{[i.w.winery, i.w.region || countryName(i.w.country)].filter(Boolean).join(" · ")}</span>
                 {note && <span className="hand" style={{ fontSize: 21, lineHeight: 1.1, color: "var(--gold)" }}>“{note.length > 90 ? `${note.slice(0, 88)}…` : note}”</span>}
               </div>
-              {i.rating !== null ? <span className="stamp" style={{ color: "var(--gold)" }} aria-label={`Rated ${i.rating}`}>{stampText(i.rating)}</span>
-                : <span className="stamp" style={{ color: "var(--muted)", fontSize: 9 }} aria-label="Want to try">try</span>}
+              {i.rating !== null ? <span className="stamp" style={{ color: "var(--gold)" }} aria-label={tr("Rated {n}", { n: i.rating })}>{stampText(i.rating)}</span>
+                : <span className="stamp" style={{ color: "var(--muted)", fontSize: 9 }} aria-label={tr("Want to try")}>{tr("try")}</span>}
             </Link>
           );
         })}

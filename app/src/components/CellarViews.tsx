@@ -6,12 +6,13 @@ import { regionTheme } from "../lib/regions";
 import { vintageLabel } from "../lib/types";
 import { LabelThumb } from "./LabelCard";
 import { Flag } from "./RegionHero";
+import { countryName, plural, tk, tr } from "../lib/i18n";
 
 export type HomeView = "labels" | "list" | "country";
 export const HOME_VIEWS: { v: HomeView; label: string; icon: ReactElement }[] = [
-  { v: "labels", label: "Labels", icon: <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><g fill="currentColor"><rect x="1" y="1" width="4.4" height="6" /><rect x="6.8" y="1" width="4.4" height="6" /><rect x="12.6" y="1" width="4.4" height="6" /><rect x="1" y="10" width="4.4" height="6" /><rect x="6.8" y="10" width="4.4" height="6" /><rect x="12.6" y="10" width="4.4" height="6" /></g></svg> },
-  { v: "list", label: "List", icon: <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><g fill="currentColor"><rect x="1" y="2" width="3.4" height="4" /><rect x="6" y="3" width="11" height="2" /><rect x="1" y="7.5" width="3.4" height="4" /><rect x="6" y="8.5" width="11" height="2" /><rect x="1" y="13" width="3.4" height="4" /><rect x="6" y="14" width="11" height="2" /></g></svg> },
-  { v: "country", label: "By country", icon: <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><g fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="9" cy="9" r="7.2" /><ellipse cx="9" cy="9" rx="3.2" ry="7.2" /><path d="M2 9h14M3.2 5h11.6M3.2 13h11.6" /></g></svg> },
+  { v: "labels", label: tk("Labels"), icon: <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><g fill="currentColor"><rect x="1" y="1" width="4.4" height="6" /><rect x="6.8" y="1" width="4.4" height="6" /><rect x="12.6" y="1" width="4.4" height="6" /><rect x="1" y="10" width="4.4" height="6" /><rect x="6.8" y="10" width="4.4" height="6" /><rect x="12.6" y="10" width="4.4" height="6" /></g></svg> },
+  { v: "list", label: tk("List"), icon: <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><g fill="currentColor"><rect x="1" y="2" width="3.4" height="4" /><rect x="6" y="3" width="11" height="2" /><rect x="1" y="7.5" width="3.4" height="4" /><rect x="6" y="8.5" width="11" height="2" /><rect x="1" y="13" width="3.4" height="4" /><rect x="6" y="14" width="11" height="2" /></g></svg> },
+  { v: "country", label: tk("By country"), icon: <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><g fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="9" cy="9" r="7.2" /><ellipse cx="9" cy="9" rx="3.2" ry="7.2" /><path d="M2 9h14M3.2 5h11.6M3.2 13h11.6" /></g></svg> },
 ];
 
 export function getHomeView(): HomeView {
@@ -28,17 +29,17 @@ export function setHomeView(v: HomeView) {
 export function WineRow({ item }: { item: CollItem }) {
   const { w } = item;
   const year = item.lastYear;
-  const where = [w.region, w.country].filter(Boolean).join(", ");
+  const where = [w.region, countryName(w.country)].filter(Boolean).join(", ");
   return (
     <Link to={`/wine/${encodeURIComponent(w.key)}/details${year !== null ? `?v=${year}` : ""}`} className="wine-row">
       <LabelThumb item={item} size={40} />
       <div className="stack grow" style={{ minWidth: 0, gap: 2 }}>
         <span className="wine-row-title">{w.winery} <i>{w.name}</i></span>
-        <span className="tiny muted wine-row-sub">{[where, year !== null ? vintageLabel(year) : "", w.type].filter(Boolean).join(" · ")}</span>
+        <span className="tiny muted wine-row-sub">{[where, year !== null ? vintageLabel(year) : "", tr(w.type)].filter(Boolean).join(" · ")}</span>
       </div>
       <div className="stack" style={{ alignItems: "flex-end", gap: 2, flexShrink: 0 }}>
-        {item.rating !== null ? <b className="gold">★ {item.rating}</b> : item.want ? <span className="tiny gold" style={{ fontWeight: 600 }}>Want to try</span> : null}
-        {item.bottles > 0 && <span className="tiny muted">×{item.bottles} in stock</span>}
+        {item.rating !== null ? <b className="gold">★ {item.rating}</b> : item.want ? <span className="tiny gold" style={{ fontWeight: 600 }}>{tr("Want to try")}</span> : null}
+        {item.bottles > 0 && <span className="tiny muted">{tr("×{n} in stock", { n: item.bottles })}</span>}
       </div>
     </Link>
   );
@@ -52,7 +53,7 @@ export function CellarList({ items }: { items: CollItem[] }) {
 export function CellarByCountry({ items }: { items: CollItem[] }) {
   const groups = new Map<string, CollItem[]>();
   for (const i of items) {
-    const c = i.w.country || "Somewhere else";
+    const c = i.w.country || tk("Somewhere else");
     groups.set(c, [...(groups.get(c) ?? []), i]);
   }
   const sorted = [...groups.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
@@ -62,7 +63,7 @@ export function CellarByCountry({ items }: { items: CollItem[] }) {
         <section key={country} className="stack gap-8">
           <h3 className="row gap-8 country-head">
             <Flag t={regionTheme("", country === "Somewhere else" ? "" : country)} w={24} h={16} />
-            <span>{country}</span><span className="muted tiny" style={{ marginLeft: "auto" }}>{list.length} {list.length === 1 ? "wine" : "wines"}</span>
+            <span>{country === "Somewhere else" ? tr(country) : countryName(country)}</span><span className="muted tiny" style={{ marginInlineStart: "auto" }}>{plural(list.length, "1 wine", "{n} wines")}</span>
           </h3>
           <CellarList items={list} />
         </section>
