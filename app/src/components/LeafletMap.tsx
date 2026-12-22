@@ -83,7 +83,10 @@ export function LeafletMap({ pins, onPick, height, zoom, interactive = true, fit
       });
       if (p.selected) L.circleMarker(p.pos, { radius: p.size / 2 + 7, stroke: false, fillColor: "#8C2F2B", fillOpacity: 0.2, interactive: false }).addTo(g);
       if (p.label) c.bindTooltip(p.label, { direction: "right", offset: [p.size / 2 + 2, 0], className: "pin-label", permanent: pins.length <= 12 });
-      if (onPick) c.on("click", () => onPick(p.id));
+      if (onPick) {
+        c.on("click", () => onPick(p.id));
+        L.circleMarker(p.pos, { radius: 22, stroke: false, fillOpacity: 0, interactive: true }).on("click", () => onPick(p.id)).addTo(g);
+      }
       c.addTo(g);
     }
     // Refit while pins keep arriving (positions are looked up one by one), not when the selection changes.

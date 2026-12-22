@@ -162,8 +162,12 @@ const typeSearch = async (text) => {
     await page.goto(BASE + '#/map');
     await page.getByText('Wine passport').waitFor();
     await page.locator('path.leaflet-interactive').first().waitFor({ timeout: 15000 });
-    await page.locator('path.leaflet-interactive').first().click({ force: true });
-    await page.getByRole('link', { name: 'Show these wines' }).waitFor();
+    // Pins can still be moving while region positions arrive: tap again until the card opens.
+    for (let i = 0; i < 6 && !(await page.getByRole('link', { name: 'Show these wines' }).isVisible()); i++) {
+      await page.waitForTimeout(800);
+      await page.locator('path.leaflet-interactive').first().click({ force: true });
+    }
+    await page.getByRole('link', { name: 'Show these wines' }).waitFor({ timeout: 5000 });
     await page.waitForTimeout(2500);
     await page.screenshot({ path: S + '15-map.png' });
     await page.getByRole('link', { name: 'Show these wines' }).click();
@@ -187,6 +191,20 @@ const typeSearch = async (text) => {
     await page.goto(BASE + '#/collection');
     await page.getByText('Origem Merlot').first().waitFor();
     if (await page.getByText('Domaine Imaginaire Cuvee Zzyzx').count()) throw new Error('still listed');
+  });
+
+  await step('move a tasting to the right wine', async () => {
+    await page.goto(BASE + '#/collection');
+    await page.getByText('Origem Merlot').first().click();
+    await page.locator('a[href*="/taste?"][href*="id="]').first().click();
+    await page.getByRole('button', { name: 'Wrong wine? Move this tasting' }).click();
+    await page.getByLabel('Search for the right wine').fill('casa valduga terroir merlot');
+    await page.getByRole('button', { name: /Terroir Merlot/ }).first().click();
+    await page.getByRole('button', { name: /^Move to / }).click();
+    await page.waitForURL(/details/);
+    await page.getByText('Your tastings').waitFor();
+    await page.getByRole('heading', { name: /Terroir Merlot/ }).waitFor();
+    await page.screenshot({ path: S + '16-moved.png' });
   });
 
   await step('offline: app and search still work', async () => {

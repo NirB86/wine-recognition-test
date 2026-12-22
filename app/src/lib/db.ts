@@ -91,6 +91,22 @@ export async function deleteWine(key: string) {
   onLocalChange();
 }
 
+/**
+ * Move a tasting to another wine (when a scan or a tap picked the wrong one). The label photo
+ * comes along if the new wine has none. The old wine leaves the cellar once nothing is left on it.
+ */
+export async function moveTasting(id: string, to: WineEntry | StoredWine, year: number) {
+  const t = await db.tastings.get(id);
+  if (!t) return;
+  const target = await ensureWine(to);
+  const oldWine = await db.wines.get(t.wineKey);
+  const oldLabel = (await db.vintages.get(`${t.wineKey}|${t.year}`))?.labelPhotoId ?? oldWine?.labelPhotoId;
+  const v = await ensureVintage(target.key, year, { want: false });
+  if (oldLabel && !v.labelPhotoId) await db.vintages.update(v.id, { labelPhotoId: oldLabel, updatedAt: now() });
+  if (oldLabel && !target.labelPhotoId) await db.wines.update(target.key, { labelPhotoId: oldLabel });
+  await db.tastings.update(id, { wineKey: target.key, year, updatedAt: now() });
+}
+
 export const uid = () =>
   (crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
 export const now = () => new Date().toISOString();

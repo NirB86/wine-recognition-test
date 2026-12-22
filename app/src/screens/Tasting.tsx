@@ -6,6 +6,7 @@ import { Flag } from "../components/RegionHero";
 import { CameraIcon } from "../components/Icons";
 import { Photo, Spinner } from "../components/bits";
 import { Sheet } from "../components/Sheet";
+import { MoveTasting } from "../components/MoveTasting";
 import { VintagePicker } from "./Scan";
 import { db, deleteTasting, ensureVintage, ensureWine, now, savePhoto, today, uid } from "../lib/db";
 import { useWine } from "../lib/hooks";
@@ -41,6 +42,7 @@ export function TastingForm() {
   const [otherOpen, setOtherOpen] = useState(false);
   const [error, setError] = useState("");
   const [askDelete, setAskDelete] = useState(false);
+  const [moving, setMoving] = useState(false);
   const photoRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -232,6 +234,15 @@ export function TastingForm() {
         <button className="btn primary" style={{ borderRadius: 12 }} onClick={() => save(true)}>Save tasting</button>
         <button className="btn link" onClick={() => save(false)}>Save now, finish later</button>
         {editId && <button className="btn link" style={{ color: "var(--danger)" }} onClick={() => setAskDelete(true)}>Delete tasting</button>}
+        {editId && existing && <button className="btn link" onClick={async () => {
+          // Keep what was changed on this form before moving it.
+          if (t.rating) await db.tastings.put({ ...t, year: year ?? t.year, updatedAt: now() });
+          setMoving(true);
+        }}>Wrong wine? Move this tasting</button>}
+        {moving && existing && (
+          <MoveTasting tastingId={existing.id} fromKey={key} year={existing.year} onClose={() => setMoving(false)}
+            onDone={(k, y) => nav(`/wine/${encodeURIComponent(k)}/details?v=${y}`, { replace: true })} />
+        )}
         {askDelete && (
           <Sheet title="Delete this tasting?" onClose={() => setAskDelete(false)}>
             <p className="small muted">The stars, notes and photos of this tasting will be gone. The wine stays in your cellar.</p>
