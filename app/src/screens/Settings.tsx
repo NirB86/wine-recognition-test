@@ -12,10 +12,12 @@ import { download, exportAll, importAll } from "../lib/exportData";
 import { syncNow } from "../lib/sync";
 import { applyTextSize, getTextSize, TEXT_SIZES, type TextSize } from "../lib/textSize";
 import { useDataset } from "../lib/hooks";
+import { setExtras, useExtras } from "../lib/extras";
 import { CURRENCIES, LANGS, currency, currencySign, currentLang, locale, plural, setCurrency, setLang, tr, tk } from "../lib/i18n";
 
 export function Settings() {
   const nav = useNavigate();
+  const extras = useExtras();
   const { hash } = useLocation();
   // More → "Friends and sharing" opens Settings at that section.
   useEffect(() => {
@@ -147,6 +149,13 @@ export function Settings() {
               ))}
             </div>
           </div>
+          <label className="row gap-12" style={{ alignItems: "flex-start", cursor: "pointer" }}>
+            <input type="checkbox" checked={extras} onChange={(e) => setExtras(e.target.checked)} style={{ width: 22, height: 22, marginTop: 2, accentColor: "var(--gold)" }} />
+            <span className="stack gap-2">
+              <span style={{ fontWeight: 600 }}>{tr("Extra features")}</span>
+              <span className="tiny muted">{tr("Price, shop and when to drink for your bottles, and merging two copies of a wine.")}</span>
+            </span>
+          </label>
         </section>
 
         <section className="stack gap-12" aria-labelledby="backup-head">

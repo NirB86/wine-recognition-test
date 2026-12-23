@@ -261,7 +261,7 @@ export function Home() {
             ))}
           </div>
           {all.length > 1 && <label className="row gap-6 tiny muted" style={{ minWidth: 0, flexShrink: 1 }}>{tr("Sort")}<select aria-label={tr("Sort the wall")} value={sort} onChange={(e) => setSort(e.target.value)} className="sort-select">
-              {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{tr(v.label)}</option>)}
+              {Object.entries(SORTS).filter(([k]) => (k !== "price" || all.some((i) => i.price)) && (k !== "drinkBy" || all.some((i) => i.drinkBy !== null))).map(([k, v]) => <option key={k} value={k}>{tr(v.label)}</option>)}
             </select>
           </label>}
         </div>

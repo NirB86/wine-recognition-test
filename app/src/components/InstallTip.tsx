@@ -27,6 +27,7 @@ const platform = () => {
 };
 
 export function InstallHelp({ onClose }: { onClose: () => void }) {
+  useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [onClose]);
   const p = platform();
   const installed = isInstalled();
   async function install() {
@@ -65,7 +66,7 @@ export function InstallHelp({ onClose }: { onClose: () => void }) {
             {p === "ios" && <p className="tiny muted">{tr("On iPhone this works in Safari. In another browser, open the link in Safari first.")}</p>}
           </>
         )}
-        <button className="btn" onClick={onClose}>{tr(installed ? "Close" : "Not now")}</button>
+        <button className="btn" onClick={onClose}>{installed ? tr("Close") : tr("Not now")}</button>
       </div>
     </div>
   );

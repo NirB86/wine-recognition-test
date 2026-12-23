@@ -284,6 +284,16 @@ const typeSearch = async (text) => {
     await page.getByRole('heading', { name: 'Tasting notes' }).waitFor();
   });
 
+  await step('extra features start off, and the switch turns them on', async () => {
+    await page.goto(BASE + '#/collection');
+    await page.getByText('Origem Merlot').first().click();
+    await page.getByRole('button', { name: 'One bottle more' }).waitFor();
+    if (await page.getByRole('button', { name: /Price, shop, when to drink/ }).count()) throw new Error('price button shown to a new user');
+    if (await page.getByRole('button', { name: 'Merge with another wine' }).count()) throw new Error('merge shown to a new user');
+    await page.goto(BASE + '#/settings');
+    await page.getByLabel(/Extra features/).check();
+  });
+
   await step('bottles in stock, drinking window, wall badge', async () => {
     await page.goto(BASE + '#/collection');
     await page.getByText('Origem Merlot').first().click();

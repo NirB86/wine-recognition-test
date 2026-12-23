@@ -1,5 +1,6 @@
 // "In your cellar": bottles owned of one vintage, with price, shop, drinking window and, for the
 // want list, who recommended it. Shown on the wine's page for the vintage that is selected.
+import { useExtras } from "../lib/extras";
 import { useState } from "react";
 import { changeBottles, ensureVintage, ensureWine } from "../lib/db";
 import type { AnyWine } from "../lib/hooks";
@@ -37,6 +38,7 @@ export function drinkWindow(v?: Pick<Vintage, "drinkFrom" | "drinkTo">, thisYear
 
 export function CellarBox({ w, year, v, onPickVintage }: { w: AnyWine; year: number | null; v?: Vintage; onPickVintage: () => void }) {
   const [edit, setEdit] = useState(false);
+  const extras = useExtras();
   const n = v?.bottles ?? 0;
   const want = !!v?.want;
 
@@ -82,8 +84,8 @@ export function CellarBox({ w, year, v, onPickVintage }: { w: AnyWine; year: num
           onClick={async () => { await ensureWine(w); await ensureVintage(w.key, year, { want: !want }); }}>
           {want ? tr("✓ On my want list") : tr("+ Want to try")}
         </button>
-        <button className="chip" style={{ minHeight: 40 }} onClick={() => setEdit(true)}>{tr("Price, shop, when to drink…")}</button>
-        {n > 0 && !v?.price && !v?.shop && (
+        {extras && <button className="chip" style={{ minHeight: 40 }} onClick={() => setEdit(true)}>{tr("Price, shop, when to drink…")}</button>}
+        {extras && n > 0 && !v?.price && !v?.shop && (
           <button className="chip add" style={{ minHeight: 40 }} onClick={() => setEdit(true)}>{tr("+ Where bought, price")}</button>
         )}
         {n > 0 && !v?.drinkTo && (

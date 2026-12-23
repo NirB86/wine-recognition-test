@@ -16,6 +16,7 @@ import { VintagePicker } from "./Scan";
 import { BackIcon, BookmarkIcon, CameraIcon, SearchIcon, ShareIcon } from "../components/Icons";
 import { Photo, Spinner, stars } from "../components/bits";
 import { TastingLine, WineAnswer } from "./Result";
+import { useExtras } from "../lib/extras";
 import { FriendsOnWine } from "../components/FriendsBits";
 import { AiError, shrinkImage, wineSummary } from "../lib/ai";
 import { avg, db, deleteWine, ensureVintage, ensureWine, now, savePhoto } from "../lib/db";
@@ -142,6 +143,7 @@ export function WineCard() {
   const [askRemove, setAskRemove] = useState(false);
   const [merging, setMerging] = useState(false);
   const stored = useLiveQuery(async () => !!(await db.wines.get(key)), [key]);
+  const extras = useExtras();
 
   useEffect(() => {
     if (!w) return;
@@ -346,7 +348,7 @@ export function WineCard() {
         <a href={buy} target="_blank" rel="noreferrer" className="btn"><SearchIcon s={16} />{tr("Find online")}</a>
         {stored && (
           <div className="row gap-16" style={{ justifyContent: "center", flexWrap: "wrap" }}>
-            <button className="btn link" onClick={() => setMerging(true)}>{tr("Merge with another wine")}</button>
+            {extras && <button className="btn link" onClick={() => setMerging(true)}>{tr("Merge with another wine")}</button>}
             <button className="btn link" style={{ color: "var(--danger)" }} onClick={() => setAskRemove(true)}>{tr("Remove from my cellar")}</button>
           </div>
         )}

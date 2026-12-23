@@ -10,6 +10,7 @@ import { currentLang, tr } from "../lib/i18n";
 const screenOf = (path: string) => path.replace(/[?#].*$/, "").slice(0, 200);
 
 export function FeedbackPanel({ onClose }: { onClose: () => void }) {
+  useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [onClose]);
   const loc = useLocation();
   const [text, setText] = useState("");
   const [state, setState] = useState<"" | "busy" | "sent" | "queued">("");
@@ -52,6 +53,7 @@ export function FeedbackPanel({ onClose }: { onClose: () => void }) {
 export function FeedbackButton() {
   const loc = useLocation();
   const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [loc.pathname]); // moving on closes it
   if (loc.pathname.startsWith("/capture")) return null; // the camera screen has no room for it
   return (
     <>

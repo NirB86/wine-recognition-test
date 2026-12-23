@@ -80,6 +80,7 @@ npm run dev          # http://localhost:5173; /api/claude works too if the two e
 npm test             # search, hints, sync, sharing, drink-by and more (unit tests)
 npm run build && npx vite preview --port 4173 &
 node tests/e2e.cjs   # walks every screen at 390×844 in Chromium, with /api/claude stubbed
+node tests/live-smoke.cjs  # the live site as a first-time visitor (saves nothing); also runs after each deploy
 ```
 
 Sync test: two phones against a local Supabase (needs Docker).
@@ -133,6 +134,14 @@ When the app runs inside Claude (the preview artifact) and no Vercel passcode is
 ## Without Claude
 
 The app reads the words on the label itself with a free text reader that runs on the phone (`src/lib/ocr.ts`, Tesseract, about 7 MB downloaded the first time). It reads words, not meaning, and generic label words (Reserva, Classico, Superiore…) count for little, so the producer and the wine's own name decide. On the 100 test labels the right wine comes first 45 times and is in the top 5 61 times. The search box also has a **Paste** button for text copied with the phone's Live Text or Google Lens, which reads better.
+
+## Extra features
+
+Price, shop and drinking window on bottles, and merging two copies of a wine, are behind *Settings → Preferences → Extra features*. The switch is off for new people, so there are fewer buttons while they learn the app, and on for anyone who already saved a price, shop or drinking window. Spending, the drink-soon reminder and the Price / Drink by sorting show up by themselves once there is data for them.
+
+## Wine list clean-up
+
+`python3 scripts/merge_wineries.py` (add `--write` to save) merges spellings of the same winery within a country: "Yatir" and "Yatir Winery", "Galil Mountain" and "Galil Mountain Winery (יקב הרי גליל)". When one spelling carries a Hebrew name, it is kept, so Hebrew search finds all of that winery's wines. "Domaine", "Château" and "Tenuta" count as part of the name, because they can mark different estates. Run it after rebuilding the list.
 
 ## Feedback from friends
 

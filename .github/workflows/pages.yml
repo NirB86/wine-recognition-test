@@ -1,4 +1,4 @@
-# Builds the app and puts it on GitHub Pages on every push to main.
+# Builds the app, puts it on GitHub Pages on every push to main, then checks the live site.
 name: Deploy app to GitHub Pages
 on:
   push:
@@ -41,3 +41,20 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+  # The live site, as a first-time visitor sees it (app/tests/live-smoke.cjs; saves nothing).
+  # A failure here means the deploy went out but something is broken: GitHub emails you.
+  check-live:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: app/tests
+      - run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
+      - run: node tests/live-smoke.cjs
+        env:
+          BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
