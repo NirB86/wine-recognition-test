@@ -1,4 +1,5 @@
 // Other ways to see the cellar on Home: a list, and the list grouped by country. (The label wall is LabelCard.)
+import { drinkTone, TONE_COLOUR } from "./CellarBox";
 import type { ReactElement } from "react";
 import { Link } from "react-router-dom";
 import type { CollItem } from "../screens/Collection";
@@ -40,6 +41,10 @@ export function WineRow({ item }: { item: CollItem }) {
       <div className="stack" style={{ alignItems: "flex-end", gap: 2, flexShrink: 0 }}>
         {item.rating !== null ? <b className="gold">★ {num(item.rating)}</b> : item.want ? <span className="tiny gold" style={{ fontWeight: 600 }}>{tr("Want to try")}</span> : null}
         {item.bottles > 0 && <span className="tiny muted">{tr("×{n} in stock", { n: item.bottles })}</span>}
+        {item.drinkBy !== null && (() => {
+          const tone = drinkTone(undefined, item.drinkBy)!;
+          return <span className="tiny" style={{ color: TONE_COLOUR[tone], fontWeight: tone === "ready" ? 400 : 600 }}>{tr("drink by {year}", { year: item.drinkBy })}</span>;
+        })()}
       </div>
     </Link>
   );

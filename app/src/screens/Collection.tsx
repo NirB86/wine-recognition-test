@@ -20,6 +20,8 @@ export interface CollItem {
   want: boolean;
   /** Bottles owned, all vintages. */
   bottles: number;
+  /** The earliest "drink by" year among the vintages you own; null if none is set. */
+  drinkBy: number | null;
   rating: number | null;
   lastYear: number | null;
   last: string; // latest activity, for sorting
@@ -32,14 +34,19 @@ export function useCollection(): CollItem[] | undefined {
     for (const t of tastings) byWine.set(t.wineKey, [...(byWine.get(t.wineKey) ?? []), t]);
     const wants = new Set(vintages.filter((v) => v.want).map((v) => v.wineKey));
     const stock = new Map<string, number>();
-    for (const v of vintages) if ((v.bottles ?? 0) > 0) stock.set(v.wineKey, (stock.get(v.wineKey) ?? 0) + v.bottles!);
+    const drinkBy = new Map<string, number>();
+    for (const v of vintages) {
+      if ((v.bottles ?? 0) <= 0) continue;
+      stock.set(v.wineKey, (stock.get(v.wineKey) ?? 0) + v.bottles!);
+      if (v.drinkTo) drinkBy.set(v.wineKey, Math.min(drinkBy.get(v.wineKey) ?? Infinity, v.drinkTo));
+    }
     return wines
       .filter((w) => byWine.has(w.key) || wants.has(w.key) || stock.has(w.key))
       .map((w) => {
         const ts = (byWine.get(w.key) ?? []).sort((a, b) => b.date.localeCompare(a.date));
         const vs = vintages.filter((v) => v.wineKey === w.key).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
         return {
-          w, tastings: ts, want: wants.has(w.key), bottles: stock.get(w.key) ?? 0, rating: avg(ts.map((t) => t.rating)),
+          w, tastings: ts, want: wants.has(w.key), bottles: stock.get(w.key) ?? 0, drinkBy: drinkBy.get(w.key) ?? null, rating: avg(ts.map((t) => t.rating)),
           lastYear: ts[0]?.year ?? vs[0]?.year ?? null,
           last: [ts[0]?.date ?? "", vs[0]?.updatedAt ?? "", w.createdAt].sort().reverse()[0],
         };

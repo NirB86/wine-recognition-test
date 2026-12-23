@@ -256,6 +256,11 @@ const typeSearch = async (text) => {
     await page.getByText('2 bottles', { exact: true }).waitFor();
     await page.getByRole('button', { name: /Price, shop, when to drink/ }).click();
     await page.getByLabel('Price a bottle').fill('89');
+    const usual = page.getByRole('button', { name: /Use the usual window: \d{4}–\d{4}/ });
+    const [, uFrom, uTo] = (await usual.textContent()).match(/(\d{4})–(\d{4})/);
+    await usual.click();
+    if ((await page.getByLabel('Drink from').inputValue()) !== uFrom || (await page.getByLabel('Drink by').inputValue()) !== uTo) throw new Error('usual window not filled');
+    console.log('     usual window', uFrom, uTo);
     await page.getByLabel('Drink from').fill('2020');
     await page.getByLabel('Drink by').fill('2099');
     await page.locator('.sheet').getByRole('button', { name: 'Save', exact: true }).click();
@@ -268,6 +273,21 @@ const typeSearch = async (text) => {
     await page.getByRole('group', { name: 'Your cellar in numbers' }).getByText(/2\s*bottles/).waitFor();
     await page.getByLabel('Sort the wall').selectOption('rating');
     await page.screenshot({ path: S + '18-wall-stock.png' });
+    // Drink by: this year makes it "drink soon" on the wine page, the wall and the filter.
+    const thisYear = String(new Date().getFullYear());
+    await page.goto(BASE + '#/collection');
+    await page.getByText('Origem Merlot').first().click();
+    await page.getByRole('button', { name: /Price, shop, when to drink/ }).click();
+    await page.getByLabel('Drink by').fill(thisYear);
+    await page.locator('.sheet').getByRole('button', { name: 'Save', exact: true }).click();
+    await page.getByText('Last year of its window').waitFor();
+    await page.goto(BASE + '#/');
+    await page.getByRole('button', { name: 'Drink soon' }).click();
+    await page.getByRole('link', { name: new RegExp('Origem Merlot.*drink by ' + thisYear) }).waitFor();
+    await page.locator('.drink-tag.soon').first().waitFor();
+    await page.getByLabel('Sort the wall').selectOption('drinkBy');
+    await page.screenshot({ path: S + '18b-drink-soon.png' });
+    await page.getByRole('button', { name: 'All' }).click();
   });
 
   await step('tasting: quick note, rating word, opened a bottle', async () => {

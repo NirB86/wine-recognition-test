@@ -1,4 +1,5 @@
 // One bottle on the label wall: its label photo, or a drawn label in the wine's colour.
+import { drinkTone } from "./CellarBox";
 import { Link } from "react-router-dom";
 import { usePhotoUrl } from "./bits";
 import type { CollItem } from "../screens/Collection";
@@ -102,7 +103,7 @@ export function LabelCard({ item }: { item: CollItem }) {
   const note = raw.length > 34 ? `${raw.slice(0, 32).trimEnd()}…` : raw;
   return (
     <Link to={`/wine/${encodeURIComponent(w.key)}/details${year !== null ? `?v=${year}` : ""}`} className="label-card"
-      aria-label={[`${w.winery} ${w.name}${year ? ` ${vintageLabel(year)}` : ""}`, item.rating !== null ? tr("rated {n}", { n: item.rating }) : item.want ? tr("want to try") : "", item.bottles ? plural(item.bottles, "1 bottle in stock", "{n} bottles in stock") : ""].filter(Boolean).join(", ")}>
+      aria-label={[`${w.winery} ${w.name}${year ? ` ${vintageLabel(year)}` : ""}`, item.rating !== null ? tr("rated {n}", { n: item.rating }) : item.want ? tr("want to try") : "", item.bottles ? plural(item.bottles, "1 bottle in stock", "{n} bottles in stock") + (item.drinkBy !== null ? `, ${tr("drink by {year}", { year: item.drinkBy })}` : "") : ""].filter(Boolean).join(", ")}>
       <div className="face" style={{ background: bg, color: ink, transform: `rotate(${TILTS[h % TILTS.length]})`, padding: photo ? 0 : 7 }}>
         {photo ? (
           <img src={photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
@@ -114,6 +115,7 @@ export function LabelCard({ item }: { item: CollItem }) {
           </div>
         )}
         {item.bottles > 0 && <span className="bottles-badge" aria-hidden="true">×{item.bottles}</span>}
+        {item.drinkBy !== null && <span className={`drink-tag ${drinkTone(undefined, item.drinkBy) ?? ""}`} aria-hidden="true">{tr("by {year}", { year: item.drinkBy })}</span>}
         {item.rating !== null ? <span className="stamp" aria-hidden="true">{stampText(item.rating)}</span>
           : item.want ? <span className="stamp" aria-hidden="true" style={{ fontSize: 9 }}>{tr("try")}</span> : null}
       </div>

@@ -380,3 +380,8 @@ input, textarea { unicode-bidi: plaintext; text-align: start; }
 .welcome-dots { display: flex; justify-content: center; gap: 10px; }
 .welcome-dots button { width: 9px; height: 9px; padding: 0; border-radius: 50%; border: 1px solid var(--text); background: transparent; }
 .welcome-dots button.on { background: var(--text); }
+
+/* "by 2027" on a label in the cellar wall: when the bottles you own should be drunk by. */
+.label-card .drink-tag { position: absolute; top: -8px; inset-inline-end: -6px; font-family: var(--sans); font-size: 10px; font-weight: 600; padding: 2px 6px; background: var(--surface); color: var(--soft); border: 1px solid var(--line, #d8cfc0); unicode-bidi: isolate; }
+.label-card .drink-tag.soon { background: var(--gold); border-color: var(--gold); color: #fbf8f2; }
+.label-card .drink-tag.past { background: var(--danger); border-color: var(--danger); color: #fbf8f2; }

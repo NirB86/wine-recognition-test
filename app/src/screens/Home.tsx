@@ -286,6 +286,8 @@ export function Home() {
 const FILTERS: { id: string; label: string; test: (i: CollItem) => boolean }[] = [
   { id: "All", label: tk("All"), test: () => true },
   { id: "stock", label: tk("In stock"), test: (i) => i.bottles > 0 },
+  // This year or next is the last of its window, or it's already past.
+  { id: "soon", label: tk("Drink soon"), test: (i) => i.drinkBy !== null && i.drinkBy <= new Date().getFullYear() + 1 },
   { id: "want", label: tk("Want to try"), test: (i) => i.want },
   { id: "Red", label: "Red", test: (i) => i.w.type === "Red" },
   { id: "White", label: "White", test: (i) => i.w.type === "White" },
@@ -301,6 +303,7 @@ const SORTS: Record<string, { label: string; cmp: (a: CollItem, b: CollItem) => 
   country: { label: tk("Country"), cmp: (a, b) => (!a.w.country ? 1 : 0) - (!b.w.country ? 1 : 0) || compare(countryName(a.w.country), countryName(b.w.country)) || byName(a, b) },
   vintage: { label: tk("Vintage"), cmp: (a, b) => (b.lastYear ?? -1) - (a.lastYear ?? -1) || byName(a, b) },
   name: { label: tk("Name"), cmp: byName },
+  drinkBy: { label: tk("Drink by"), cmp: (a, b) => (a.drinkBy ?? 9999) - (b.drinkBy ?? 9999) || b.bottles - a.bottles || byName(a, b) },
 };
 
 /** One line under the counts: is this cellar backed up? */

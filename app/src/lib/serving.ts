@@ -26,6 +26,8 @@ export interface Serving {
   decantCard: string | null;
   open: string | null;
   drink: { verdict: "now" | "wait" | "soon" | "past" | "any"; text: string };
+  /** The usual drinking window for this style and grape, in years; null without a vintage. */
+  window: { from: number; to: number } | null;
   food: string[]; // dishes to try
   avoid: string[]; // with a reason each
   leftovers: string;
@@ -196,7 +198,8 @@ export function serving(w: ServeInput, now = new Date().getFullYear()): Serving 
           : kind === "red" ? (tannin >= 2 ? tr("Keeps 3–5 days, corked, in a cool place (or the fridge; warm it up a little before pouring).") : tr("Keeps 2–3 days, corked, in the fridge."))
             : tr("Keeps 3–5 days, corked, in the fridge.");
 
-  return { temp, glass, decant, decantShort, decantCard, open, drink, food: food.slice(0, 8), avoid: avoid.slice(0, 5), leftovers };
+  return {
+    window: w.year ? { from: w.year + from, to: w.year + to } : null, temp, glass, decant, decantShort, decantCard, open, drink, food: food.slice(0, 8), avoid: avoid.slice(0, 5), leftovers };
 }
 
 function defaultDishes(kind: ReturnType<typeof kindOf>, body: number): string[] {

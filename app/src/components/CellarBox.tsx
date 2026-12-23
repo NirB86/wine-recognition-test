@@ -5,15 +5,29 @@ import { changeBottles, ensureVintage, ensureWine } from "../lib/db";
 import type { AnyWine } from "../lib/hooks";
 import { vintageLabel, type Vintage } from "../lib/types";
 import { Sheet } from "./Sheet";
+import { serving, type ServeInput } from "../lib/serving";
 import { plural, tr } from "../lib/i18n";
 
-/** "Ready to drink", "Wait until 2028", "Drink soon" or nothing. */
+export type DrinkTone = "wait" | "ready" | "soon" | "past";
+
+/** Where this year falls in a drinking window: wait, ready, soon (this or next year is the last) or past. */
+export function drinkTone(drinkFrom?: number, drinkTo?: number, thisYear = new Date().getFullYear()): DrinkTone | null {
+  if (!drinkFrom && !drinkTo) return null;
+  if (drinkFrom && thisYear < drinkFrom) return "wait";
+  if (drinkTo && thisYear > drinkTo) return "past";
+  if (drinkTo && drinkTo - thisYear <= 1) return "soon";
+  return "ready";
+}
+export const TONE_COLOUR: Record<DrinkTone, string> = { wait: "var(--muted)", ready: "var(--green, #2F5D44)", soon: "var(--gold)", past: "var(--danger)" };
+
+/** "Ready to drink · by 2030", "Wait until 2028", "Drink soon: by 2026" or nothing. */
 export function drinkWindow(v?: Pick<Vintage, "drinkFrom" | "drinkTo">, thisYear = new Date().getFullYear()): string {
-  if (!v || (!v.drinkFrom && !v.drinkTo)) return "";
-  if (v.drinkFrom && thisYear < v.drinkFrom) return tr("Wait until {year}", { year: v.drinkFrom });
-  if (v.drinkTo && thisYear > v.drinkTo) return tr("Past its window: drink soon");
-  if (v.drinkTo && thisYear === v.drinkTo) return tr("Last year of its window");
-  return tr("Ready to drink");
+  const tone = drinkTone(v?.drinkFrom, v?.drinkTo, thisYear);
+  if (!v || !tone) return "";
+  if (tone === "wait") return tr("Wait until {year}", { year: v.drinkFrom! }) + (v.drinkTo ? ` · ${tr("drink by {year}", { year: v.drinkTo })}` : "");
+  if (tone === "past") return tr("Past its window ({year}): drink soon", { year: v.drinkTo! });
+  if (tone === "soon") return v.drinkTo === thisYear ? tr("Last year of its window") : tr("Drink soon: by {year}", { year: v.drinkTo! });
+  return tr("Ready to drink") + (v.drinkTo ? ` · ${tr("drink by {year}", { year: v.drinkTo })}` : "");
 }
 
 export function CellarBox({ w, year, v, onPickVintage }: { w: AnyWine; year: number | null; v?: Vintage; onPickVintage: () => void }) {
@@ -31,6 +45,7 @@ export function CellarBox({ w, year, v, onPickVintage }: { w: AnyWine; year: num
   }
 
   const window = drinkWindow(v);
+  const tone = drinkTone(v?.drinkFrom, v?.drinkTo);
   const facts = [
     v?.price ? tr("{price} a bottle", { price: v.price }) : "",
     v?.shop ? (n > 0 ? tr("from {shop}", { shop: v.shop }) : tr("seen at {shop}", { shop: v.shop })) : "",
@@ -53,7 +68,7 @@ export function CellarBox({ w, year, v, onPickVintage }: { w: AnyWine; year: num
       </div>
       {(window || facts) && (
         <div className="stack gap-2">
-          {window && <span className="small" style={{ fontWeight: 600, color: window.startsWith("Ready") ? "var(--green, #2F5D44)" : "var(--gold)" }}>{window}</span>}
+          {window && tone && <span className="small" style={{ fontWeight: 600, color: TONE_COLOUR[tone] }}>{window}</span>}
           {facts && <span className="tiny muted">{facts}</span>}
         </div>
       )}
@@ -63,6 +78,9 @@ export function CellarBox({ w, year, v, onPickVintage }: { w: AnyWine; year: num
           {want ? tr("✓ On my want list") : tr("+ Want to try")}
         </button>
         <button className="chip" style={{ minHeight: 40 }} onClick={() => setEdit(true)}>{tr("Price, shop, when to drink…")}</button>
+        {n > 0 && !v?.drinkTo && (
+          <button className="chip add" style={{ minHeight: 40 }} onClick={() => setEdit(true)}>{tr("+ Drink by year")}</button>
+        )}
       </div>
       {edit && <BottleDetails w={w} year={year} v={v} onClose={() => setEdit(false)} />}
     </div>
@@ -76,6 +94,8 @@ function BottleDetails({ w, year, v, onClose }: { w: AnyWine; year: number; v?: 
   const [to, setTo] = useState(v?.drinkTo ? String(v.drinkTo) : "");
   const [by, setBy] = useState(v?.recommendedBy ?? "");
   const num = (s: string) => (s.trim() && !Number.isNaN(Number(s)) ? Number(s) : undefined);
+  // The usual window for this style and grape, offered when none is set yet.
+  const usual = year ? serving({ ...(w as ServeInput), year }).window : null;
 
   async function save() {
     await ensureWine(w);
@@ -100,6 +120,11 @@ function BottleDetails({ w, year, v, onClose }: { w: AnyWine; year: number; v?: 
         <label className="stack gap-6 grow"><span className="caps">{tr("Drink by")}</span>
           <input className="input" inputMode="numeric" value={to} onChange={(e) => setTo(e.target.value)} placeholder={year ? String(year + 8) : "year"} /></label>
       </div>
+      {usual && !from && !to && (
+        <button className="chip add" style={{ minHeight: 40, alignSelf: "flex-start" }} onClick={() => { setFrom(String(usual.from)); setTo(String(usual.to)); }}>
+          {tr("Use the usual window: {from}–{to}", { from: usual.from, to: usual.to })}
+        </button>
+      )}
       <label className="stack gap-6"><span className="caps">{tr("Recommended by")}</span>
         <input className="input" value={by} onChange={(e) => setBy(e.target.value)} placeholder={tr("A friend, a sommelier, a review…")} /></label>
       <button className="btn primary" onClick={save}>{tr("Save")}</button>
