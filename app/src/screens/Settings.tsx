@@ -11,7 +11,7 @@ import { download, exportAll, importAll } from "../lib/exportData";
 import { syncNow } from "../lib/sync";
 import { applyTextSize, getTextSize, TEXT_SIZES, type TextSize } from "../lib/textSize";
 import { useDataset } from "../lib/hooks";
-import { LANGS, currentLang, locale, plural, setLang, tr, tk } from "../lib/i18n";
+import { CURRENCIES, LANGS, currency, currencySign, currentLang, locale, plural, setCurrency, setLang, tr, tk } from "../lib/i18n";
 
 export function Settings() {
   const nav = useNavigate();
@@ -27,6 +27,7 @@ export function Settings() {
   const [manual, setManual] = useState<"copy" | "paste" | null>(null);
   const [text, setText] = useState("");
   const [size, setSize] = useState<TextSize>(getTextSize);
+  const [cur, setCur] = useState(currency);
   const [expert, setExpert] = useState(false);
   useEffect(() => { getSetting("expertTasting", false).then(setExpert); }, []);
 
@@ -113,6 +114,15 @@ export function Settings() {
             <p className="small muted">{expert
               ? tr("Every tasting opens with the expert part: stars to the half, what came through, aromas, colour, palate and finish.")
               : tr("Four quick questions. The expert part (aromas, palate, finish…) stays one tap away on each tasting.")}</p>
+          </div>
+          <div className="stack gap-8">
+            <span className="label">{tr("Currency")}</span>
+            <div className="row gap-8" role="group" aria-label={tr("Currency")} style={{ flexWrap: "wrap" }}>
+              {CURRENCIES.map((c) => (
+                <button key={c} className={`chip ${cur === c ? "on" : ""}`} aria-pressed={cur === c} style={{ minHeight: 44, fontSize: 15, textTransform: "none" }}
+                  aria-label={c} onClick={() => { setCurrency(c); setCur(c); }}>{currencySign(c)}</button>
+              ))}
+            </div>
           </div>
           <div className="stack gap-8">
             <span className="label">{tr("Text size")}</span>

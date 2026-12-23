@@ -18,7 +18,7 @@ import { useCollectionKeys, useDataset, useStatuses } from "../lib/hooks";
 import { search, type ScoredEntry } from "../lib/searchClient";
 import { useCollection, type CollItem } from "./Collection";
 import { onStatus, type SyncStatus } from "../lib/sync";
-import { compare, countryName, fmtDate, num, plural, tk, tr } from "../lib/i18n";
+import { compare, countryName, fmtDate, num, plural, tk, tr, money } from "../lib/i18n";
 
 // Remembers the search and filter for this visit. Some frames refuse storage: then it just forgets.
 const memo = {
@@ -231,6 +231,18 @@ export function Home() {
           ))}
         </div>
       )}
+      {active.id === "stock" && (() => {
+        const bottles = shown.reduce((n, i) => n + i.bottles, 0);
+        const value = shown.reduce((n, i) => n + i.value, 0);
+        const unpriced = shown.filter((i) => i.bottles > 0 && !i.value).length;
+        return (
+          <p className="small muted" style={{ padding: "10px 20px 0", margin: 0 }} role="status">
+            {plural(bottles, "1 bottle", "{n} bottles")}
+            {value > 0 && <> · {tr("worth about {value}", { value: money(value) })}</>}
+            {value > 0 && unpriced > 0 && <> ({plural(unpriced, "1 wine without a price", "{n} wines without a price")})</>}
+          </p>
+        );
+      })()}
       {all.length > 0 && (
         <div className="row" style={{ justifyContent: "space-between", alignItems: "center", padding: "10px 20px 0" }}>
           <div className="view-switch" role="group" aria-label={tr("View")}>
@@ -303,6 +315,7 @@ const SORTS: Record<string, { label: string; cmp: (a: CollItem, b: CollItem) => 
   country: { label: tk("Country"), cmp: (a, b) => (!a.w.country ? 1 : 0) - (!b.w.country ? 1 : 0) || compare(countryName(a.w.country), countryName(b.w.country)) || byName(a, b) },
   vintage: { label: tk("Vintage"), cmp: (a, b) => (b.lastYear ?? -1) - (a.lastYear ?? -1) || byName(a, b) },
   name: { label: tk("Name"), cmp: byName },
+  price: { label: tk("Price"), cmp: (a, b) => (b.price ?? -1) - (a.price ?? -1) || byName(a, b) },
   drinkBy: { label: tk("Drink by"), cmp: (a, b) => (a.drinkBy ?? 9999) - (b.drinkBy ?? 9999) || b.bottles - a.bottles || byName(a, b) },
 };
 

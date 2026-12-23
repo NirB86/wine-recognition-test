@@ -107,3 +107,23 @@ export function countryName(country: string | undefined | null): string {
 export function trNodes(text: string, nodes: Record<string, ReactNode>): ReactNode[] {
   return (dict[text] ?? text).split(/\{(\w+)\}/).map((part, i) => (i % 2 ? createElement(Fragment, { key: i }, nodes[part] ?? `{${part}}`) : part));
 }
+
+/** Prices: one currency for the whole cellar, chosen in Settings, first guessed from the language. */
+export const CURRENCIES = ["ILS", "EUR", "USD", "GBP"] as const;
+export type Currency = (typeof CURRENCIES)[number];
+export function currency(): Currency {
+  try {
+    const c = localStorage.getItem("currency");
+    if (c && (CURRENCIES as readonly string[]).includes(c)) return c as Currency;
+  } catch { /* storage not allowed here */ }
+  return lang === "he" ? "ILS" : lang === "en" ? "USD" : "EUR";
+}
+export function setCurrency(c: Currency) {
+  try { localStorage.setItem("currency", c); } catch { /* storage not allowed here */ }
+}
+/** "₪89", "89 €", "$89.50". */
+export const money = (n: number, c: Currency = currency()) =>
+  new Intl.NumberFormat(LOCALE[lang], { style: "currency", currency: c, currencyDisplay: "narrowSymbol", maximumFractionDigits: Number.isInteger(n) ? 0 : 2 }).format(n);
+/** Just the sign: "₪", "€". */
+export const currencySign = (c: Currency = currency()) =>
+  new Intl.NumberFormat(LOCALE[lang], { style: "currency", currency: c, currencyDisplay: "narrowSymbol" }).formatToParts(0).find((p) => p.type === "currency")?.value ?? c;

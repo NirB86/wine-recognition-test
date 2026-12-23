@@ -7,7 +7,7 @@ import { regionTheme } from "../lib/regions";
 import { vintageLabel } from "../lib/types";
 import { LabelThumb } from "./LabelCard";
 import { Flag } from "./RegionHero";
-import { compare, countryName, num, plural, tk, tr } from "../lib/i18n";
+import { compare, countryName, num, plural, tk, tr, money } from "../lib/i18n";
 
 export type HomeView = "labels" | "list" | "country";
 export const HOME_VIEWS: { v: HomeView; label: string; icon: ReactElement }[] = [
@@ -37,6 +37,7 @@ export function WineRow({ item }: { item: CollItem }) {
       <div className="stack grow" style={{ minWidth: 0, gap: 2 }}>
         <span className="wine-row-title" dir="auto">{w.winery} <i>{w.name}</i></span>
         <span className="tiny muted wine-row-sub">{[where, year !== null ? vintageLabel(year) : "", tr(w.type)].filter(Boolean).join(" · ")}</span>
+        {(item.price || item.shop) && <span className="tiny muted wine-row-sub" dir="auto">{[item.price ? money(item.price) : "", item.shop].filter(Boolean).join(" · ")}</span>}
       </div>
       <div className="stack" style={{ alignItems: "flex-end", gap: 2, flexShrink: 0 }}>
         {item.rating !== null ? <b className="gold">★ {num(item.rating)}</b> : item.want ? <span className="tiny gold" style={{ fontWeight: 600 }}>{tr("Want to try")}</span> : null}

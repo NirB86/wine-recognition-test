@@ -6,7 +6,12 @@ import type { AnyWine } from "../lib/hooks";
 import { vintageLabel, type Vintage } from "../lib/types";
 import { Sheet } from "./Sheet";
 import { serving, type ServeInput } from "../lib/serving";
-import { plural, tr } from "../lib/i18n";
+import { currencySign, money, plural, tr } from "../lib/i18n";
+import { useLiveQuery } from "dexie-react-hooks";
+import { db } from "../lib/db";
+
+/** A name typed by the user keeps its own direction inside a sentence (Latin shop names in Hebrew). */
+const iso = (s: string) => `\u2068${s}\u2069`;
 
 export type DrinkTone = "wait" | "ready" | "soon" | "past";
 
@@ -47,9 +52,9 @@ export function CellarBox({ w, year, v, onPickVintage }: { w: AnyWine; year: num
   const window = drinkWindow(v);
   const tone = drinkTone(v?.drinkFrom, v?.drinkTo);
   const facts = [
-    v?.price ? tr("{price} a bottle", { price: v.price }) : "",
-    v?.shop ? (n > 0 ? tr("from {shop}", { shop: v.shop }) : tr("seen at {shop}", { shop: v.shop })) : "",
-    v?.recommendedBy ? tr("recommended by {who}", { who: v.recommendedBy }) : "",
+    v?.price ? tr("{price} a bottle", { price: money(v.price) }) : "",
+    v?.shop ? (n > 0 ? tr("from {shop}", { shop: iso(v.shop) }) : tr("seen at {shop}", { shop: iso(v.shop) })) : "",
+    v?.recommendedBy ? tr("recommended by {who}", { who: iso(v.recommendedBy) }) : "",
   ].filter(Boolean).join(" · ");
 
   return (
@@ -78,6 +83,9 @@ export function CellarBox({ w, year, v, onPickVintage }: { w: AnyWine; year: num
           {want ? tr("✓ On my want list") : tr("+ Want to try")}
         </button>
         <button className="chip" style={{ minHeight: 40 }} onClick={() => setEdit(true)}>{tr("Price, shop, when to drink…")}</button>
+        {n > 0 && !v?.price && !v?.shop && (
+          <button className="chip add" style={{ minHeight: 40 }} onClick={() => setEdit(true)}>{tr("+ Where bought, price")}</button>
+        )}
         {n > 0 && !v?.drinkTo && (
           <button className="chip add" style={{ minHeight: 40 }} onClick={() => setEdit(true)}>{tr("+ Drink by year")}</button>
         )}
@@ -96,6 +104,12 @@ function BottleDetails({ w, year, v, onClose }: { w: AnyWine; year: number; v?: 
   const num = (s: string) => (s.trim() && !Number.isNaN(Number(s)) ? Number(s) : undefined);
   // The usual window for this style and grape, offered when none is set yet.
   const usual = year ? serving({ ...(w as ServeInput), year }).window : null;
+  // Shops used before, most used first, to pick instead of typing.
+  const shops = useLiveQuery(async () => {
+    const count = new Map<string, number>();
+    for (const x of await db.vintages.toArray()) if (x.shop) count.set(x.shop, (count.get(x.shop) ?? 0) + 1);
+    return [...count].sort((a, b) => b[1] - a[1]).map(([s]) => s).slice(0, 20);
+  }, []) ?? [];
 
   async function save() {
     await ensureWine(w);
@@ -109,10 +123,11 @@ function BottleDetails({ w, year, v, onClose }: { w: AnyWine; year: number; v?: 
   return (
     <Sheet title={`${w.name} ${vintageLabel(year)}`} onClose={onClose}>
       <div className="row gap-10">
-        <label className="stack gap-6 grow"><span className="caps">{tr("Price a bottle")}</span>
+        <label className="stack gap-6 grow"><span className="caps">{tr("Price a bottle")} ({currencySign()})</span>
           <input className="input" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="e.g. 89" /></label>
         <label className="stack gap-6 grow"><span className="caps">{tr("Shop / where seen")}</span>
-          <input className="input" value={shop} onChange={(e) => setShop(e.target.value)} placeholder={tr("Shop, restaurant…")} /></label>
+          <input className="input" value={shop} onChange={(e) => setShop(e.target.value)} placeholder={tr("Shop, restaurant…")} list="shops-used" />
+          <datalist id="shops-used">{shops.map((s) => <option key={s} value={s} />)}</datalist></label>
       </div>
       <div className="row gap-10">
         <label className="stack gap-6 grow"><span className="caps">{tr("Drink from")}</span>

@@ -256,6 +256,7 @@ const typeSearch = async (text) => {
     await page.getByText('2 bottles', { exact: true }).waitFor();
     await page.getByRole('button', { name: /Price, shop, when to drink/ }).click();
     await page.getByLabel('Price a bottle').fill('89');
+    await page.getByLabel('Shop / where seen').fill('Wine Route');
     const usual = page.getByRole('button', { name: /Use the usual window: \d{4}–\d{4}/ });
     const [, uFrom, uTo] = (await usual.textContent()).match(/(\d{4})–(\d{4})/);
     await usual.click();
@@ -265,11 +266,16 @@ const typeSearch = async (text) => {
     await page.getByLabel('Drink by').fill('2099');
     await page.locator('.sheet').getByRole('button', { name: 'Save', exact: true }).click();
     await page.getByText('Ready to drink').waitFor();
-    await page.getByText(/89 a bottle/).waitFor();
+    await page.getByText('$89 a bottle · from Wine Route').waitFor();
     await page.screenshot({ path: S + '17-stock.png', fullPage: true });
     await page.goto(BASE + '#/');
     await page.getByRole('button', { name: 'In stock' }).click();
     await page.getByRole('link', { name: /2 bottles in stock/ }).waitFor();
+    await page.getByText('2 bottles · worth about $178').waitFor();
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    await page.getByText('$89 · Wine Route').waitFor();
+    await page.getByRole('button', { name: 'Labels', exact: true }).click();
+    await page.getByLabel('Sort the wall').selectOption('price');
     await page.getByRole('group', { name: 'Your cellar in numbers' }).getByText(/2\s*bottles/).waitFor();
     await page.getByLabel('Sort the wall').selectOption('rating');
     await page.screenshot({ path: S + '18-wall-stock.png' });
@@ -365,6 +371,9 @@ const typeSearch = async (text) => {
     await page.getByRole('button', { name: 'Remove filter Red' }).waitFor();
     await page.screenshot({ path: S + '21-notes-filter.png' });
     await page.getByRole('button', { name: 'Remove filter Red' }).click();
+    await page.locator('#cq').fill('wine route'); // the shop is searchable
+    await page.getByText('Origem Merlot').first().waitFor();
+    await page.locator('#cq').fill('');
   });
 
   await step('taste profile', async () => {

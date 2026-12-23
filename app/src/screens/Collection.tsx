@@ -11,7 +11,7 @@ import { avg, db } from "../lib/db";
 import { norm } from "../lib/normalize";
 import { hasHebrew, hebrewFor } from "../lib/hebrewNames";
 import { COLOUR_DOT } from "../lib/regions";
-import { vintageLabel, type StoredWine, type Tasting } from "../lib/types";
+import { vintageLabel, type StoredWine, type Tasting, type Vintage } from "../lib/types";
 import { compare, countryName, plural, tk, tr } from "../lib/i18n";
 
 export interface CollItem {
@@ -22,9 +22,20 @@ export interface CollItem {
   bottles: number;
   /** The earliest "drink by" year among the vintages you own; null if none is set. */
   drinkBy: number | null;
+  /** Price a bottle and where from: the bottles you own first, else where you saw it (want list). */
+  price: number | null;
+  shop: string;
+  /** Bottles owned × their price, for the vintages with a price. */
+  value: number;
   rating: number | null;
   lastYear: number | null;
   last: string; // latest activity, for sorting
+}
+
+function priceOf(vs: Vintage[]): Pick<CollItem, "price" | "shop" | "value"> {
+  const owned = vs.filter((v) => (v.bottles ?? 0) > 0);
+  const pick = [...owned, ...vs].find((v) => v.price || v.shop); // vs is newest first
+  return { price: pick?.price ?? null, shop: pick?.shop ?? "", value: owned.reduce((n, v) => n + (v.bottles ?? 0) * (v.price ?? 0), 0) };
 }
 
 export function useCollection(): CollItem[] | undefined {
@@ -46,6 +57,7 @@ export function useCollection(): CollItem[] | undefined {
         const ts = (byWine.get(w.key) ?? []).sort((a, b) => b.date.localeCompare(a.date));
         const vs = vintages.filter((v) => v.wineKey === w.key).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
         return {
+          ...priceOf(vs),
           w, tastings: ts, want: wants.has(w.key), bottles: stock.get(w.key) ?? 0, drinkBy: drinkBy.get(w.key) ?? null, rating: avg(ts.map((t) => t.rating)),
           lastYear: ts[0]?.year ?? vs[0]?.year ?? null,
           last: [ts[0]?.date ?? "", vs[0]?.updatedAt ?? "", w.createdAt].sort().reverse()[0],
@@ -89,7 +101,7 @@ export function Collection() {
     .filter((i) => !grape || i.w.grapes.includes(grape))
     .filter((i) => !region || `${i.w.region}|${i.w.country}` === region)
     .filter((i) => !status || (status === "tasted" ? i.tastings.length > 0 : status === "want" ? i.want : status === "stock" ? i.bottles > 0 : i.tastings.some((t) => !t.complete)))
-    .filter((i) => !qn || norm([i.w.winery, i.w.name, i.w.region, i.w.country, countryName(i.w.country), tr(i.w.type), i.w.grapes.join(" "),
+    .filter((i) => !qn || norm([i.w.winery, i.w.name, i.w.region, i.w.country, countryName(i.w.country), tr(i.w.type), i.w.grapes.join(" "), i.shop,
       ...(hasHebrew(q) ? [...i.w.grapes.flatMap(hebrewFor), ...hebrewFor(i.w.region), ...hebrewFor(i.w.winery)] : []),
       ...i.tastings.flatMap((t) => [t.place, t.people, t.food, t.occasion, t.notes, t.aromas.join(" "), t.aromas.map((a) => tr(a)).join(" "), t.aromaOther])].join(" ")).includes(qn))
     .sort((a, b) => sort === "rating" ? (b.rating ?? -1) - (a.rating ?? -1) : sort === "name" ? compare(`${a.w.winery} ${a.w.name}`, `${b.w.winery} ${b.w.name}`) : b.last.localeCompare(a.last));
