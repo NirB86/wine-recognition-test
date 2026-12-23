@@ -1,6 +1,6 @@
 // A log of label scans, kept on this phone only (not synced), to measure how well recognition works
 // on real bottles: what was read, what was suggested, what you picked, how long it took.
-// Exported from Settings → Your data.
+// Shown and exported in Settings → For testing.
 import { db } from "./db";
 
 export interface ScanEntry {

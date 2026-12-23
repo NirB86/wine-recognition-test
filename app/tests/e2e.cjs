@@ -106,7 +106,7 @@ const typeSearch = async (text) => {
 
   await step('settings saves passcode', async () => {
     await page.goto(BASE + '#/settings');
-    await page.getByText('Using your own Vercel server instead').click();
+    await page.getByText('For testing').click();
     await page.getByLabel('Passcode (APP_PASSCODE)').fill('test');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await page.getByRole('button', { name: 'Saved' }).waitFor();
@@ -126,6 +126,7 @@ const typeSearch = async (text) => {
 
   await step('scan log in settings', async () => {
     await page.goto(BASE + '#/settings');
+    await page.getByText('For testing').click();
     const box = page.getByRole('group', { name: 'Scan results' });
     await box.getByText('Scans').waitFor();
     const nums = await box.locator('b').allInnerTexts();
@@ -306,6 +307,7 @@ const typeSearch = async (text) => {
     // Copy with the clipboard blocked (as in a preview): the export is shown to copy by hand.
     await page.goto(BASE + '#/settings');
     await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')); });
+    await page.getByText("Can't save files? Copy and paste instead").click();
     await page.getByRole('button', { name: 'Copy everything' }).click();
     const text = await page.getByLabel('Your export').inputValue();
     if (!text.includes('wine-memory-export')) throw new Error('no export shown');
@@ -314,6 +316,7 @@ const typeSearch = async (text) => {
     const p2 = await other.newPage();
     await p2.goto(BASE + '#/settings');
     await p2.evaluate(() => { navigator.clipboard.readText = () => Promise.reject(new Error('blocked')); });
+    await p2.getByText("Can't save files? Copy and paste instead").click();
     await p2.getByRole('button', { name: 'Paste a backup' }).click();
     await p2.getByLabel('Paste your export here').fill(text);
     await p2.getByRole('button', { name: 'Import', exact: true }).click();
@@ -327,7 +330,7 @@ const typeSearch = async (text) => {
 
   await step('export', async () => {
     await page.goto(BASE + '#/settings');
-    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save as a file' }).click()]);
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save a backup' }).click()]);
     const p = await dl.path();
     const j = JSON.parse(require('fs').readFileSync(p, 'utf8'));
     console.log('     export:', j.wines.length, 'wines', j.tastings.length, 'tastings', j.photos.length, 'photos');

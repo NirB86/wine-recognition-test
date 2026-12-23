@@ -1,4 +1,4 @@
-// Label reading (optional Vercel passcode), account and sync, export/import, storage.
+// Settings: account, preferences, backup; scan log, own Claude server and storage folded under "For testing".
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AccountSync } from "../components/AccountSync";
@@ -44,7 +44,7 @@ export function Settings() {
     const t = await (await exportAll()).text();
     try {
       await navigator.clipboard.writeText(t);
-      setMsg(tr("Copied. Now open Cépage where you want the wines, go to Settings and tap “Paste a backup”."));
+      setMsg(tr("Copied. Now open Cépage where you want the wines, go to Settings → Backup → Copy and paste, and tap “Paste a backup”."));
       setManual(null);
     } catch {
       setText(t);
@@ -68,7 +68,8 @@ export function Settings() {
   useEffect(() => {
     getSetting("passcode", "").then(setPasscode);
     getSetting("aiEndpoint", "").then(setEndpoint);
-    navigator.storage?.persisted?.().then(setPersisted);
+    // Ask once, quietly, for the browser to keep the data (no button: browsers decide on their own).
+    navigator.storage?.persisted?.().then(async (p) => setPersisted(p || ((await navigator.storage?.persist?.()) ?? false)));
     navigator.storage?.estimate?.().then((e) => e.usage && setUsage(tr("{mb} MB used on this device", { mb: (e.usage / 1e6).toLocaleString(locale(), { maximumFractionDigits: 1 }) })));
   }, []);
 
@@ -85,45 +86,49 @@ export function Settings() {
         <h1 className="display" style={{ fontSize: 32 }}>{tr("Settings")}</h1>
         <button onClick={() => (history.length > 1 ? nav(-1) : nav("/"))} className="icon-btn" aria-label={tr("Back")}><BackIcon /></button>
       </div>
-      <div className="pad stack" style={{ gap: 28, paddingTop: 20, paddingBottom: 40 }}>
-        <section className="stack gap-12">
-          <span className="eyebrow">{tr("Language")}</span>
-          <div className="row gap-8" role="group" aria-label={tr("Language")} style={{ flexWrap: "wrap" }}>
-            {LANGS.map((l) => (
-              <button key={l.v} className={`chip ${currentLang() === l.v ? "on" : ""}`} aria-pressed={currentLang() === l.v} style={{ minHeight: 44, fontSize: 13, letterSpacing: "0.04em", textTransform: "none" }}
-                lang={l.v} onClick={() => currentLang() !== l.v && setLang(l.v)}>{l.label}</button>
-            ))}
-          </div>
-          <p className="small muted">{tr("Wine names, wineries and regions stay as on the label.")}</p>
-        </section>
-
+      <div className="pad stack" style={{ gap: 32, paddingTop: 20, paddingBottom: 40 }}>
         <AccountSync />
 
-        <section className="stack gap-12">
-          <span className="eyebrow">{tr("Your data")}</span>
-          <p className="small muted">{tr("Everything is kept on this device (and in your account, if you sync). To move your wines to another copy of Cépage, copy them here and paste them there. Photos come along.")}</p>
-          <div className="row gap-8" style={{ flexWrap: "wrap" }}>
-            <button className="btn" onClick={copyAll}>{tr("Copy everything")}</button>
-            <button className="btn" onClick={pasteAll}>{tr("Paste a backup")}</button>
+        <section className="stack gap-16" aria-labelledby="prefs-head">
+          <span className="eyebrow" id="prefs-head">{tr("Preferences")}</span>
+          <div className="stack gap-8">
+            <span className="label">{tr("Language")}</span>
+            <div className="row gap-8" role="group" aria-label={tr("Language")} style={{ flexWrap: "wrap" }}>
+              {LANGS.map((l) => (
+                <button key={l.v} className={`chip ${currentLang() === l.v ? "on" : ""}`} aria-pressed={currentLang() === l.v} style={{ minHeight: 44, fontSize: 13, letterSpacing: "0.04em", textTransform: "none" }}
+                  lang={l.v} onClick={() => currentLang() !== l.v && setLang(l.v)}>{l.label}</button>
+              ))}
+            </div>
           </div>
-          {manual === "copy" && (
-            <div className="stack gap-8">
-              <span className="small">{tr("Copying isn't allowed here. Tap in the box, Select All, then Copy.")}</span>
-              <textarea aria-label={tr("Your export")} readOnly value={text} rows={5} style={{ width: "100%", fontSize: 12 }}
-                onFocus={(e) => e.currentTarget.select()} />
+          <div className="stack gap-8">
+            <span className="label">{tr("Tasting form")}</span>
+            <div className="row gap-8" role="group" aria-label={tr("Tasting form")}>
+              {([[false, tk("Quick")], [true, tk("Expert")]] as const).map(([v, label]) => (
+                <button key={label} className={`chip ${expert === v ? "on" : ""}`} aria-pressed={expert === v} style={{ minHeight: 44 }}
+                  onClick={() => { setExpert(v); void setSetting("expertTasting", v); }}>{tr(label)}</button>
+              ))}
             </div>
-          )}
-          {manual === "paste" && (
-            <div className="stack gap-8">
-              <span className="small">{tr("Press and hold in the box, tap Paste, then Import.")}</span>
-              <textarea aria-label={tr("Paste your export here")} value={text} rows={5} style={{ width: "100%", fontSize: 12 }}
-                onChange={(e) => setText(e.target.value)} />
-              <button className="btn primary" disabled={!text.trim()} onClick={() => bringIn(text)}>{tr("Import")}</button>
+            <p className="small muted">{expert
+              ? tr("Every tasting opens with the expert part: stars to the half, what came through, aromas, colour, palate and finish.")
+              : tr("Four quick questions. The expert part (aromas, palate, finish…) stays one tap away on each tasting.")}</p>
+          </div>
+          <div className="stack gap-8">
+            <span className="label">{tr("Text size")}</span>
+            <div className="row gap-8" role="group" aria-label={tr("Text size")}>
+              {TEXT_SIZES.map(([k, label]) => (
+                <button key={k} className={`chip ${size === k ? "on" : ""}`} aria-pressed={size === k} style={{ minHeight: 44, fontSize: k === "normal" ? 12 : k === "large" ? 14 : 16 }}
+                  onClick={() => { setSize(k); applyTextSize(k); }}>{tr(label)}</button>
+              ))}
             </div>
-          )}
+          </div>
+        </section>
+
+        <section className="stack gap-12" aria-labelledby="backup-head">
+          <span className="eyebrow" id="backup-head">{tr("Backup")}</span>
+          <p className="small muted">{tr("Your wines, tastings and photos, in one file. Signed in, they are backed up for you; a file is for keeping a copy yourself or moving to a phone without signing in.")}</p>
           <div className="row gap-8" style={{ flexWrap: "wrap" }}>
-            <button className="btn link small" onClick={async () => download(await exportAll(), `cepage-${today()}.json`)}>{tr("Save as a file")}</button>
-            <button className="btn link small" onClick={() => fileRef.current?.click()}>{tr("Open a file")}</button>
+            <button className="btn primary" onClick={async () => download(await exportAll(), `cepage-${today()}.json`)}>{tr("Save a backup")}</button>
+            <button className="btn" onClick={() => fileRef.current?.click()}>{tr("Restore a backup")}</button>
           </div>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden
             onChange={async (e) => {
@@ -132,46 +137,40 @@ export function Settings() {
               await bringIn(f);
               e.target.value = "";
             }} />
-          {msg && <div className="notice" role="status">{msg}</div>}
-          {persisted === false && (
-            <button className="btn link" style={{ padding: 0, alignSelf: "flex-start" }}
-              onClick={async () => setPersisted((await navigator.storage?.persist?.()) ?? false)}>{tr("Ask the browser to keep this data")}</button>
-          )}
-          {persisted && <span className="small muted">{tr("The browser keeps this data permanently.")}</span>}
-          {usage && <span className="small muted">{usage}</span>}
-        </section>
-
-        <ScanLogBox />
-
-        <section className="stack gap-12">
-          <span className="eyebrow">{tr("Tastings")}</span>
-          <div className="row gap-8" role="group" aria-label={tr("Tasting form")}>
-            {([[false, tk("Quick")], [true, tk("Expert")]] as const).map(([v, label]) => (
-              <button key={label} className={`chip ${expert === v ? "on" : ""}`} aria-pressed={expert === v} style={{ minHeight: 44 }}
-                onClick={() => { setExpert(v); void setSetting("expertTasting", v); }}>{tr(label)}</button>
-            ))}
-          </div>
-          <p className="small muted">{expert
-            ? tr("Every tasting opens with the expert part: stars to the half, what came through, aromas, colour, palate and finish.")
-            : tr("Four quick questions. The expert part (aromas, palate, finish…) stays one tap away on each tasting.")}</p>
-        </section>
-
-        <section className="stack gap-12">
-          <span className="eyebrow">{tr("Text size")}</span>
-          <div className="row gap-8" role="group" aria-label={tr("Text size")}>
-            {TEXT_SIZES.map(([k, label]) => (
-              <button key={k} className={`chip ${size === k ? "on" : ""}`} aria-pressed={size === k} style={{ minHeight: 44, fontSize: k === "normal" ? 12 : k === "large" ? 14 : 16 }}
-                onClick={() => { setSize(k); applyTextSize(k); }}>{tr(label)}</button>
-            ))}
-          </div>
-        </section>
-
-        <section className="stack gap-12">
-          <span className="eyebrow">{tr("Advanced: label reading")}</span>
-          <p className="small muted">{tr("Labels are read on this phone. If Claude is turned on for this site, it reads them once you're signed in. Nothing to set here.")}</p>
           <details>
-            <summary className="small muted">{tr("Using your own Vercel server instead")}</summary>
-            <div className="stack gap-12" style={{ paddingTop: 12 }}>
+            <summary className="small muted">{tr("Can't save files? Copy and paste instead")}</summary>
+            <div className="stack gap-8" style={{ paddingTop: 12 }}>
+              <div className="row gap-8" style={{ flexWrap: "wrap" }}>
+                <button className="btn" onClick={copyAll}>{tr("Copy everything")}</button>
+                <button className="btn" onClick={pasteAll}>{tr("Paste a backup")}</button>
+              </div>
+              {manual === "copy" && (
+                <div className="stack gap-8">
+                  <span className="small">{tr("Copying isn't allowed here. Tap in the box, Select All, then Copy.")}</span>
+                  <textarea aria-label={tr("Your export")} readOnly value={text} rows={5} style={{ width: "100%", fontSize: 12 }}
+                    onFocus={(e) => e.currentTarget.select()} />
+                </div>
+              )}
+              {manual === "paste" && (
+                <div className="stack gap-8">
+                  <span className="small">{tr("Press and hold in the box, tap Paste, then Import.")}</span>
+                  <textarea aria-label={tr("Paste your export here")} value={text} rows={5} style={{ width: "100%", fontSize: 12 }}
+                    onChange={(e) => setText(e.target.value)} />
+                  <button className="btn primary" disabled={!text.trim()} onClick={() => bringIn(text)}>{tr("Import")}</button>
+                </div>
+              )}
+            </div>
+          </details>
+          {msg && <div className="notice" role="status">{msg}</div>}
+        </section>
+
+        <details className="stack gap-12">
+          <summary className="eyebrow" style={{ cursor: "pointer" }}>{tr("For testing")}</summary>
+          <div className="stack" style={{ gap: 28, paddingTop: 16 }}>
+            <ScanLogBox />
+            <section className="stack gap-12">
+              <span className="label">{tr("Label reading")}</span>
+              <p className="small muted">{tr("Labels are read on this device. If Claude is turned on for this site, it reads them once you're signed in. The fields below are only for your own Vercel server.")}</p>
               <label className="stack gap-6">
                 <span className="label">{tr("Passcode (APP_PASSCODE)")}</span>
                 <input className="input" type="password" autoComplete="off" value={passcode} onChange={(e) => setPasscode(e.target.value)} />
@@ -180,10 +179,15 @@ export function Settings() {
                 <span className="label">{tr("Server address (leave empty for this site)")}</span>
                 <input className="input" inputMode="url" placeholder="https://…/api/claude" value={endpoint} onChange={(e) => setEndpoint(e.target.value)} />
               </label>
-              <button className="btn primary" onClick={saveAi}>{saved ? tr("Saved") : tr("Save")}</button>
-            </div>
-          </details>
-        </section>
+              <button className="btn" style={{ alignSelf: "flex-start" }} onClick={saveAi}>{saved ? tr("Saved") : tr("Save")}</button>
+            </section>
+            <section className="stack gap-6">
+              <span className="label">{tr("Storage")}</span>
+              {usage && <span className="small muted">{usage}</span>}
+              <span className="small muted">{persisted ? tr("The browser keeps this data permanently.") : tr("The browser may clear this data if the device runs out of space: sign in, or save a backup.")}</span>
+            </section>
+          </div>
+        </details>
 
         <section className="stack gap-8">
           <span className="eyebrow">{tr("About")}</span>
