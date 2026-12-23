@@ -28,6 +28,28 @@ export function PrivateWine() {
   const [matches, setMatches] = useState<ScoredEntry[]>([]);
   const [focus, setFocus] = useState<"" | "name" | "winery">("");
   const editKey = p.get("edit");
+  // Typed in search ("liber pater ippolito ciro"): split it into name, producer, region… as a scan does.
+  const [typedDraft, setTypedDraft] = useState(false);
+  useEffect(() => {
+    const q = p.get("typed") && p.get("name");
+    if (!q || editKey) return;
+    let alive = true;
+    search.draft(q.split(/\s+/).filter(Boolean).map((w) => [w, 100] as [string, number])).then((d) => {
+      if (!alive || !d) return;
+      const more = d.producer || d.region || d.country || d.type || d.grapes.length;
+      if (!more) return; // nothing learned beyond the name as typed
+      const named = d.name || q;
+      // "liber pater" typed in a hurry: "Liber Pater"
+      setName(named === named.toLowerCase() ? named.replace(/(^|\s)(\p{L})/gu, (_m, s: string, c: string) => s + c.toUpperCase()) : named);
+      if (d.producer) setWinery(d.producer);
+      if (d.type) setType(WINE_COLOURS.find((c) => c === d.type) ?? "");
+      if (d.country) setCountry(d.country);
+      if (d.region) setRegion(d.region);
+      if (d.grapes.length) setGrapes(d.grapes.join(", "));
+      setTypedDraft(true);
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [editing, setEditing] = useState<StoredWine | null | undefined>(editKey ? undefined : null);
 
   // Editing: fill the form from the saved wine, once.
@@ -106,6 +128,7 @@ export function PrivateWine() {
       </div>
       <div className="pad stack gap-14" style={{ paddingTop: 18, paddingBottom: 32, gap: 14 }}>
         {p.get("drafted") && !editing && <div className="notice small">{tr("Filled in from the words on the label. Check each field before saving.")}</div>}
+        {typedDraft && !editing && <div className="notice small">{tr("Filled in from what you typed. Check each field before saving.")}</div>}
         {editKey && editing === null && <p className="small" style={{ color: "var(--danger)" }}>{tr("This wine can't be edited here: only your private wines can.")}</p>}
         <p className="small muted">{editing ? tr("Your tastings stay with it.") : tr("It stays in your collection only.")}{" "}{tr("Name and producer are needed, the rest helps you find it later.")}</p>
         <Field label={tr("Wine name *")} value={name} onChange={setName} placeholder={tr("e.g. Yarden Cabernet Sauvignon")} onFocus={() => setFocus("name")} />

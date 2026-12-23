@@ -10,7 +10,7 @@ import { handoff } from "../lib/handoff";
 import { tk, tr } from "../lib/i18n";
 import { barcodeInPhoto, findByBarcode, pendingBarcode, readBarcode, rememberBarcode } from "../lib/barcode";
 
-const HOLD_MS = 900; // how long the bottle must stay in place before the photo is taken
+const HOLD_MS = 600; // how long the bottle must stay in place before the photo is taken
 
 // The most common bottle: a 750 ml Bordeaux, 300 mm tall and 75 mm across, with a 30 mm neck and short,
 // high shoulders. Drawn in a 200 × 520 box (1 mm = 1.73 units): collar, neck, shoulders, body.
@@ -95,6 +95,7 @@ export function Capture() {
     c.height = FIT_H;
     const ctx = c.getContext("2d", { willReadFrequently: true })!;
     let streak = 0, since = 0;
+    const opened = Date.now(); // after a while without green, say the button works anyway
     const t = setInterval(() => {
       const v = videoRef.current;
       if (!v || !v.videoWidth || busy) return;
@@ -104,7 +105,7 @@ export function Capture() {
       streak = fit.ok ? streak + 1 : Math.min(streak, 0) - 1;
       const on = streak >= 2; // two checks in a row, so a passing flicker doesn't count
       setGreen(on);
-      setHint(on ? tk("Hold still…") : fit.hint);
+      setHint(on ? tk("Hold still…") : Date.now() - opened > 5000 ? tk("Close enough? Tap the button to take it") : fit.hint);
       if (!on) { since = 0; setHold(0); return; }
       since ||= Date.now();
       const p = Math.min(1, (Date.now() - since) / HOLD_MS);

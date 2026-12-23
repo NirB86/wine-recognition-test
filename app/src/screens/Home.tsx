@@ -147,7 +147,7 @@ export function Home() {
                 </Link>
               ))}
               {ds.ready && hits?.length === 0 && !busy && <div className="list-row muted small">{tr("No match in your cellar or the wine list.")}</div>}
-              <Link to={`/add?name=${encodeURIComponent(q)}`} className="list-row">
+              <Link to={`/add?name=${encodeURIComponent(q)}&typed=1`} className="list-row">
                 <span className="gold row"><PlusIcon /></span>
                 <span className="small gold" style={{ fontWeight: 500 }}>{tr("Not listed? Add it as a private wine")}</span>
               </Link>
