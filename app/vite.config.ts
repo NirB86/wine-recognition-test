@@ -1,5 +1,12 @@
 import path from "node:path";
 import fs from "node:fs";
+import crypto from "node:crypto";
+
+// The wine list's version: a hash of its contents. It goes into the list's address, so a phone that
+// cached an older list (cache first, for offline search) downloads the new one once it changes.
+const winesFile = path.resolve(__dirname, "public/data/wines.json");
+const WINES_VERSION = fs.existsSync(winesFile)
+  ? crypto.createHash("sha1").update(fs.readFileSync(winesFile)).digest("hex").slice(0, 10) : "dev";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
@@ -54,6 +61,7 @@ function langManifests(): Plugin {
 }
 
 export default defineConfig({
+  define: { __WINES_VERSION__: JSON.stringify(WINES_VERSION) },
   // GitHub Pages serves the app from /<repo>/; the workflow sets BASE_PATH.
   base: process.env.BASE_PATH || "/",
   plugins: [
@@ -88,7 +96,7 @@ export default defineConfig({
           // The 100K-wine list: cached after the first load so search works offline.
           { urlPattern: /\/bottle-model\//, handler: "CacheFirst", options: { cacheName: "bottle-model", expiration: { maxEntries: 4 } } },
           { urlPattern: /\/ocr\//, handler: "CacheFirst", options: { cacheName: "text-reader", expiration: { maxEntries: 8 } } },
-          { urlPattern: /\/data\/wines\.json$/, handler: "CacheFirst", options: { cacheName: "wine-data", expiration: { maxEntries: 2 } } },
+          { urlPattern: /\/data\/wines\.json/, handler: "CacheFirst", options: { cacheName: "wine-data", expiration: { maxEntries: 2 } } },
         ],
       },
     }),
