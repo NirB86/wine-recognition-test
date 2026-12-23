@@ -288,7 +288,19 @@ const typeSearch = async (text) => {
     await page.locator('.sheet').getByRole('button', { name: 'Save', exact: true }).click();
     await page.getByText('Last year of its window').waitFor();
     await page.goto(BASE + '#/');
-    await page.getByRole('button', { name: 'Drink soon' }).click();
+    // The reminder on home: tapping it shows those bottles; "Later" hides it until something else is due.
+    const card = page.getByRole('button', { name: /2 bottles to drink soon.*Origem Merlot · this year/ });
+    await card.waitFor();
+    await page.screenshot({ path: S + '18c-drink-reminder.png' });
+    await card.click();
+    await page.getByRole('button', { name: 'Drink soon', exact: true, pressed: true }).waitFor();
+    await page.getByRole('button', { name: 'All', exact: false, pressed: false }).first().waitFor();
+    await page.getByRole('button', { name: 'Later' }).click();
+    await card.waitFor({ state: 'detached' });
+    await page.reload();
+    await page.getByRole('heading', { name: 'My cellar' }).waitFor();
+    if (await card.count()) throw new Error('reminder back after Later');
+    await page.getByRole('button', { name: 'Drink soon', exact: true }).click();
     await page.getByRole('link', { name: new RegExp('Origem Merlot.*drink by ' + thisYear) }).waitFor();
     await page.locator('.drink-tag.soon').first().waitFor();
     await page.getByLabel('Sort the wall').selectOption('drinkBy');

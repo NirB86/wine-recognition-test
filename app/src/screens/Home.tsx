@@ -205,6 +205,11 @@ export function Home() {
         </div>
       )}
 
+      {all.length > 0 && <DrinkSoon items={all} onShow={() => {
+        setFilter("soon");
+        document.getElementById("cellar-filters")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }} />}
+
       {lastItem && lastT && (
         <Link to={`/wine/${encodeURIComponent(lastItem.w.key)}/taste?v=${lastT.year}&id=${lastT.id}`} className="mag-story">
           <div style={{ width: 84, flexShrink: 0 }}><MiniFace item={lastItem} /></div>
@@ -222,7 +227,7 @@ export function Home() {
       </div>
 
       {all.length > 0 && (
-        <div className="noscroll row gap-8" style={{ overflowX: "auto", padding: "14px 20px 0" }}>
+        <div id="cellar-filters" className="noscroll row gap-8" style={{ overflowX: "auto", padding: "14px 20px 0", scrollMarginTop: 12 }}>
           {filters.map((f) => (
             <button key={f.id} className={`chip ${active.id === f.id ? "on" : ""}`} aria-pressed={active.id === f.id}
               onClick={() => setFilter(f.id)} style={{ height: 36, minHeight: 36, flexShrink: 0 }}>
@@ -356,4 +361,38 @@ function storyText(t: Tasting): string {
   if (moment) bits.push(moment.charAt(0).toUpperCase() + moment.slice(1) + ".");
   const s = bits.join(" ");
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : tr("No notes yet. Tap to add what you noticed.");
+}
+
+/**
+ * "3 bottles to drink soon": bottles you own whose drink-by year is this year or next, or already past.
+ * Tapping shows them (the Drink soon filter). "Later" hides it until another wine becomes due.
+ */
+function DrinkSoon({ items, onShow }: { items: CollItem[]; onShow: () => void }) {
+  const year = new Date().getFullYear();
+  const due = items.filter((i) => i.bottles > 0 && i.drinkBy !== null && i.drinkBy <= year + 1)
+    .sort((a, b) => a.drinkBy! - b.drinkBy! || compare(a.w.name, b.w.name));
+  const sig = due.map((i) => `${i.w.key}:${i.drinkBy}`).join(",");
+  const [hidden, setHidden] = useState(() => { try { return localStorage.getItem("drinkSoonHidden"); } catch { return null; } });
+  if (!due.length || hidden === sig) return null;
+  const bottles = due.reduce((n, i) => n + i.bottles, 0);
+  const past = due.filter((i) => i.drinkBy! < year).length;
+  const when = (i: CollItem) => (i.drinkBy! < year ? tr("overdue") : i.drinkBy === year ? tr("this year") : tr("by {year}", { year: i.drinkBy! }));
+
+  return (
+    <div className={`drink-soon ${past ? "past" : ""}`} role="status">
+      <button className="drink-soon-main" onClick={onShow}>
+        <span className="drink-soon-title">{plural(bottles, "1 bottle to drink soon", "{n} bottles to drink soon")}</span>
+        {due.slice(0, 2).map((i, k) => (
+          <span key={i.w.key} className="small drink-soon-wine">
+            <bdi>{i.w.name}</bdi> · <span className={i.drinkBy! < year ? "danger" : "gold"}>{when(i)}</span>
+            {k === 1 && due.length > 2 ? ` · ${tr("+{n} more", { n: due.length - 2 })}` : ""}
+          </span>
+        ))}
+      </button>
+      <button className="btn link small" style={{ flexShrink: 0, height: 44 }} onClick={() => {
+        try { localStorage.setItem("drinkSoonHidden", sig); } catch { /* storage not allowed here */ }
+        setHidden(sig);
+      }}>{tr("Later")}</button>
+    </div>
+  );
 }

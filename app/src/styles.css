@@ -385,3 +385,12 @@ input, textarea { unicode-bidi: plaintext; text-align: start; }
 .label-card .drink-tag { position: absolute; top: -8px; inset-inline-end: -6px; font-family: var(--sans); font-size: 10px; font-weight: 600; padding: 2px 6px; background: var(--surface); color: var(--soft); border: 1px solid var(--line, #d8cfc0); unicode-bidi: isolate; }
 .label-card .drink-tag.soon { background: var(--gold); border-color: var(--gold); color: #fbf8f2; }
 .label-card .drink-tag.past { background: var(--danger); border-color: var(--danger); color: #fbf8f2; }
+
+/* Home: bottles due to be drunk (Home.tsx DrinkSoon). */
+.drink-soon { display: flex; align-items: center; gap: 8px; margin: 16px 20px 0; padding: 6px 6px 6px 14px; border-inline-start: 4px solid var(--gold); background: var(--surface); box-shadow: 0 1px 0 rgba(0,0,0,.04); }
+.drink-soon.past { border-inline-start-color: var(--danger); }
+.drink-soon-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; text-align: start; background: none; border: 0; padding: 6px 0; color: var(--text); cursor: pointer; font: inherit; }
+.drink-soon-title { font-family: var(--serif); font-weight: 700; font-size: 18px; line-height: 1.15; }
+.drink-soon-wine { color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drink-soon-wine .gold { color: var(--gold); font-weight: 600; }
+.drink-soon-wine .danger { color: var(--danger); font-weight: 600; }
