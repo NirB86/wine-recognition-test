@@ -201,7 +201,7 @@ export async function readLabelOnDevice(photo: Blob, onProgress: Progress = () =
   const timeout = new Promise<never>((_, rej) => {
     timer = setTimeout(() => {
       reset();
-      rej(new Error(tr("Couldn't read the label on this phone in time. Type the name instead, or try a closer photo.")));
+      rej(new Error(tr("Couldn't read the label on this device in time. Type the name instead, or try a closer photo.")));
     }, 60_000);
   });
   const readAll = async (pics: HTMLCanvasElement[]) => {

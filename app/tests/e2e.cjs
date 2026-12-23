@@ -116,7 +116,7 @@ const typeSearch = async (text) => {
   await step('scan without Claude reads the words on the phone', async () => {
     await page.goto(BASE + '#/');
     await page.setInputFiles('input[type=file]', LABEL);
-    await page.getByText('Words read on this phone').waitFor({ timeout: 60000 });
+    await page.getByText('Words read on this device').waitFor({ timeout: 60000 });
     await page.getByText(/Read without Claude \(To read labels, sign in under Settings/).waitFor();
     await page.getByText('Origem Merlot').first().waitFor();
     await page.screenshot({ path: S + '08-scan-nopass.png' });

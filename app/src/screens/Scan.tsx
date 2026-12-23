@@ -225,8 +225,8 @@ export function Scan() {
             {!reading && !error && (
               <Spinner label={
                 !noClaude ? tr("Reading producer, name and vintage…")
-                  : progress?.stage === "reading" ? tr("Reading the words on this phone… {pct}%", { pct: Math.round(progress.share * 100) })
-                    : tr("Getting the phone's text reader ready (the first time takes a little while)…")
+                  : progress?.stage === "reading" ? tr("Reading the words on this device… {pct}%", { pct: Math.round(progress.share * 100) })
+                    : tr("Getting the text reader ready (the first time takes a little while)…")
               } />
             )}
             {!reading && !error && slow && (
@@ -237,7 +237,7 @@ export function Scan() {
             )}
             {reading?.onDevice && (
               <>
-                <span className="caps">{tr("Words read on this phone")}</span>
+                <span className="caps">{tr("Words read on this device")}</span>
                 <span className="small" style={{ overflowWrap: "anywhere" }}>{reading.wine_name.slice(0, 140)}</span>
                 {reading.vintage && <span className="small muted">{reading.vintage}</span>}
               </>

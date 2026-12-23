@@ -104,7 +104,7 @@ export function Welcome() {
           <div className="welcome-body">
             <h2 className="display welcome-title">{tr("Taste, rate, remember")}</h2>
             <p>{tr("Four quick questions after the first glass. Your cellar keeps the label, your notes, how to serve it and wines you may like.")}</p>
-            <p className="small muted">{tr("Your wines stay on this phone. Sign in under Settings to back them up and see them on every device.")}</p>
+            <p className="small muted">{tr("Your wines stay on this device. Sign in under Settings to back them up and see them everywhere.")}</p>
           </div>
         </section>
       </div>

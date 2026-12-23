@@ -26,7 +26,7 @@ export function ScanLogBox() {
   return (
     <section className="stack gap-12" aria-labelledby="scanlog-head">
       <span className="eyebrow" id="scanlog-head">{tr("Scan log")}</span>
-      <p className="small muted">{tr("Every label scan is noted on this phone (never synced): what was read, what was suggested and what you picked. Useful to see how well recognition works on your bottles.")}</p>
+      <p className="small muted">{tr("Every label scan is noted on this device (never synced): what was read, what was suggested and what you picked. Useful to see how well recognition works on your bottles.")}</p>
       {s.scans === 0 ? <p className="small">{tr("No scans yet.")}</p> : (
         <div className="facts-row" role="group" aria-label={tr("Scan results")}>
           <div className="stack gap-2"><span className="caps">{tr("Scans")}</span><b>{s.scans}</b></div>

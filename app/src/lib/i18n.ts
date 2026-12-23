@@ -35,6 +35,9 @@ export async function startLang() {
   await loadLang(savedLang());
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === "he" ? "rtl" : "ltr";
+  // The install sheet in the same language (built files only; see vite.config.ts).
+  const link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+  if (link && lang !== "en") link.href = link.href.replace(/manifest\.webmanifest$/, `manifest-${lang}.webmanifest`);
 }
 
 export function setLang(l: Lang) {

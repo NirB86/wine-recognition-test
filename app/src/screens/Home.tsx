@@ -254,7 +254,7 @@ export function Home() {
             <li><b>{tr("It joins your cellar")}</b>{" "}{tr("with its label. Own bottles? Add them on the wine's page.")}</li>
           </ol>
           {sync && (sync.state === "signed-out" || sync.state === "off") && (
-            <p className="small muted">{tr("Your wines are kept on this phone.")}{" "}<Link to="/settings">{tr("Sign in to back them up.")}</Link></p>
+            <p className="small muted">{tr("Your wines are kept on this device.")}{" "}<Link to="/settings">{tr("Sign in to back them up.")}</Link></p>
           )}
           <Link to="/find" className="small">{tr("Or find a wine by colour, country and grape")}</Link>
         </div>
@@ -310,7 +310,7 @@ function SyncLine({ s }: { s: SyncStatus }) {
       : s.state === "syncing" ? ["var(--muted)", tk("Syncing…"), false]
         : s.state === "offline" ? ["var(--muted)", tk("Offline: will sync when back online"), false]
           : s.state === "error" ? ["var(--danger)", tk("Sync problem"), true]
-            : ["var(--gold)", tk("Only on this phone: sign in to back up"), true];
+            : ["var(--gold)", tk("Only on this device: sign in to back up"), true];
   const body = <><span style={{ width: 8, height: 8, borderRadius: 4, background: dot, display: "inline-block" }} />{tr(text as string)}</>;
   return link
     ? <Link to="/settings" className="row gap-6 tiny" style={{ alignSelf: "flex-start" }}>{body}</Link>

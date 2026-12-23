@@ -1,3 +1,5 @@
+import path from "node:path";
+import fs from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
@@ -22,12 +24,42 @@ function devApi(): Plugin {
   };
 }
 
+// The install sheet shows the app's description: one manifest per language, swapped in by i18n.ts.
+const MANIFEST_TEXT: Record<string, { description: string; dir?: "rtl" }> = {
+  he: { description: "טעמתי את זה? יומן הטעימות והמרתף שלכם, זן אחר זן.", dir: "rtl" },
+  es: { description: "¿Lo he probado? Tu diario de catas y tu bodega, uva a uva." },
+  fr: { description: "Je l'ai déjà goûté ? Votre carnet de dégustation et votre cave, cépage par cépage." },
+};
+function langManifests(): Plugin {
+  let outDir = "dist";
+  return {
+    name: "lang-manifests",
+    apply: "build",
+    enforce: "post",
+    configResolved(c) { outDir = path.resolve(c.root, c.build.outDir); },
+    // After the PWA plugin has written manifest.webmanifest.
+    closeBundle: {
+      sequential: true,
+      order: "post",
+      handler() {
+        const file = path.join(outDir, "manifest.webmanifest");
+        if (!fs.existsSync(file)) return;
+        const m = JSON.parse(fs.readFileSync(file, "utf8"));
+        for (const [lang, t] of Object.entries(MANIFEST_TEXT)) {
+          fs.writeFileSync(path.join(outDir, `manifest-${lang}.webmanifest`), JSON.stringify({ ...m, ...t, lang }));
+        }
+      },
+    },
+  };
+}
+
 export default defineConfig({
   // GitHub Pages serves the app from /<repo>/; the workflow sets BASE_PATH.
   base: process.env.BASE_PATH || "/",
   plugins: [
     react(),
     devApi(),
+    langManifests(),
     VitePWA({
       registerType: "autoUpdate",
       includeAssets: ["icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"],

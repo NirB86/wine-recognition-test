@@ -92,7 +92,7 @@ export function AccountSync() {
             <button className="btn" style={{ flex: 1 }} disabled={busy || st.state === "syncing"} onClick={() => run(syncNow)}>{tr("Sync now")}</button>
             <button className="btn" style={{ flex: 1 }} disabled={busy} onClick={() => run(signOut)}>{tr("Sign out")}</button>
           </div>
-          <span className="tiny muted">{tr("Signing out keeps the wines on this phone.")}</span>
+          <span className="tiny muted">{tr("Signing out keeps the wines on this device.")}</span>
         </>
       )}
 
