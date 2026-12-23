@@ -127,3 +127,4 @@ export const money = (n: number, c: Currency = currency()) =>
 /** Just the sign: "₪", "€". */
 export const currencySign = (c: Currency = currency()) =>
   new Intl.NumberFormat(LOCALE[lang], { style: "currency", currency: c, currencyDisplay: "narrowSymbol" }).formatToParts(0).find((p) => p.type === "currency")?.value ?? c;
+

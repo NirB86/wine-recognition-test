@@ -1,11 +1,12 @@
 // Your taste profile: what you drink most and what you rate highest, from your own tastings.
+import { useLiveQuery } from "dexie-react-hooks";
 import { Link, useNavigate } from "react-router-dom";
 import { BackIcon } from "../components/Icons";
 import { COLOUR_DOT } from "../lib/regions";
-import { avg } from "../lib/db";
-import { ratingWord } from "../lib/types";
+import { avg, db, median } from "../lib/db";
+import { ratingWord, vintageLabel, type Vintage } from "../lib/types";
 import { useCollection, type CollItem } from "./Collection";
-import { countryName, num, tr } from "../lib/i18n";
+import { countryName, money, num, plural, tr } from "../lib/i18n";
 
 interface Row { name: string; count: number; avg: number | null; to?: string }
 
@@ -30,7 +31,7 @@ function Bars({ title, rows, max = 5, dot, name = (n) => n }: { title: string; r
               <span className="row gap-6" style={{ fontSize: 15 }}>
                 {dot?.(r.name) && <span style={{ width: 10, height: 10, borderRadius: 5, background: dot(r.name) }} />}{name(r.name)}
               </span>
-              <span className="small muted" style={{ whiteSpace: "nowrap" }}>{r.count} · <b className="gold">★ {num(Number(r.avg))}</b></span>
+              <span className="small muted" style={{ whiteSpace: "nowrap" }}>{r.count}{r.avg !== null && <> · <b className="gold">★ {num(Number(r.avg))}</b></>}</span>
             </div>
             <div style={{ height: 6, borderRadius: 3, background: "var(--border-2)" }}>
               <div style={{ width: `${(r.count / top) * 100}%`, height: "100%", borderRadius: 3, background: "var(--gold)" }} />
@@ -45,9 +46,84 @@ function Bars({ title, rows, max = 5, dot, name = (n) => n }: { title: string; r
   );
 }
 
+/**
+ * What you pay, from the price saved on each vintage (Price, shop, when to drink…): the average bottle,
+ * whether dearer bottles please you more, the best value for your stars, and your shops.
+ */
+function Spending({ coll, vintages }: { coll: CollItem[]; vintages: Vintage[] }) {
+  const byKey = new Map(coll.map((i) => [i.w.key, i]));
+  const priced = vintages.filter((v) => v.price && byKey.has(v.wineKey)).map((v) => {
+    const item = byKey.get(v.wineKey)!;
+    const rating = avg(item.tastings.filter((t) => t.year === v.year).map((t) => t.rating));
+    return { v, item, price: v.price!, rating };
+  });
+  if (!priced.length) return null;
+  const average = avg(priced.map((p) => p.price))!;
+  const top = priced.reduce((a, b) => (b.price > a.price ? b : a));
+  const value = coll.reduce((n, i) => n + i.value, 0);
+
+  // Dearer vs cheaper, split at the middle price, once there are at least two rated bottles on each side.
+  const rated = priced.filter((p) => p.rating !== null);
+  const mid = median(rated.map((p) => p.price));
+  const over = rated.filter((p) => p.price > mid), under = rated.filter((p) => p.price <= mid);
+  const dearer = over.length >= 2 && under.length >= 2 ? { mid, over: avg(over.map((p) => p.rating!))!, under: avg(under.map((p) => p.rating!))! } : null;
+
+  // Best value: the bottles you liked most (your average or better, and at least ★ 3.5), cheapest first.
+  const liked = Math.max(3.5, avg(rated.map((p) => p.rating!)) ?? 0);
+  const bestValue = rated.filter((p) => p.rating! >= liked - 1e-9).sort((a, b) => a.price - b.price || b.rating! - a.rating!).slice(0, 3);
+
+  const shopRows: Row[] = [];
+  const shops = new Map<string, typeof priced>();
+  for (const v of vintages) if (v.shop && byKey.has(v.wineKey)) {
+    const item = byKey.get(v.wineKey)!;
+    const rating = avg(item.tastings.filter((t) => t.year === v.year).map((t) => t.rating));
+    shops.set(v.shop, [...(shops.get(v.shop) ?? []), { v, item, price: v.price ?? 0, rating }]);
+  }
+  for (const [name, list] of shops) shopRows.push({ name, count: list.length, avg: avg(list.filter((p) => p.rating !== null).map((p) => p.rating!)) });
+  shopRows.sort((a, b) => b.count - a.count || (b.avg ?? 0) - (a.avg ?? 0));
+
+  return (
+    <section className="stack gap-16" aria-labelledby="spend-head">
+      <span className="eyebrow" id="spend-head">{tr("Spending")}</span>
+      <div className="facts-row">
+        <div className="stack gap-2"><span className="caps">{tr("Average bottle")}</span><span style={{ fontSize: 22, fontWeight: 600 }}>{money(Math.round(average))}</span>
+          <span className="tiny muted">{plural(priced.length, "1 price saved", "{n} prices saved")}</span></div>
+        <div className="stack gap-2"><span className="caps">{tr("Most paid")}</span><span style={{ fontSize: 22, fontWeight: 600 }}>{money(top.price)}</span>
+          <span className="tiny muted ellipsis" dir="auto">{top.item.w.name}</span></div>
+        {value > 0 && <div className="stack gap-2"><span className="caps">{tr("In the cellar")}</span><span style={{ fontSize: 22, fontWeight: 600 }}>{money(value)}</span>
+          <span className="tiny muted">{tr("bottles in stock")}</span></div>}
+      </div>
+      {dearer && (
+        <p className="hand" style={{ fontSize: 22, lineHeight: 1.2, color: "var(--gold)", margin: 0 }}>
+          {dearer.over - dearer.under >= 0.3
+            ? tr("Paying more pays off for you: ★ {over} above {price}, ★ {under} at or below.", { over: num(dearer.over), under: num(dearer.under), price: money(dearer.mid) })
+            : dearer.under - dearer.over >= 0.3
+              ? tr("Your cheaper bottles win: ★ {under} at or below {price}, ★ {over} above.", { over: num(dearer.over), under: num(dearer.under), price: money(dearer.mid) })
+              : tr("Price makes little difference to your stars: ★ {over} above {price}, ★ {under} at or below.", { over: num(dearer.over), under: num(dearer.under), price: money(dearer.mid) })}
+        </p>
+      )}
+      {bestValue.length > 0 && (
+        <div className="stack gap-10">
+          <span className="label">{tr("Best value")}</span>
+          <span className="tiny muted" style={{ marginTop: -6 }}>{tr("Wines you rated {stars} or more, cheapest first.", { stars: `★ ${num(liked)}` })}</span>
+          {bestValue.map((p) => (
+            <Link key={p.v.id} to={`/wine/${encodeURIComponent(p.item.w.key)}/details?v=${p.v.year}`} className="row" style={{ justifyContent: "space-between", color: "var(--text)", gap: 10 }}>
+              <span className="serif" style={{ fontSize: 17, minWidth: 0 }} dir="auto">{p.item.w.name.toLowerCase().includes(p.item.w.winery.toLowerCase()) ? "" : `${p.item.w.winery} `}{p.item.w.name} {vintageLabel(p.v.year)}</span>
+              <span style={{ whiteSpace: "nowrap" }}><b className="gold">★ {num(p.rating!)}</b> · {money(p.price)}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+      {shopRows.length > 0 && <Bars title={tr("Your shops")} rows={shopRows} />}
+    </section>
+  );
+}
+
 export function Profile() {
   const nav = useNavigate();
-  const items = (useCollection() ?? []).filter((i) => i.tastings.length);
+  const coll = useCollection() ?? [];
+  const items = coll.filter((i) => i.tastings.length);
+  const vintages = useLiveQuery(() => db.vintages.toArray(), []) ?? [];
   const all = items.flatMap((i) => i.tastings);
   const mean = avg(all.map((t) => t.rating));
   const grapes = tally(items, (i) => i.w.grapes, (g) => `/collection?grape=${encodeURIComponent(g)}`);
@@ -87,6 +163,7 @@ export function Profile() {
               <div className="chips">{aromas.map(([a, n]) => <span key={a} className="chip">{tr(a)} · {n}</span>)}</div>
             </section>
           )}
+          <Spending coll={coll} vintages={vintages} />
           {best.length > 0 && (
             <section className="stack gap-10">
               <span className="eyebrow">{tr("Your best")}</span>

@@ -393,6 +393,11 @@ const typeSearch = async (text) => {
     await page.getByRole('link', { name: /Your taste profile/ }).click();
     await page.getByRole('heading', { name: 'Taste profile' }).waitFor();
     await page.getByText('Merlot').first().waitFor();
+    // Spending, from the price saved on the vintage.
+    const spend = page.locator('section[aria-labelledby="spend-head"]');
+    await spend.getByText('Average bottle').waitFor();
+    await spend.getByText('$89').first().waitFor();
+    await spend.getByText('Wine Route').waitFor();
     await page.screenshot({ path: S + '22-profile.png', fullPage: true });
   });
 

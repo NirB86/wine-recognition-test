@@ -202,3 +202,10 @@ export async function getSetting<T>(key: string, fallback: T): Promise<T> {
 export async function setSetting(key: string, value: unknown) {
   await db.kv.put({ key, value });
 }
+
+/** The middle value (the average of the two middle ones for an even count). */
+export function median(ns: number[]): number {
+  const s = [...ns].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
