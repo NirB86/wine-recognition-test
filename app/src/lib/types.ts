@@ -18,6 +18,8 @@ export interface LabelReading {
   onDevice?: boolean;
   /** On-device reading: every word with the reader's confidence (0-100), for the search's noise filter. */
   readerWords?: [string, number][];
+  /** On-device reading: the English reader found nothing, these are Hebrew words only. */
+  hebrewOnly?: boolean;
 }
 
 export const WINE_COLOURS = [tk("Red"), tk("White"), tk("Rosé"), tk("Orange"), tk("Sparkling"), tk("Dessert"), tk("Fortified")] as const;

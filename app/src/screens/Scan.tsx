@@ -7,7 +7,8 @@ import { Photo, Spinner, colourDot } from "../components/bits";
 import { StatusBadge } from "./Home";
 import { AiError, readLabel, shrinkImage } from "../lib/ai";
 import { db, ensureVintage, ensureWine } from "../lib/db";
-import { readLabelOnDevice } from "../lib/ocr";
+import { readHebrewOnDevice, readLabelOnDevice } from "../lib/ocr";
+import { readHebrew } from "../lib/hebrewNames";
 import { handoff } from "../lib/handoff";
 import { logOutcome, logScan } from "../lib/scanLog";
 import { combine, needsReread } from "../lib/reread";
@@ -104,8 +105,25 @@ export function Scan() {
         let h = await search.matchReading(r, inColl);
         let reread = false;
         const firstScore = Math.round(h[0]?.score ?? 0);
+        // An Israeli label with no English reads as noise: read it in Hebrew when there is no sure match,
+        // or the reader was sure of fewer than two words. Used only when it finds two known names
+        // (grape, winery, region...), so English labels are left as they were (reports/20261223-hebrew).
+        let hebrew = false;
+        const sure = (r.readerWords ?? []).filter(([t, c]) => c >= 80 && /\p{L}{3,}/u.test(t)).length;
+        if (r.hebrewOnly) hebrew = true;
+        else if (r.onDevice && ((h[0]?.score ?? 0) < MATCH || sure < 2)) {
+          try {
+            const hw = await readHebrewOnDevice(small, onProgress, label);
+            const heText = hw.map(([t]) => t).join(" ");
+            if (readHebrew(heText, { misread: true }).text.split(" ").filter(Boolean).length >= 2) {
+              r = { ...r, wine_name: `${heText} ${r.wine_name}`.trim(), readerWords: [...(r.readerWords ?? []).filter(([, c]) => c >= 85), ...hw] };
+              h = await search.matchReading(r, inColl);
+              hebrew = true;
+            }
+          } catch { /* keep the English reading */ }
+        }
         // A weak match from the phone's reader: read again with a small label enlarged (lib/reread.ts).
-        if (r.onDevice && needsReread(h)) {
+        if (r.onDevice && !hebrew && needsReread(h)) {
           reread = true;
           try {
             const r2 = await readLabelOnDevice(small, onProgress, label, true);
@@ -130,7 +148,7 @@ export function Scan() {
           id: photoId, at, source: label ? "camera" : "photo", reader: r.onDevice ? "phone" : "claude", why: why?.message,
           read: (r.onDevice ? r.wine_name : `${r.producer} ${r.wine_name}`).slice(0, 160), vintage: r.vintage ?? null,
           suggestions: h.slice(0, 5).map((x) => ({ key: x.key, name: `${x.winery} ${x.name}`, score: Math.round(x.score) })),
-          readMs, totalMs: Date.now() - t0, outcome: "pending", reread, firstScore, notWine: !check.wine || undefined, picture: picture == null ? undefined : Math.round(picture * 1000) / 1000,
+          readMs, totalMs: Date.now() - t0, outcome: "pending", reread, hebrew: hebrew || undefined, firstScore, notWine: !check.wine || undefined, picture: picture == null ? undefined : Math.round(picture * 1000) / 1000,
         });
       } catch (e) {
         setError(e as Error);

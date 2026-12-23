@@ -55,7 +55,7 @@ export default defineConfig({
         runtimeCaching: [
           // The 100K-wine list: cached after the first load so search works offline.
           { urlPattern: /\/bottle-model\//, handler: "CacheFirst", options: { cacheName: "bottle-model", expiration: { maxEntries: 4 } } },
-          { urlPattern: /\/ocr\//, handler: "CacheFirst", options: { cacheName: "text-reader", expiration: { maxEntries: 6 } } },
+          { urlPattern: /\/ocr\//, handler: "CacheFirst", options: { cacheName: "text-reader", expiration: { maxEntries: 8 } } },
           { urlPattern: /\/data\/wines\.json$/, handler: "CacheFirst", options: { cacheName: "wine-data", expiration: { maxEntries: 2 } } },
         ],
       },

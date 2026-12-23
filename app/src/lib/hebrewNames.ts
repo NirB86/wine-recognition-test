@@ -310,6 +310,29 @@ const WINERIES: string[][] = [
   ["Latroun", "לטרון"],
 ];
 
+/** Words on Israeli labels that are part of the wine's name in the wine list. */
+const LABEL_WORDS: string[][] = [
+  ["Reserve", "רזרב", "רזרבה"],
+  ["Classic", "קלאסיק"],
+  ["Estate", "אסטייט"],
+  ["Special Reserve", "ספיישל רזרב"],
+  ["Private Collection", "פרייבט קולקשן", "פרייבט"],
+  ["Appellation", "אפליישן"],
+  ["Single Vineyard", "כרם בודד", "סינגל ויניארד"],
+  ["Vineyard", "כרם"],
+  ["Blanc de Blancs", "בלאן דה בלאן"],
+  ["Brut", "ברוט"],
+  ["Late Harvest", "בציר מאוחר"],
+  ["Heights Wine", "הייטס וויין"],
+  ["Vision", "ויז'ן", "ויזן", "ויז׳ן"],
+  ["Adama", "אדמה"],
+  ["Meron", "מירון"],
+  ["Yogev", "יוגב"],
+  ["Noble", "נובל"],
+  ["Yasmin", "יסמין"],
+  ["El Rom", "אל רום"],
+];
+
 const TYPES: string[][] = [
   ["Red", "אדום", "אדומים"],
   ["White", "לבן", "לבנים"],
@@ -352,6 +375,7 @@ function build() {
   add(GRAPES, "grape");
   add(REGIONS, "region");
   add(WINERIES, "winery");
+  add(LABEL_WORDS, "winery");
   add(TYPES, "type");
   const names = (() => { try { return new Intl.DisplayNames(["he"], { type: "region" }); } catch { return null; } })();
   const rows: string[][] = [["United States", "ארצות הברית", "ארה\"ב", "אמריקה"], ["South Africa", "דרום אפריקה"], ["New Zealand", "ניו זילנד"]];
@@ -372,6 +396,15 @@ export function hebrewFor(latin: string | undefined): string[] {
   return out;
 }
 
+/** Whether two words differ by one letter: changed, missing or extra. */
+function oneOff(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1);
+  return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+}
+
 export interface HebrewQuery {
   /** The query with the Hebrew grape, winery and region words written in Latin letters. */
   text: string;
@@ -385,33 +418,41 @@ export interface HebrewQuery {
  * colour becomes a filter. The last word may be half-typed ("קברנה סו" → Cabernet Sauvignon).
  * Words it doesn't know ("יקב", "יין", a private wine's Hebrew name) are left out: the original query is searched as well.
  */
-export function readHebrew(query: string): HebrewQuery {
+export function readHebrew(query: string, { misread = false } = {}): HebrewQuery {
   if (!aliases) build();
-  const q = norm(query).split(" ").filter(Boolean);
+  // Words read off a label: the reader takes a final nun for "]" ("ירד]").
+  const q = norm(misread ? query.replace(/\]/g, "ן") : query).split(" ").filter(Boolean);
   const out: HebrewQuery = { text: "" };
   const words: string[] = [];
-  const typingLast = !/\s$/.test(query);
+  const typingLast = !misread && !/\s$/.test(query);
   const stripped = new Set<number>();
   let i = 0;
   while (i < q.length) {
     if (!HEBREW.test(q[i])) {
-      words.push(q[i++]);
+      if (!misread) words.push(q[i]);
+      i++;
       continue;
     }
-    let best: { a: Alias; len: number; exact: boolean } | null = null;
+    let best: { a: Alias; len: number; exact: boolean; off: number } | null = null;
     for (const a of aliases!) {
       const len = Math.min(a.tokens.length, q.length - i);
-      let ok = true, exact = len === a.tokens.length;
+      let ok = true, exact = len === a.tokens.length, off = 0;
       for (let k = 0; k < len && ok; k++) {
         const qt = q[i + k], at = a.tokens[k];
         if (qt === at) continue;
+        // Read off a label: one letter misread in a longer word ("נליל" for "גליל", "פוביניון").
+        if (misread && at.length >= 4 && oneOff(qt, at)) {
+          off++;
+          continue;
+        }
         // Only the word being typed may be unfinished.
         if (typingLast && i + k === q.length - 1 && qt.length >= 2 && at.startsWith(qt)) exact = false;
         else ok = false;
       }
       if (!ok || (!exact && !typingLast)) continue;
       if (!exact && len < a.tokens.length && i + len !== q.length) continue;
-      if (!best || len > best.len || (len === best.len && exact && !best.exact)) best = { a, len, exact };
+      if (misread && off > len / 2) continue; // most of a phrase misread: not that phrase
+      if (!best || len > best.len || (len === best.len && ((exact && !best.exact) || (exact === best.exact && off < best.off)))) best = { a, len, exact, off };
     }
     // Hebrew glues small words on: "מהגליל" (from the Galilee), "ומרלו" (and Merlot). Retry without them.
     if (!best && !stripped.has(i)) {

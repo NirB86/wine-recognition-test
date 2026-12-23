@@ -4,10 +4,12 @@
 // 100, and in the top 5 62 times (reports/20261222-reader). Its files are served from public/ocr.
 import type { Worker } from "tesseract.js";
 import { labelWords, yearIn } from "./text";
+import { readHebrew } from "./hebrewNames";
 import type { LabelReading } from "./types";
 
 import { tr } from "./i18n";
 let worker: Promise<Worker> | null = null;
+let hebrew: Promise<Worker> | null = null;
 /** Progress for the screen: what the reader is doing, and how far (0-1). */
 type Progress = (stage: "loading" | "reading", share: number) => void;
 let report: Progress = () => {};
@@ -23,6 +25,113 @@ function getWorker(): Promise<Worker> {
     }));
   worker.catch(() => (worker = null)); // try again next time
   return worker;
+}
+
+/** The Hebrew reader (0.6 MB more), set for labels: scattered words rather than a page of text. */
+function getHebrewWorker(): Promise<Worker> {
+  const base = new URL(`${import.meta.env.BASE_URL}ocr/`, document.baseURI).href;
+  hebrew ??= import("tesseract.js").then(async ({ createWorker, PSM }) => {
+    const w = await createWorker("heb", 1, {
+      workerPath: `${base}worker.min.js`, corePath: base, langPath: base, gzip: true,
+      logger: (m: { status: string; progress: number }) =>
+        m.status === "recognizing text" ? report("reading", (pass.i + (m.progress ?? 0)) / pass.of) : report("loading", m.progress ?? 0),
+    });
+    await w.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
+    return w;
+  });
+  hebrew.catch(() => (hebrew = null));
+  return hebrew;
+}
+
+/**
+ * Black and white with the light evened out: each pixel against the average of a wide area around it, so
+ * a label lit unevenly (dark at one end) still shows its letters. Light letters on a dark label become
+ * black on white too (the letters are the smaller part). With the picture as it is, all 32 Hebrew test
+ * labels read; a single cutoff for the whole picture lost the unevenly lit ones.
+ */
+export function evenLight(px: Uint8ClampedArray, w: number, h: number) {
+  const y = new Float64Array(w * h);
+  for (let i = 0; i < w * h; i++) y[i] = ((px[i * 4] * 77 + px[i * 4 + 1] * 150 + px[i * 4 + 2] * 29) >> 8) + 1;
+  const ii = new Float64Array((w + 1) * (h + 1)); // sums over rectangles
+  for (let r = 0; r < h; r++) {
+    let row = 0;
+    for (let c = 0; c < w; c++) {
+      row += y[r * w + c];
+      ii[(r + 1) * (w + 1) + c + 1] = ii[r * (w + 1) + c + 1] + row;
+    }
+  }
+  const rad = Math.max(16, Math.floor(Math.max(w, h) / 6));
+  const ratio = new Float32Array(w * h);
+  let dark = 0, light = 0;
+  for (let r = 0; r < h; r++) {
+    const r0 = Math.max(0, r - rad), r1 = Math.min(h, r + rad + 1);
+    for (let c = 0; c < w; c++) {
+      const c0 = Math.max(0, c - rad), c1 = Math.min(w, c + rad + 1);
+      const sum = ii[r1 * (w + 1) + c1] - ii[r0 * (w + 1) + c1] - ii[r1 * (w + 1) + c0] + ii[r0 * (w + 1) + c0];
+      const q = y[r * w + c] / (sum / ((r1 - r0) * (c1 - c0)));
+      ratio[r * w + c] = q;
+      if (q < 0.75) dark++;
+      else if (q > 1.33) light++;
+    }
+  }
+  const inkIsDark = dark >= light;
+  for (let i = 0; i < w * h; i++) {
+    const ink = inkIsDark ? ratio[i] < 0.75 : ratio[i] > 1.33;
+    px[i * 4] = px[i * 4 + 1] = px[i * 4 + 2] = ink ? 0 : 255;
+    px[i * 4 + 3] = 255;
+  }
+}
+
+function blackAndWhite(plain: HTMLCanvasElement): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = plain.width;
+  c.height = plain.height;
+  const img = plain.getContext("2d")!.getImageData(0, 0, c.width, c.height);
+  evenLight(img.data, c.width, c.height);
+  c.getContext("2d")!.putImageData(img, 0, 0);
+  return c;
+}
+
+const HEBREW_WORD = /[\u05d0-\u05ea]{2,}/;
+
+/**
+ * Hebrew words on the label (for Israeli labels with no English). The picture as it is, then in black
+ * and white if that gave fewer than two known names (grape, winery, region). On 16 Hebrew-only test labels (reports/20261223-hebrew): the
+ * right wine in the top 5 for 16, against 0 with the English reader alone.
+ */
+export async function readHebrewOnDevice(photo: Blob, onProgress: Progress = () => {}, label?: Blob): Promise<Words> {
+  report = onProgress;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, rej) => {
+    timer = setTimeout(() => {
+      const h = hebrew;
+      hebrew = null;
+      h?.then((x) => x.terminate()).catch(() => {});
+      rej(new Error("Hebrew reading took too long."));
+    }, 30_000);
+  });
+  try {
+    return await Promise.race([readHebrewWords(photo, label), timeout]);
+  } finally {
+    clearTimeout(timer);
+    report = () => {};
+    pass = { i: 0, of: 1 };
+  }
+}
+
+async function readHebrewWords(photo: Blob, label?: Blob): Promise<Words> {
+  {
+    const w = await getHebrewWorker();
+    const [plain] = await readerPictures(label ?? photo, 1200);
+    pass = { i: 0, of: 2 };
+    const read = async (pic: HTMLCanvasElement) => wordsOf((await w.recognize(pic, {}, { blocks: true })).data).filter(([t]) => HEBREW_WORD.test(t));
+    const names = (ws: Words) => readHebrew(ws.map(([t]) => t).join(" "), { misread: true }).text.split(" ").filter(Boolean).length;
+    const words = await read(plain);
+    if (names(words) >= 2) return words;
+    pass.i = 1;
+    const bw = await read(blackAndWhite(plain));
+    return names(bw) > names(words) || (!words.length && bw.length) ? bw : words;
+  }
 }
 
 /** Stop the reader (it may be stuck: iPhones can starve it of memory), so the next try starts fresh. */
@@ -76,7 +185,7 @@ export function stretchGrey(px: Uint8ClampedArray) {
   }
 }
 
-type Words = [string, number][];
+export type Words = [string, number][];
 const wordsOf = (data: { blocks?: { paragraphs: { lines: { words: { text: string; confidence: number }[] }[] }[] }[] | null }): Words =>
   (data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines.flatMap((l) => l.words.map((w) => [w.text, Math.round(w.confidence)] as [string, number]))));
 const usable = (ws: Words) => ws.filter(([t, c]) => c >= 60 && /\p{L}{3,}/u.test(t)).length;
@@ -120,7 +229,16 @@ export async function readLabelOnDevice(photo: Blob, onProgress: Progress = () =
     // Each picture is read twice, so show each word once.
     const seen = new Set<string>();
     const shown = labelWords(text).split(" ").filter((w) => !seen.has(w.toLowerCase()) && seen.add(w.toLowerCase())).join(" ");
-    if (!shown) throw new Error(tr("Couldn't read any words on this photo. Type the name instead."));
+    if (!shown) {
+      // No English words at all: perhaps a label in Hebrew only.
+      const he = await readHebrewOnDevice(photo, onProgress, label).catch(() => [] as Words);
+      if (!he.length) throw new Error(tr("Couldn't read any words on this photo. Type the name instead."));
+      const heText = he.map(([t]) => t).join(" ");
+      return {
+        producer: "", wine_name: heText, vintage: yearIn(text), country: "", region: "",
+        wine_type: "unknown", grapes: [], visible_text: [heText], confidence: "low", onDevice: true, readerWords: he, hebrewOnly: true,
+      };
+    }
     return {
       producer: "", wine_name: shown, vintage: yearIn(text), country: "", region: "",
       wine_type: "unknown", grapes: [], visible_text: [shown], confidence: "low", onDevice: true, readerWords: words,

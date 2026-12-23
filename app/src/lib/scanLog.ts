@@ -16,6 +16,7 @@ export interface ScanEntry {
   reread?: boolean; // the first reading matched weakly, so the label was read again enlarged
   firstScore?: number; // best match score of the first reading
   picture?: number; // the photo's chance of showing wine (lib/bottleCheck.ts)
+  hebrew?: boolean; // read again in Hebrew, and the Hebrew words were used
   notWine?: boolean; // the photo did not look like a wine label, so no matches were offered
   totalMs?: number; // time until there were suggestions
   /** What happened: picked the suggestion at this rank (1 = first), added a private wine, or left. */

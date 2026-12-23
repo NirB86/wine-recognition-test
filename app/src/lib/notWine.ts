@@ -4,6 +4,7 @@
 // them the app looks at the words: anything that says wine keeps the guesses; words that say water, beer
 // or juice, or a reading with nothing wine-like and only very weak matches, mean "not a wine label".
 import { norm } from "./normalize";
+import { readHebrew } from "./hebrewNames";
 
 const WINE = new Set(`
 wine wines winery wineries vineyard vineyards vigneron vignerons vignoble vignobles winemaker
@@ -60,6 +61,9 @@ export function checkWine(text: string, best: number | undefined, isWine?: boole
   if (isWine === false) return { wine: false };
   const words = norm(text).split(" ").filter(Boolean);
   if (isWine === true || WINE_ABV.test(text) || words.some((w) => WINE.has(w))) return { wine: true };
+  // Hebrew: a known grape, winery or region ("ברקן", "קברנה סוביניון", "גליל").
+  const he = /[\u05d0-\u05ea]/.test(text) ? readHebrew(text, { misread: true }) : null;
+  if (he && (he.text || he.region)) return { wine: true };
   // A word that says what it is: a water bottle can look like a wine bottle.
   const instead = words.find((w) => NOT_WINE.has(w));
   if (instead) return { wine: false, instead };

@@ -97,6 +97,18 @@ function matchReading(r: LabelReading, inCollection: Set<string>) {
     const q = r.readerWords?.length
       ? [...new Set([priv, xw].flatMap((m) => (m ? m.readerQuery(r.readerWords!).split(" ") : [])).filter(Boolean))].join(" ")
       : "";
+    // Hebrew words (an Israeli label): grapes, wineries and regions in the wine list's names.
+    const he = readHebrew((r.readerWords ?? []).filter(([t]) => hasHebrew(t)).map(([t]) => t).join(" "), { misread: true });
+    if (he.text || he.region) {
+      const where = he.country ?? (he.region ? "Israel" : null);
+      // The raw Hebrew words only for your own wines: in the wine list they would match the few wines
+      // with Hebrew in their names (any "קברנה סוביניון") rather than the one on the label.
+      const latin = (r.readerWords ?? []).filter(([t]) => !hasHebrew(t));
+      const ownWords = priv.readerQuery(r.readerWords ?? []);
+      const listWords = xw?.readerQuery(latin) ?? "";
+      const q2 = [...new Set([ownWords, listWords, he.text].join(" ").split(" ").filter(Boolean))].join(" ");
+      return both(q2 || r.wine_name, { limit: 5, region: he.region, country: where, countryWeight: where ? 10 : 2 }, inCollection);
+    }
     return both(q || r.wine_name, { limit: 5 }, inCollection);
   }
   let best = both(`${r.producer} ${r.wine_name}`, { ...opts, coverageWeight: 0.7 }, inCollection);
