@@ -266,7 +266,7 @@ const typeSearch = async (text) => {
     await page.getByLabel('Drink by').fill('2099');
     await page.locator('.sheet').getByRole('button', { name: 'Save', exact: true }).click();
     await page.getByText('Ready to drink').waitFor();
-    await page.getByText('$89 a bottle · from Wine Route').waitFor();
+    await page.getByText(/\$89 a bottle · from .?Wine Route/).waitFor();
     await page.screenshot({ path: S + '17-stock.png', fullPage: true });
     await page.goto(BASE + '#/');
     await page.getByRole('button', { name: 'In stock' }).click();
