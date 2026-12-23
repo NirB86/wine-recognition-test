@@ -1,6 +1,9 @@
 // What Claude is asked, shared by the server function (api/claude.ts) and the in-Claude preview (src/lib/ai.ts).
 
-export const LABEL_PROMPT = `This is a photo of a wine bottle or wine label. Read it and fill in the fields.
+export const LABEL_PROMPT = `This should be a photo of a wine bottle or wine label. Read it and fill in the fields.
+
+- is_wine: false when it is not a wine bottle or wine label (water, beer, juice, spirits, oil, food,
+  anything else); then leave the other fields empty. Fortified and sparkling wines are wine.
 
 - producer: the winery, estate, domaine, château or brand that makes the wine, as printed.
 - wine_name: the wine's own name (cuvée / line / product name), without the producer's name.
@@ -19,8 +22,9 @@ export const LABEL_PROMPT = `This is a photo of a wine bottle or wine label. Rea
 export const LABEL_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["producer", "wine_name", "vintage", "country", "region", "wine_type", "grapes", "visible_text", "confidence"],
+  required: ["is_wine", "producer", "wine_name", "vintage", "country", "region", "wine_type", "grapes", "visible_text", "confidence"],
   properties: {
+    is_wine: { type: "boolean" },
     producer: { type: "string" },
     wine_name: { type: "string" },
     vintage: { type: ["integer", "null"] },

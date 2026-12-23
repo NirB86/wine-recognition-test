@@ -3,6 +3,8 @@ import { tk } from "./i18n";
 
 /** What the vision model reads from a label (see api/claude.ts). */
 export interface LabelReading {
+  /** Claude's answer: is this a wine label at all? (Absent from the phone's reader.) */
+  is_wine?: boolean;
   producer: string;
   wine_name: string;
   vintage: number | null;

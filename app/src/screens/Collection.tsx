@@ -9,6 +9,7 @@ import { stampText } from "../components/LabelCard";
 import { fmtDate } from "../components/bits";
 import { avg, db } from "../lib/db";
 import { norm } from "../lib/normalize";
+import { hasHebrew, hebrewFor } from "../lib/hebrewNames";
 import { COLOUR_DOT } from "../lib/regions";
 import { vintageLabel, type StoredWine, type Tasting } from "../lib/types";
 import { compare, countryName, plural, tk, tr } from "../lib/i18n";
@@ -82,6 +83,7 @@ export function Collection() {
     .filter((i) => !region || `${i.w.region}|${i.w.country}` === region)
     .filter((i) => !status || (status === "tasted" ? i.tastings.length > 0 : status === "want" ? i.want : status === "stock" ? i.bottles > 0 : i.tastings.some((t) => !t.complete)))
     .filter((i) => !qn || norm([i.w.winery, i.w.name, i.w.region, i.w.country, countryName(i.w.country), tr(i.w.type), i.w.grapes.join(" "),
+      ...(hasHebrew(q) ? [...i.w.grapes.flatMap(hebrewFor), ...hebrewFor(i.w.region), ...hebrewFor(i.w.winery)] : []),
       ...i.tastings.flatMap((t) => [t.place, t.people, t.food, t.occasion, t.notes, t.aromas.join(" "), t.aromas.map((a) => tr(a)).join(" "), t.aromaOther])].join(" ")).includes(qn))
     .sort((a, b) => sort === "rating" ? (b.rating ?? -1) - (a.rating ?? -1) : sort === "name" ? compare(`${a.w.winery} ${a.w.name}`, `${b.w.winery} ${b.w.name}`) : b.last.localeCompare(a.last));
   const STATUS_NAMES: Record<string, string> = { tasted: tk("Tasted"), want: tk("Want to try"), stock: tk("In stock"), unfinished: tk("To finish") };

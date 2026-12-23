@@ -2,21 +2,30 @@
 import { useState } from "react";
 import { tr } from "../lib/i18n";
 import { norm } from "../lib/normalize";
+import { hasHebrew, hebrewFor } from "../lib/hebrewNames";
+
+/** The option's names to match against: as written, and in Hebrew when the user types Hebrew ("מרלו"). */
+const namesOf = (o: string, hebrew: boolean) => [norm(o), ...(hebrew ? hebrewFor(o).map(norm) : [])];
 
 /** Up to `max` options that start with, then contain, what was typed. */
 export function matchOptions(typed: string, options: string[], max = 6): string[] {
   const q = norm(typed);
   if (!q) return [];
+  const he = hasHebrew(typed);
   const starts: string[] = [], has: string[] = [];
   for (const o of options) {
-    const n = norm(o);
-    if (n === q) continue;
-    if (n.startsWith(q) || n.split(" ").some((w) => w.startsWith(q))) starts.push(o);
-    else if (n.includes(q)) has.push(o);
+    const ns = namesOf(o, he);
+    if (ns.includes(q)) continue;
+    if (ns.some((n) => n.startsWith(q) || n.split(" ").some((w) => w.startsWith(q)))) starts.push(o);
+    else if (ns.some((n) => n.includes(q))) has.push(o);
     if (starts.length >= max) break;
   }
   return [...starts, ...has].slice(0, max);
 }
+
+/** The option exactly typed, in its own name or in Hebrew. */
+const exactOption = (typed: string, options: string[]) =>
+  options.find((o) => namesOf(o, hasHebrew(typed)).includes(norm(typed)));
 
 /** A text field whose value is only committed when an option is picked (or the typed text matches one). */
 export function SuggestField({ label, value, options, placeholder, onPick, id }: {
@@ -38,7 +47,7 @@ export function SuggestField({ label, value, options, placeholder, onPick, id }:
           onChange={(e) => {
             setDraft(e.target.value);
             setOpen(true);
-            const exact = options.find((o) => norm(o) === norm(e.target.value));
+            const exact = exactOption(e.target.value, options);
             if (exact || !e.target.value.trim()) onPick(exact ?? "");
           }}
           onFocus={() => setOpen(true)} />
@@ -47,7 +56,7 @@ export function SuggestField({ label, value, options, placeholder, onPick, id }:
       {shown.length > 0 && (
         <div className="list" role="listbox" aria-label={`${label} suggestions`}>
           {shown.map((o) => (
-            <button key={o} role="option" aria-selected={false} className="list-row" onClick={() => pick(o)}>{o}</button>
+            <button key={o} role="option" aria-selected={false} className="list-row" onClick={() => pick(o)}>{o}{hasHebrew(draft) && hebrewFor(o)[0] ? <span className="muted"> · {hebrewFor(o)[0]}</span> : null}</button>
           ))}
         </div>
       )}

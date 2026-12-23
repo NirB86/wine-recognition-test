@@ -30,7 +30,14 @@ export interface SearchOptions {
   type?: string | null;
   grapes?: string[];
   excludeKeys?: Set<string>;
+  /** A region asked for by name (a Hebrew search for "גליל"): wines from there come first. */
+  region?: string | null;
+  /** How much a wine from opts.country counts (2: a hint read off a label; a typed country counts more). */
+  countryWeight?: number;
 }
+
+/** Whether a wine's region is, or lies in, the named one ("Upper Galilee" for "Galilee"). */
+export const inRegion = (wineRegion: string, region: string) => ` ${norm(wineRegion)} `.includes(` ${norm(region)} `);
 
 export interface Hit {
   index: number;
@@ -159,7 +166,7 @@ export class Matcher {
     return scored.sort((a, b) => b[1] - a[1]).slice(0, 8).map((x) => x[0]);
   }
 
-  private candidates(q: string[]): number[] {
+  private candidates(q: string[], place?: (i: number) => boolean): number[] {
     // Each wine gets the rarity of every query word it contains; the best few hundred are scored fully.
     const weight = new Map<number, number>();
     for (const t of q) {
@@ -176,6 +183,8 @@ export class Matcher {
         }
       }
     }
+    // Wines from an asked-for place stay in the running even when the words are common ("Merlot").
+    if (place) for (const [i, w] of weight) if (place(i)) weight.set(i, w + 50);
     return [...weight.entries()].sort((a, b) => b[1] - a[1]).slice(0, 400).map((x) => x[0]);
   }
 
@@ -210,12 +219,17 @@ export class Matcher {
     for (const g of opts.grapes ?? []) for (const a of g.split("/")) this.grapesIn(tokens(a)).forEach((x) => qGrapes.add(x));
     const qColour = colourOf(opts.type);
     const qCountry = norm(opts.country);
+    const qRegion = opts.region ?? "";
+    const place = qRegion || (qCountry && (opts.countryWeight ?? 2) > 2)
+      ? (i: number) => (!qRegion || inRegion(this.entries[i].region, qRegion)) && (!qCountry || norm(this.entries[i].country) === qCountry)
+      : undefined;
     const out: Hit[] = [];
-    for (const i of this.candidates(q)) {
+    for (const i of this.candidates(q, place)) {
       const e = this.entries[i];
       if (opts.excludeKeys?.has(e.key)) continue;
       let [s, recall] = this.score(q, i, cw);
-      if (qCountry && norm(e.country) === qCountry) s += 2;
+      if (qCountry && norm(e.country) === qCountry) s += opts.countryWeight ?? 2;
+      if (qRegion && inRegion(e.region, qRegion)) s += 10;
       const wColour = colourOf(e.type);
       if (qColour && qColour === wColour) s += 1;
       else if (COLOURS.has(qColour) && COLOURS.has(wColour)) s -= 8;

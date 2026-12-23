@@ -15,6 +15,8 @@ export interface ScanEntry {
   readMs?: number; // time to read the label (and match it)
   reread?: boolean; // the first reading matched weakly, so the label was read again enlarged
   firstScore?: number; // best match score of the first reading
+  picture?: number; // the photo's chance of showing wine (lib/bottleCheck.ts)
+  notWine?: boolean; // the photo did not look like a wine label, so no matches were offered
   totalMs?: number; // time until there were suggestions
   /** What happened: picked the suggestion at this rank (1 = first), added a private wine, or left. */
   outcome: "pending" | "picked" | "private" | "left";
@@ -65,11 +67,11 @@ export function summarise(log: ScanEntry[]) {
 
 /** The log as a spreadsheet (CSV), one scan a row. */
 export function toCsv(log: ScanEntry[]): string {
-  const cols = ["at", "source", "reader", "outcome", "rank", "chosen", "top suggestion", "top score", "read", "vintage", "read ms", "total ms", "read twice", "first score", "why"];
+  const cols = ["at", "source", "reader", "outcome", "rank", "chosen", "top suggestion", "top score", "read", "vintage", "read ms", "total ms", "read twice", "first score", "wine picture", "not wine", "why"];
   const q = (v: unknown) => {
     const s = v === undefined || v === null ? "" : String(v);
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const rows = log.map((e) => [e.at, e.source, e.reader, e.outcome, e.rank, e.chosen, e.suggestions[0]?.name, e.suggestions[0]?.score, e.read, e.vintage, e.readMs, e.totalMs, e.reread ? "yes" : "", e.firstScore, e.why].map(q).join(","));
+  const rows = log.map((e) => [e.at, e.source, e.reader, e.outcome, e.rank, e.chosen, e.suggestions[0]?.name, e.suggestions[0]?.score, e.read, e.vintage, e.readMs, e.totalMs, e.reread ? "yes" : "", e.firstScore, e.picture, e.notWine ? "yes" : "", e.why].map(q).join(","));
   return [cols.join(","), ...rows].join("\n");
 }

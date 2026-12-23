@@ -2,12 +2,15 @@
 // Holds the X-Wines dataset (100K wines) and answers searches off the main thread.
 
 import { expand, type Dataset } from "./dataset";
-import { Matcher, type SearchOptions, type WineEntry } from "./matcher";
+import { Matcher, inRegion, type SearchOptions, type WineEntry } from "./matcher";
 import { colourOf, norm } from "./normalize";
+import { hasHebrew, readHebrew, setCountries } from "./hebrewNames";
 import type { LabelReading } from "./types";
 import { suggestFrom, type TasteAnswers } from "./suggest";
 
-import { tk } from "./i18n";
+import { ISO, tk } from "./i18n";
+
+setCountries(ISO);
 export interface ScoredEntry extends WineEntry {
   score: number;
   recall: number;
@@ -36,6 +39,38 @@ async function load(url: string) {
       else byGrape.set(k, [i]);
     }
   });
+}
+
+/** A search typed in Hebrew: as typed (private wines with Hebrew names), and read into the wine list's names. */
+function typed(query: string, opts: SearchOptions, inCollection: Set<string>): ScoredEntry[] {
+  if (!hasHebrew(query)) return both(query, opts, inCollection);
+  const h = readHebrew(query);
+  const asTyped = both(query, opts, inCollection);
+  let read: ScoredEntry[] = [];
+  const hOpts: SearchOptions = { ...opts, region: h.region, country: h.country ?? opts.country, countryWeight: h.country ? 10 : opts.countryWeight, type: h.type ?? opts.type };
+  if (h.text) read = both(h.text, hOpts, inCollection);
+  else if (h.region || h.country || h.type) read = inPlace(hOpts, inCollection);
+  const best = new Map<string, ScoredEntry>();
+  for (const e of [...read, ...asTyped]) if (!best.has(e.key) || best.get(e.key)!.score < e.score) best.set(e.key, e);
+  return [...best.values()].sort((a, b) => b.score - a.score).slice(0, opts.limit ?? 8);
+}
+
+/** Just a place or a colour ("ריוחה", "יין אדום מהגליל"): your wines from there first, then the wine list's. */
+function inPlace(opts: SearchOptions, inCollection: Set<string>): ScoredEntry[] {
+  const fits = (e: WineEntry) =>
+    (!opts.region || inRegion(e.region, opts.region)) &&
+    (!opts.country || e.country === opts.country) &&
+    (!opts.type || colourOf(e.type) === colourOf(opts.type));
+  const limit = opts.limit ?? 8;
+  const out: ScoredEntry[] = [];
+  for (const m of [priv, xw]) {
+    for (const e of m?.entries ?? []) {
+      const mine = inCollection.has(e.key) || e.source === "private";
+      if ((!mine && out.length >= limit * 4) || !fits(e)) continue;
+      out.push({ ...e, score: mine ? 80 : 70, recall: 100 });
+    }
+  }
+  return out.sort((a, b) => b.score - a.score).slice(0, limit);
 }
 
 function both(query: string, opts: SearchOptions, inCollection: Set<string>): ScoredEntry[] {
@@ -137,7 +172,7 @@ self.onmessage = async (ev: MessageEvent) => {
           result = true;
           break;
         case "search":
-          result = both(args.query, args.opts ?? {}, coll);
+          result = typed(args.query, args.opts ?? {}, coll);
           break;
         case "matchReading":
           result = matchReading(args.reading, coll);

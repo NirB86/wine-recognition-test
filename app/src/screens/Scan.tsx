@@ -13,6 +13,8 @@ import { logOutcome, logScan } from "../lib/scanLog";
 import { combine, needsReread } from "../lib/reread";
 import { useCollectionKeys, useStatuses } from "../lib/hooks";
 import { search, type ScoredEntry } from "../lib/searchClient";
+import { checkWine, type WineCheck } from "../lib/notWine";
+import { winePicture } from "../lib/bottleCheck";
 import type { LabelReading } from "../lib/types";
 import { countryName, tk, tr } from "../lib/i18n";
 
@@ -69,6 +71,8 @@ export function Scan() {
   const [error, setError] = useState<AiError | Error | null>(null);
   const [noClaude, setNoClaude] = useState<AiError | null>(null);
   const [pick, setPick] = useState<ScoredEntry | null>(null);
+  const [notWine, setNotWine] = useState<WineCheck | null>(null);
+  const [showAnyway, setShowAnyway] = useState(false);
   const [vintage, setVintage] = useState<number | null>(null);
   const [backBusy, setBackBusy] = useState(false);
   const backRef = useRef<HTMLInputElement>(null);
@@ -93,6 +97,7 @@ export function Scan() {
         if (!p) throw new Error(tr("Photo not found."));
         const small = await shrinkImage(p.blob);
         await db.photos.update(photoId, { blob: small }); // keep the smaller copy
+        const pictureCheck = winePicture(small); // alongside the reading: is there a wine bottle in the photo?
         label = handoff.take(photoId); // the label cut from the camera picture, when it came from there
         const onProgress = (stage: "loading" | "reading", share: number) => setProgress({ stage, share });
         let r = await readAnyway(small, (why) => { fellBack = why; setNoClaude(why); }, onProgress, label);
@@ -113,13 +118,19 @@ export function Scan() {
         setReading(r);
         setVintage(r.vintage ?? null);
         setHits(h);
-        if (h[0] && h[0].score >= MATCH) setPick(h[0]);
+        // Water, beer, juice: no wine guesses (they would always find some wine sharing a word).
+        const picture = await pictureCheck;
+        const check = r.onDevice
+          ? checkWine(r.wine_name, h[0]?.score, undefined, picture)
+          : r.is_wine === false || !(h[0] && h[0].score >= MATCH) ? checkWine([r.producer, r.wine_name, ...(r.visible_text ?? [])].join(" "), h[0]?.score, r.is_wine, picture) : { wine: true };
+        if (!check.wine) setNotWine(check);
+        else if (h[0] && h[0].score >= MATCH) setPick(h[0]);
         const why = fellBack as AiError | null;
         void logScan({
           id: photoId, at, source: label ? "camera" : "photo", reader: r.onDevice ? "phone" : "claude", why: why?.message,
           read: (r.onDevice ? r.wine_name : `${r.producer} ${r.wine_name}`).slice(0, 160), vintage: r.vintage ?? null,
           suggestions: h.slice(0, 5).map((x) => ({ key: x.key, name: `${x.winery} ${x.name}`, score: Math.round(x.score) })),
-          readMs, totalMs: Date.now() - t0, outcome: "pending", reread, firstScore,
+          readMs, totalMs: Date.now() - t0, outcome: "pending", reread, firstScore, notWine: !check.wine || undefined, picture: picture == null ? undefined : Math.round(picture * 1000) / 1000,
         });
       } catch (e) {
         setError(e as Error);
@@ -185,7 +196,7 @@ export function Scan() {
   return (
     <div className="screen">
       <div className="pad top row gap-12" style={{ justifyContent: "space-between" }}>
-        <h1 className="display" style={{ fontSize: 30 }}>{reading ? tr("Is this it?") : tr("Reading the label")}</h1>
+        <h1 className="display" style={{ fontSize: 30 }}>{!reading ? tr("Reading the label") : notWine && !showAnyway ? tr("Not a wine?") : tr("Is this it?")}</h1>
         <Link to="/" className="icon-btn" aria-label={tr("Close")} style={{ background: "var(--surface)" }}><CloseIcon /></Link>
       </div>
 
@@ -243,7 +254,22 @@ export function Scan() {
           </div>
         )}
 
-        {hits && (
+        {hits && notWine && !showAnyway && (
+          <div className="notice stack gap-10">
+            <span style={{ fontWeight: 600 }}>{tr("This doesn't look like a wine label.")}</span>
+            <span className="small">{notWine.instead
+              ? tr("The photo says “{word}”. Photograph the front label of a wine bottle.", { word: notWine.instead })
+              : tr("No wine words could be read. Photograph the front label of a wine bottle, close up and in good light.")}</span>
+            <div className="row gap-8" style={{ flexWrap: "wrap" }}>
+              <Link to="/capture" className="btn primary" style={{ height: 40 }}><CameraIcon s={16} /> {tr("Take another photo")}</Link>
+              <Link to="/" className="btn" style={{ height: 40 }}>{tr("Type the name instead")}</Link>
+            </div>
+            {hits.length > 0 && <button className="small muted" style={{ background: "none", border: 0, padding: 0, textDecoration: "underline", alignSelf: "flex-start" }}
+              onClick={() => setShowAnyway(true)}>{tr("It is a wine: show the closest wines anyway")}</button>}
+          </div>
+        )}
+
+        {hits && (!notWine || showAnyway) && (
           <>
             {strong.length > 0 && <span className="caps">{strong.length === 1 ? tr("Match") : tr("Matches")}</span>}
             {strong.length === 0 && !reading?.onDevice && <div className="notice">{tr("No sure match in X-Wines. It may be missing from the list, or the photo was hard to read.")}</div>}
