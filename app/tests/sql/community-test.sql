@@ -1,0 +1,63 @@
+-- Local check of community.sql: a plain PostgreSQL, then supabase-stub.sql, schema.sql, community.sql, this file.
+\set ON_ERROR_STOP 1
+\set A '00000000-0000-0000-0000-00000000000a'
+\set B '00000000-0000-0000-0000-00000000000b'
+\set C '00000000-0000-0000-0000-00000000000c'
+create or replace function pg_temp.as_user(u text) returns void language sql as $$ select set_config('request.jwt.claim.sub', u, false) $$;
+-- Each user: a profile, a private wine, a tasting with a note, place and people.
+set role authenticated;
+select pg_temp.as_user(:'A');
+insert into public.profiles (name, friends_see) values ('Ana', 'notes');
+select public.push_records('[{"kind":"wines","id":"p:aaa","data":{"key":"p:aaa","name":"Liber Pater","winery":"Ippolito 1845"},"updated_at":"2026-12-20T10:00:00Z"},
+ {"kind":"tastings","id":"t1","data":{"wineKey":"p:aaa","year":2021,"rating":4.5,"date":"2026-12-20","notes":"Great with pasta","place":"Home","people":"Dana"},"updated_at":"2026-12-20T10:00:00Z"},
+ {"kind":"tastings","id":"t2","data":{"wineKey":"x:101463","year":2019,"rating":4,"date":"2026-12-21"},"updated_at":"2026-12-21T10:00:00Z"}]'::jsonb);
+insert into public.shared_wines (key, name, winery, country, region, type) values ('p:aaa', 'Liber Pater', 'Ippolito 1845', 'Italy', 'Cirò', 'Red');
+insert into public.shared_wines (key, barcodes) values ('x:101463', '{7891234567895}');
+select pg_temp.as_user(:'B');
+insert into public.profiles (name, friends_see) values ('Ben', 'stars');
+select public.push_records('[{"kind":"tastings","id":"t9","data":{"wineKey":"x:101463","year":2019,"rating":3.5,"date":"2026-12-22","notes":"secret"},"updated_at":"2026-12-22T10:00:00Z"}]'::jsonb);
+select pg_temp.as_user(:'C');
+insert into public.profiles (name, share_wines) values ('Cy', false);
+insert into public.shared_wines (key, name, winery) values ('p:ccc', 'Hidden', 'Cy wines');
+
+\echo '--- shared list seen by anyone (C turned sharing off, so Cy''s wine is absent; no owners shown)'
+reset role; set role anon; select pg_temp.as_user('');
+select id like 's:%' or id like 'x:%' as ok_id, name, winery, barcodes, mine from public.shared_wine_list() order by name;
+\echo '--- anon cannot read tables directly'
+do $$ begin perform 1 from public.shared_wines; raise exception 'FAIL: anon read shared_wines'; exception when insufficient_privilege then raise notice 'ok: anon blocked'; end $$;
+
+reset role; set role authenticated;
+\echo '--- B sees no tastings of A before being friends'
+select pg_temp.as_user(:'B'); select count(*) as b_sees_before from public.friend_tastings();
+\echo '--- B cannot read A''s records directly'
+select count(*) as b_reads_a_records from public.records where user_id = :'A';
+\echo '--- B asks A; still nothing until A accepts'
+select public.ask_friend(:'A'); select count(*) as after_ask from public.friend_tastings();
+select pg_temp.as_user(:'A'); select name, state from public.my_friends();
+select public.answer_friend(:'B', true);
+select pg_temp.as_user(:'B'); select name, state from public.my_friends();
+\echo '--- B now sees A''s tastings: stars and notes (A chose notes), never place/people; private wine by hashed id'
+select friend_name, wine_key like 's:%' as hashed, wine_name, winery, year, rating, notes from public.friend_tastings() order by date;
+\echo '--- A sees B''s tastings: stars only (B chose stars)'
+select pg_temp.as_user(:'A'); select friend_name, wine_key, rating, notes from public.friend_tastings();
+\echo '--- the hashed id matches the shared list id'
+select (select wine_key from public.friend_tastings() limit 0) is null as x;
+select pg_temp.as_user(:'B');
+select (select id from public.shared_wine_list() where name = 'Liber Pater') = (select wine_key from public.friend_tastings() where wine_name = 'Liber Pater') as same_id;
+\echo '--- C (not a friend) sees nothing; cannot fake a friendship row'
+select pg_temp.as_user(:'C'); select count(*) as c_sees from public.friend_tastings();
+do $$ begin insert into public.friends values ('00000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-00000000000a', 'ok'); raise exception 'FAIL: direct insert'; exception when insufficient_privilege then raise notice 'ok: friends table locked'; end $$;
+\echo '--- C answering a request nobody made changes nothing'
+select public.answer_friend(:'A', true); select count(*) as c_sees_after from public.friend_tastings();
+\echo '--- A switches to nothing: B sees none'
+select pg_temp.as_user(:'A'); update public.profiles set friends_see = 'nothing' where user_id = :'A';
+select pg_temp.as_user(:'B'); select count(*) as b_sees_when_nothing from public.friend_tastings();
+\echo '--- unfriend'
+select pg_temp.as_user(:'A'); update public.profiles set friends_see = 'stars' where user_id = :'A';
+select public.remove_friend(:'B');
+select pg_temp.as_user(:'B'); select count(*) as after_unfriend from public.friend_tastings(), (select 1) x;
+\echo '--- scan reports: own only'
+select pg_temp.as_user(:'A'); insert into public.scan_reports (id, data) values ('s1', '{"read":"LIBER PATER"}');
+select pg_temp.as_user(:'B'); select count(*) as b_sees_a_scans from public.scan_reports;
+\echo '--- a user cannot write a shared wine as someone else'
+do $$ begin insert into public.shared_wines (owner, key, name) values ('00000000-0000-0000-0000-00000000000a', 'p:fake', 'x'); raise exception 'FAIL: spoof'; exception when insufficient_privilege then raise notice 'ok: spoof blocked'; end $$;

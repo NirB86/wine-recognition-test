@@ -19,6 +19,8 @@ import { SharedWine } from "./screens/SharedWine";
 import { TastingForm } from "./screens/Tasting";
 import { WineCard } from "./screens/WineCard";
 import { tr } from "./lib/i18n";
+import { loadShared } from "./lib/community";
+import { FriendInvite } from "./screens/FriendInvite";
 
 /** Private wines are searchable like X-Wines wines: keep the search worker's copy current. */
 function PrivateSync() {
@@ -26,6 +28,7 @@ function PrivateSync() {
   useEffect(() => {
     if (priv) search.setPrivate(priv.map((w) => ({ ...w, vintages: [] }))).catch(() => {});
   }, [priv]);
+  useEffect(() => { void loadShared(); }, []); // wines others shared, as last read
   return null;
 }
 
@@ -65,6 +68,7 @@ function Shell() {
         <Route path="/add" element={<PrivateWine />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/shared" element={<SharedWine />} />
+        <Route path="/friend" element={<FriendInvite />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/wine/:key" element={<Result />} />
         <Route path="/wine/:key/details" element={<WineCard />} />

@@ -36,7 +36,7 @@ export function AccountSync() {
   const time = (iso?: string) => (iso ? `${fmtDate(iso)}, ${new Date(iso).toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" })}` : "");
 
   return (
-    <section className="stack gap-12">
+    <section className="stack gap-12" id="account">
       <span className="eyebrow">{tr("Account and sync")}</span>
 
       {st.state === "off" && (

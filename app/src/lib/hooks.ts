@@ -30,7 +30,7 @@ export function useWine(key: string | undefined): { wine: AnyWine | null; loadin
   useEffect(() => {
     if (!key) return;
     setEntry(undefined);
-    if (key.startsWith("x:")) search.get([key]).then(([e]) => setEntry(e)).catch(() => setEntry(null));
+    if (key.startsWith("x:") || key.startsWith("s:")) search.get([key]).then(([e]) => setEntry(e)).catch(() => setEntry(null));
     else setEntry(null);
   }, [key]);
   const wine = stored ? { ...(entry ?? {}), ...stored, vintages: entry?.vintages } : entry ?? null;

@@ -1,4 +1,5 @@
 // The answer to "Have I tasted it?": this vintage / another vintage / new to you.
+import { FriendsOnWine } from "../components/FriendsBits";
 import { serveLine } from "../components/ServeGuide";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
@@ -204,6 +205,8 @@ export function Result() {
             <span className="gold" style={{ fontSize: 14, fontWeight: 600 }}>{stars(avg(otherV.map((t) => t.rating)))}</span>
           </div>
         )}
+
+        <FriendsOnWine wineKey={key} />
 
         {!askYear && (
           <Link to={`/wine/${encodeURIComponent(key)}/details?v=${year}`} className="row notice" style={{ justifyContent: "space-between", color: "var(--text)" }}>

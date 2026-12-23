@@ -1,4 +1,5 @@
 // Your taste profile: what you drink most and what you rate highest, from your own tastings.
+import { FriendsInProfile } from "../components/FriendsBits";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Link, useNavigate } from "react-router-dom";
 import { BackIcon } from "../components/Icons";
@@ -164,6 +165,7 @@ export function Profile() {
             </section>
           )}
           <Spending coll={coll} vintages={vintages} />
+          <FriendsInProfile mine={all} />
           {best.length > 0 && (
             <section className="stack gap-10">
               <span className="eyebrow">{tr("Your best")}</span>

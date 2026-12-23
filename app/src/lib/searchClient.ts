@@ -31,6 +31,8 @@ export const datasetReady = call<{ count: number }>("init", {
 
 export const search = {
   setPrivate: (entries: WineEntry[]) => call<boolean>("setPrivate", { entries }),
+  /** Wines other people shared, and barcode -> wine key (lib/community.ts). */
+  setShared: (entries: WineEntry[], barcodes: Record<string, string>) => call<boolean>("setShared", { entries, barcodes }),
   query: (query: string, inCollection: string[], opts?: SearchOptions) =>
     call<ScoredEntry[]>("search", { query, inCollection, opts }),
   matchReading: (reading: LabelReading, inCollection: string[]) =>

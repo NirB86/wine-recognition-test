@@ -1,4 +1,5 @@
 // Settings: account, preferences, backup; scan log, own Claude server and storage folded under "For testing".
+import { FriendsBox } from "../components/FriendsBox";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AccountSync } from "../components/AccountSync";
@@ -96,6 +97,7 @@ export function Settings() {
       </div>
       <div className="pad stack" style={{ gap: 32, paddingTop: 20, paddingBottom: 40 }}>
         <AccountSync />
+        <FriendsBox />
 
         <section className="stack gap-16" aria-labelledby="prefs-head">
           <span className="eyebrow" id="prefs-head">{tr("Preferences")}</span>

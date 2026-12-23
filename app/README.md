@@ -5,6 +5,11 @@ Cépage (French for a grape variety) is a phone web app (PWA) that answers "Have
 ## What it does
 
 - **Scan a label:** hold the bottle inside the bottle-shaped frame; it turns green when the label fills it. The phone reads the words itself (free, offline once loaded), checks it is a wine at all, and lists the closest wines. When it isn't sure, each wine shows **what to look for on the bottle** ("Look for “Ardanza”", "No “Gran” on the label"). Or type part of a name, in Latin letters or Hebrew. Both search all 161,137 wines of the wine list (X-Wines, Wine Enthusiast, Open Food Facts) on the phone, plus your private wines.
+- **Friends and sharing** (Settings → Friends and sharing; needs `supabase/community.sql`, run once in the SQL editor):
+  - *Shared wine list:* wines you add and barcodes you teach are searchable by everyone (facts only, never who, ratings or notes). On by default; can be turned off.
+  - *Friends:* send your invite link; once your friend accepts, each of you sees the other's stars (or stars and notes, or nothing: each person chooses) on the wine's screen, a "% same taste" and "friends loved" in the taste profile. Never place, people or photos.
+  - *Scan log:* off by default. When on, the words read and the wine chosen (no photos) go to the `scan_reports` table, for the app's owner to improve reading.
+  - Until the SQL is run, the app says so in that section and everything else works as before.
 - **Barcode:** switch the camera to *Barcode* and point it at the back label. A barcode you taught, or one of the 6,722 Open Food Facts barcodes, opens the wine at once. An unknown one asks for a photo of the front label, and is saved on the wine you then pick (it syncs with the wine). Read with the browser's own reader where there is one (Android Chrome), else ZXing (Apache-2.0), loaded only in barcode mode.
 - **Not in the list:** *None of these: add it as a private wine* is filled in from the words read: a known producer, region and country, colour and grapes, and the rest as the name.
 - **Have I tasted it?** First you confirm the vintage. The app never guesses it. Then it answers *You've tasted this vintage*, *You've tasted another vintage*, or *New to you*, with your ratings and notes.
@@ -112,6 +117,7 @@ To rebuild: `python ../get_data.py`, then `npm run build-data`, then `python3 sc
 | `src/lib/ocr.ts`, `reread.ts`, `bottleFit.ts` | Reading the label on the phone; the bottle frame |
 | `src/lib/notWine.ts`, `bottleCheck.ts` | "Not a wine?": words and picture checks |
 | `src/lib/tellApart.ts` | What to look for when several wines match |
+| `src/lib/community.ts` | Friends, the shared wine list, shared scan logs |
 | `src/lib/barcode.ts` | Reading barcodes, looking them up, teaching new ones |
 | `src/lib/draftWine.ts` | A private wine drafted from the words read |
 | `src/lib/scanLog.ts` | Scan log (Settings → For testing), with export |

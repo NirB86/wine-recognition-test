@@ -1,0 +1,170 @@
+-- Cépage: friends, the shared wine list and shared scan logs.
+-- Paste into Supabase → SQL Editor → Run, after schema.sql (once; safe to re-run).
+--
+-- What others can see, and nothing more:
+--   * Shared wine list: wine facts (name, producer, country, region, colour, grapes, barcodes) of
+--     wines people add or barcodes they teach, if their "add to the shared list" setting is on.
+--     Never who added them, and never ratings or notes. Readable by anyone using the app.
+--   * Friends: only after both sides agreed (one asks with an invite link, the other accepts). Each
+--     person chooses what friends see: nothing, stars, or stars and notes. Never place, people,
+--     photos or anything else in a tasting.
+--   * Scan logs: only from people who turned on "share my scan log". Readable by the project's
+--     owner in the Supabase dashboard (the table editor ignores these rules), not by other users.
+--
+-- Note: the project's owner can read every table in the dashboard, synced records included.
+
+-- Each person's name and choices.
+create table if not exists public.profiles (
+  user_id      uuid primary key default auth.uid() references auth.users on delete cascade,
+  name         text not null default '' check (length(name) <= 60),
+  share_wines  boolean not null default true,
+  friends_see  text not null default 'stars' check (friends_see in ('nothing', 'stars', 'notes')),
+  share_scans  boolean not null default false,
+  updated_at   timestamptz not null default now()
+);
+alter table public.profiles enable row level security;
+revoke all on public.profiles from anon;
+grant select, insert, update on public.profiles to authenticated;
+drop policy if exists "own profile" on public.profiles;
+create policy "own profile" on public.profiles for all to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+
+-- Shared wine list: one row per wine someone shares, keyed by the wine's key on their phone.
+-- For a wine from the app's list (key "x:…") only the barcodes they taught matter.
+create table if not exists public.shared_wines (
+  owner      uuid not null default auth.uid() references auth.users on delete cascade,
+  key        text not null check (length(key) <= 80),
+  name       text not null default '' check (length(name) <= 200),
+  winery     text not null default '' check (length(winery) <= 200),
+  country    text not null default '' check (length(country) <= 80),
+  region     text not null default '' check (length(region) <= 120),
+  type       text not null default '' check (length(type) <= 40),
+  grapes     text[] not null default '{}' check (cardinality(grapes) <= 20),
+  barcodes   text[] not null default '{}' check (cardinality(barcodes) <= 20),
+  updated_at timestamptz not null default now(),
+  primary key (owner, key)
+);
+alter table public.shared_wines enable row level security;
+revoke all on public.shared_wines from anon;
+grant select, insert, update, delete on public.shared_wines to authenticated;
+drop policy if exists "own shared wines" on public.shared_wines;
+create policy "own shared wines" on public.shared_wines for all to authenticated
+  using (owner = (select auth.uid())) with check (owner = (select auth.uid()));
+
+-- The whole list for the app to search, without who shared what. A private wine's id is a hash of
+-- its owner and key, the same id friend_tastings() uses, so a friend's rating finds the wine.
+create or replace function public.shared_wine_list()
+returns table (id text, key text, name text, winery text, country text, region text, type text,
+               grapes text[], barcodes text[], mine boolean)
+language sql stable security definer set search_path = '' as $$
+  select case when s.key like 'x:%' then s.key else 's:' || md5(s.owner::text || '|' || s.key) end,
+         s.key, s.name, s.winery, s.country, s.region, s.type, s.grapes, s.barcodes,
+         s.owner = auth.uid()
+  from public.shared_wines s
+  join public.profiles p on p.user_id = s.owner and p.share_wines
+  limit 50000;
+$$;
+revoke execute on function public.shared_wine_list() from public;
+grant execute on function public.shared_wine_list() to anon, authenticated;
+
+-- Friends: a row per direction. 'asked' until the other side accepts; then both directions are 'ok'.
+create table if not exists public.friends (
+  me         uuid not null references auth.users on delete cascade,
+  other      uuid not null references auth.users on delete cascade,
+  status     text not null check (status in ('asked', 'ok')),
+  created_at timestamptz not null default now(),
+  primary key (me, other),
+  check (me <> other)
+);
+alter table public.friends enable row level security;
+revoke all on public.friends from anon, authenticated; -- changed only through the functions below
+
+create or replace function public.ask_friend(friend uuid) returns text
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'sign in first'; end if;
+  if friend = uid then return 'self'; end if;
+  if not exists (select 1 from auth.users where id = friend) then return 'unknown'; end if;
+  -- They asked me already: that's a yes from both sides.
+  if exists (select 1 from public.friends where me = friend and other = uid) then
+    insert into public.friends values (uid, friend, 'ok') on conflict (me, other) do update set status = 'ok';
+    update public.friends set status = 'ok' where me = friend and other = uid;
+    return 'friends';
+  end if;
+  insert into public.friends values (uid, friend, 'asked') on conflict do nothing;
+  return 'asked';
+end $$;
+
+create or replace function public.answer_friend(friend uuid, yes boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'sign in first'; end if;
+  if not exists (select 1 from public.friends where me = friend and other = uid) then return; end if;
+  if yes then
+    update public.friends set status = 'ok' where me = friend and other = uid;
+    insert into public.friends values (uid, friend, 'ok') on conflict (me, other) do update set status = 'ok';
+  else
+    delete from public.friends where me = friend and other = uid;
+  end if;
+end $$;
+
+create or replace function public.remove_friend(friend uuid) returns void
+language sql security definer set search_path = '' as $$
+  delete from public.friends where (me = auth.uid() and other = friend) or (me = friend and other = auth.uid());
+$$;
+
+-- My friends and requests, with the names they chose.
+create or replace function public.my_friends()
+returns table (user_id uuid, name text, state text)
+language sql stable security definer set search_path = '' as $$
+  select o.other, coalesce(p.name, ''), case when o.status = 'ok' then 'friend' else 'i_asked' end
+  from public.friends o left join public.profiles p on p.user_id = o.other
+  where o.me = auth.uid()
+  union all
+  select i.me, coalesce(p.name, ''), 'asked_me'
+  from public.friends i left join public.profiles p on p.user_id = i.me
+  where i.other = auth.uid() and i.status = 'asked'
+    and not exists (select 1 from public.friends o where o.me = auth.uid() and o.other = i.me);
+$$;
+
+-- Friends' tastings: stars (and notes, if they chose so), with the wine's name for private wines.
+create or replace function public.friend_tastings()
+returns table (friend uuid, friend_name text, wine_key text, wine_name text, winery text,
+               year int, rating numeric, date text, notes text)
+language sql stable security definer set search_path = '' as $$
+  select r.user_id, p.name,
+         case when r.data->>'wineKey' like 'p:%' then 's:' || md5(r.user_id::text || '|' || (r.data->>'wineKey'))
+              else r.data->>'wineKey' end,
+         coalesce(w.data->>'name', ''), coalesce(w.data->>'winery', ''),
+         (r.data->>'year')::int, (r.data->>'rating')::numeric, r.data->>'date',
+         case when p.friends_see = 'notes' then left(r.data->>'notes', 500) end
+  from public.friends a
+  join public.friends b on b.me = a.other and b.other = a.me and b.status = 'ok'
+  join public.profiles p on p.user_id = a.other and p.friends_see <> 'nothing'
+  join public.records r on r.user_id = a.other and r.kind = 'tastings' and not r.deleted
+  left join public.records w on w.user_id = r.user_id and w.kind = 'wines' and w.id = r.data->>'wineKey'
+  where a.me = auth.uid() and a.status = 'ok'
+  limit 20000;
+$$;
+
+revoke execute on function public.ask_friend(uuid), public.answer_friend(uuid, boolean), public.remove_friend(uuid),
+  public.my_friends(), public.friend_tastings() from public, anon;
+grant execute on function public.ask_friend(uuid), public.answer_friend(uuid, boolean), public.remove_friend(uuid),
+  public.my_friends(), public.friend_tastings() to authenticated;
+
+-- Scan logs shared to improve recognition: written by their owners, read in the dashboard.
+create table if not exists public.scan_reports (
+  user_id     uuid not null default auth.uid() references auth.users on delete cascade,
+  id          text not null check (length(id) <= 80),
+  data        jsonb not null check (pg_column_size(data) <= 8000),
+  received_at timestamptz not null default now(),
+  primary key (user_id, id)
+);
+alter table public.scan_reports enable row level security;
+revoke all on public.scan_reports from anon;
+grant select, insert, update on public.scan_reports to authenticated;
+drop policy if exists "own scan reports" on public.scan_reports;
+create policy "own scan reports" on public.scan_reports for all to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));

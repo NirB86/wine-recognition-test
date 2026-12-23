@@ -8,6 +8,7 @@ import { SUPABASE } from "./syncConfig";
 import { db, getSetting, markRemote, setLocalChangeListener, setSetting, SYNCED, type SyncedTable } from "./db";
 
 import { CURRENCIES, currency, currencyAt, setCurrency, tr, type Currency } from "./i18n";
+import { friendAction, syncCommunity } from "./community";
 export interface SyncConfig {
   url: string;
   key: string;
@@ -230,7 +231,11 @@ async function syncOnce() {
   const sb = await getClient();
   if (!sb) return setStatus({ state: "off" }, true);
   const ses = await session();
-  if (!ses) return setStatus({ state: "signed-out" }, true);
+  if (!ses) {
+    // Signed out: the shared wine list is still read (it's open to everyone using the app).
+    if (navigator.onLine) await syncCommunity(sb, null).catch(() => {});
+    return setStatus({ state: "signed-out" }, true);
+  }
   if (!navigator.onLine) return setStatus({ state: "offline", email: ses.s.user.email });
   setStatus({ state: "syncing", email: ses.s.user.email, message: undefined });
   try {
@@ -238,6 +243,7 @@ async function syncOnce() {
     await push(sb, uid);
     await pull(sb, uid);
     await syncPrefs(sb).catch(() => {}); // a preference must never fail the wines' sync
+    await syncCommunity(sb, uid).catch(() => {}); // nor friends or the shared list
     setStatus({ state: "ok", at: new Date().toISOString() });
   } catch (e) {
     setStatus({ state: "error", message: e instanceof Error ? e.message : String(e) });
@@ -287,4 +293,15 @@ export async function syncPrefs(sb: Pick<SupabaseClient, "auth">) {
   const step = mergePref(local, remote);
   if (step === "push") await sb.auth.updateUser({ data: { prefs: { ...prefs, currency: local } } });
   else if (step === "pull") setCurrency(remote!.value as Currency, remote!.at, true);
+}
+
+/** A friend request, answer or removal (Settings, the invite screen). Needs an account. */
+export async function friends(fn: "ask_friend" | "answer_friend" | "remove_friend", args: Record<string, unknown>) {
+  const ses = await session();
+  if (!ses) throw new Error(tr("Sign in first, under Settings → Account and sync."));
+  return friendAction(ses.sb, fn, args);
+}
+/** Your account id, for your invite link; null when signed out. */
+export async function myId(): Promise<string | null> {
+  return (await session())?.s.user.id ?? null;
 }

@@ -19,6 +19,14 @@ export interface ScoredEntry extends WineEntry {
 
 let xw: Matcher | null = null;
 let priv = new Matcher([]);
+// Private wines, plus wines other people shared (community.sql): searched together, off the big list.
+let privEntries: WineEntry[] = [];
+let sharedEntries: WineEntry[] = [];
+let sharedBarcodes = new Map<string, string>();
+const rebuildPriv = () => {
+  const own = new Set(privEntries.map((e) => e.key));
+  priv = new Matcher([...privEntries, ...sharedEntries.filter((e) => !own.has(e.key))], grapeNames);
+};
 let byKey = new Map<string, WineEntry>();
 let grapeNames: string[] = [];
 let byGrape = new Map<string, number[]>();
@@ -185,8 +193,15 @@ self.onmessage = async (ev: MessageEvent) => {
       if (ready) await ready;
       const coll = new Set<string>(args?.inCollection ?? []);
       switch (op) {
+        case "setShared":
+          sharedEntries = args.entries;
+          sharedBarcodes = new Map(Object.entries(args.barcodes ?? {}));
+          rebuildPriv();
+          result = true;
+          break;
         case "setPrivate":
-          priv = new Matcher(args.entries, grapeNames);
+          privEntries = args.entries;
+          rebuildPriv();
           result = true;
           break;
         case "search":
@@ -216,8 +231,9 @@ self.onmessage = async (ev: MessageEvent) => {
           break;
         }
         case "barcode": {
-          const key = barcodes.get(args.code) ?? barcodes.get(String(args.code).replace(/^0+/, ""));
-          result = key ? byKey.get(key) ?? null : null;
+          const c = String(args.code), bare = c.replace(/^0+/, "");
+          const key = sharedBarcodes.get(c) ?? sharedBarcodes.get(bare) ?? barcodes.get(c) ?? barcodes.get(bare);
+          result = key ? byKey.get(key) ?? priv.entries.find((e) => e.key === key) ?? null : null;
           break;
         }
         case "criteria":
