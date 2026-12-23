@@ -83,6 +83,11 @@ const typeSearch = async (text) => {
     if (await page.getByText('Nose: aromas').count()) throw new Error('expert part should start folded');
     await page.screenshot({ path: S + '04-tasting.png', fullPage: true });
     await page.getByRole('button', { name: 'Save tasting' }).click();
+    // back home, with a "Tasting saved" banner linking to the serving tip and suggestions
+    await page.waitForURL(/#\/\?done=tasting/);
+    await page.getByText('Tasting saved', { exact: true }).waitFor();
+    await page.screenshot({ path: S + '04a-home-saved.png' });
+    await page.getByRole('link', { name: /Serving tip and wines like it/ }).click();
     await page.waitForURL(/details/);
     await page.getByText('Tasting saved.').waitFor();
     await page.getByText(/shows best at/).waitFor();
@@ -90,7 +95,7 @@ const typeSearch = async (text) => {
     await page.locator('#like .tile').first().waitFor();
     await page.screenshot({ path: S + '04b-saved.png', fullPage: true });
     await page.goBack();
-    await page.waitForURL(/#\/$/);
+    await page.waitForURL(/#\/(\?done=tasting.*)?$/);
     await page.goForward();
     await page.waitForURL(/details/);
     await page.screenshot({ path: S + '05-winecard.png' });
@@ -160,12 +165,15 @@ const typeSearch = async (text) => {
     await page.goto(BASE + '#/');
     await typeSearch('Domaine Imaginaire Cuvee Zzyzx');
     await page.getByText(/private wine/).click();
-    await page.getByLabel('Producer *').fill('Domaine Imaginaire');
+    await page.getByLabel('Producer', { exact: true }).fill('Domaine Imaginaire');
     await page.getByRole('button', { name: 'Red' }).click();
     await page.getByLabel('Country').fill('France');
     await page.getByRole('button', { name: /No vintage/ }).click();
     await page.screenshot({ path: S + '11-private.png', fullPage: true });
     await page.getByRole('button', { name: 'Save wine' }).click();
+    await page.getByText('Wine saved', { exact: true }).waitFor(); // home, with the banner
+    await page.getByRole('link', { name: /See the wine/ }).click();
+    await page.goto(page.url().replace('/details', ''));
     await page.getByText('Private wine (added by you)').waitFor();
     await page.getByRole('button', { name: /Want to try/ }).click();
     await page.screenshot({ path: S + '12-private-result.png' });
@@ -328,6 +336,7 @@ const typeSearch = async (text) => {
     if (!(await box.isChecked())) throw new Error('opened box should start ticked');
     await page.screenshot({ path: S + '19-tasting-quick.png', fullPage: true });
     await page.getByRole('button', { name: 'Save tasting' }).click();
+    await page.getByRole('link', { name: /Serving tip and wines like it/ }).click();
     await page.waitForURL(/details/);
     await page.getByText('1 bottle', { exact: true }).waitFor();
     await page.getByText(/average of 2 tastings/).waitFor();

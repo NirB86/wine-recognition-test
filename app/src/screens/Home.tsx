@@ -7,6 +7,7 @@ import { cleanPasted } from "../lib/text";
 import { Link, useNavigate } from "react-router-dom";
 import { CameraIcon, GearIcon, PlusIcon } from "../components/Icons";
 import { LabelCard } from "../components/LabelCard";
+import { SavedBanner } from "../components/SavedBanner";
 import { CellarByCountry, CellarList, HOME_VIEWS, getHomeView, setHomeView, type HomeView } from "../components/CellarViews";
 import { LogoMark, Wordmark } from "../components/Logo";
 import { Sunset } from "../components/Sunset";
@@ -34,6 +35,9 @@ export function StatusBadge({ s }: { s?: { tasted: boolean; want: boolean } }) {
 
 export function Home() {
   const nav = useNavigate();
+  // Back from saving (#/?done=…): start from the cellar and its "saved" banner, not the last search.
+  const justSaved = /[?&]done=/.test(location.hash);
+  if (justSaved) memo.set("home-q", "");
   const [q, setQ] = useState(() => memo.get("home-q") ?? "");
   const [hits, setHits] = useState<ScoredEntry[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -180,6 +184,7 @@ export function Home() {
           </Link>
         </div>
       </header>
+      <SavedBanner />
 
       {lastItem && lastT ? (
         <Link to={`/wine/${encodeURIComponent(lastItem.w.key)}/details?v=${lastT.year}`} className="mag-cover" aria-label={tr("Last tasted: {wine}", { wine: `${lastItem.w.winery} ${lastItem.w.name}` })}>

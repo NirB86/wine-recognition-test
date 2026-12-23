@@ -1,4 +1,5 @@
 // Everything about one wine: facts, AI summary, region story, map, vintages, tastings, similar wines.
+import { EstimateNote } from "../components/EstimateNote";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -264,6 +265,7 @@ export function WineCard() {
 
         <CellarBox w={w} year={year} v={vintage} onPickVintage={() => setPickVintage(true)} />
 
+        <EstimateNote e={w.estimated} />
         <div id="serve">
           <ServeGuide wine={{ type: w.type, grapes: w.grapes ?? [], body: (w as WineEntry).body, acidity: (w as WineEntry).acidity,
             abv: w.abv, food, year, name: w.name, region: w.region }} />

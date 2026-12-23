@@ -2,6 +2,7 @@
 // Holds the X-Wines dataset (100K wines) and answers searches off the main thread.
 
 import { expand, type Dataset } from "./dataset";
+import { estimate } from "./estimate";
 import { Matcher, inRegion, type SearchOptions, type WineEntry } from "./matcher";
 import { colourOf, norm } from "./normalize";
 import { hasHebrew, readHebrew, setCountries } from "./hebrewNames";
@@ -236,6 +237,9 @@ self.onmessage = async (ev: MessageEvent) => {
           result = key ? byKey.get(key) ?? priv.entries.find((e) => e.key === key) ?? null : null;
           break;
         }
+        case "estimate":
+          result = xw ? estimate(args.wine, xw.entries) : null;
+          break;
         case "criteria":
           result = criteria(args);
           break;

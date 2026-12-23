@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { avg, db } from "./db";
 import { datasetReady, search, type WineEntry } from "./searchClient";
 import type { StoredWine, Tasting } from "./types";
+import type { Estimate } from "./estimate";
 
 export function useDataset() {
   const [state, setState] = useState<{ ready: boolean; count: number; error?: string }>({ ready: false, count: 0 });
@@ -21,7 +22,7 @@ export function useCollectionKeys(): string[] {
   }, []) ?? [];
 }
 
-export type AnyWine = (StoredWine | WineEntry) & { vintages?: number[] };
+export type AnyWine = (StoredWine | WineEntry) & { vintages?: number[]; estimated?: Estimate };
 
 /** The wine from the collection if it is there, else from X-Wines; plus its X-Wines vintages. */
 export function useWine(key: string | undefined): { wine: AnyWine | null; loading: boolean } {
@@ -33,8 +34,25 @@ export function useWine(key: string | undefined): { wine: AnyWine | null; loadin
     if (key.startsWith("x:") || key.startsWith("s:")) search.get([key]).then(([e]) => setEntry(e)).catch(() => setEntry(null));
     else setEntry(null);
   }, [key]);
-  const wine = stored ? { ...(entry ?? {}), ...stored, vintages: entry?.vintages } : entry ?? null;
-  return { wine: wine as AnyWine | null, loading: stored === undefined && entry === undefined };
+  const base = (stored ? { ...(entry ?? {}), ...stored, vintages: entry?.vintages } : entry ?? null) as AnyWine | null;
+  // Little known about it (a private wine, or a row with no body or food): estimate from its relatives.
+  const thin = !!base && !(base as WineEntry).body && !(base as WineEntry).food?.length;
+  const sig = base ? JSON.stringify([base.winery, base.region, base.country, base.type, base.grapes]) : "";
+  const [est, setEst] = useState<{ sig: string; e: Estimate | null } | null>(null);
+  useEffect(() => {
+    if (!thin || !base) return;
+    let alive = true;
+    search.estimate({ winery: base.winery, region: base.region ?? "", country: base.country ?? "", type: base.type ?? "", grapes: base.grapes ?? [] })
+      .then((e) => alive && setEst({ sig, e })).catch(() => {});
+    return () => { alive = false; };
+  }, [thin, sig]); // eslint-disable-line react-hooks/exhaustive-deps
+  const e = thin && est?.sig === sig ? est.e : null;
+  const wine = base && e ? {
+    ...base, estimated: e,
+    body: e.body, acidity: e.acidity, food: e.food,
+    abv: base.abv ?? e.abv, grapes: base.grapes?.length ? base.grapes : e.grapes,
+  } : base;
+  return { wine, loading: stored === undefined && entry === undefined };
 }
 
 export function useTastings(key: string | undefined): Tasting[] {

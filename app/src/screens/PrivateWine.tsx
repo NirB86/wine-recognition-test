@@ -90,11 +90,13 @@ export function PrivateWine() {
     search.facets().then((f) => setCountries(f.countries)).catch(() => {});
   }, []);
 
-  const ok = name.trim() && winery.trim();
+  const ok = !!name.trim(); // the producer helps but isn't needed: many bottles don't make it obvious
+  const [missing, setMissing] = useState(false);
 
   async function save() {
-    if (!ok) return;
+    if (!ok) { setMissing(true); return; }
     setBusy(true);
+    try {
     if (editing) {
       await db.wines.update(editing.key, {
         name: name.trim(), winery: winery.trim(), country: country.trim(), region: region.trim(), type,
@@ -111,10 +113,14 @@ export function PrivateWine() {
     };
     await db.wines.put(w);
     if (vintage !== null) await ensureVintage(w.key, vintage, photoId ? { labelPhotoId: photoId } : {});
-    nav("/", { replace: true }); // one Back from the new wine returns home
     const taught = !editing && (await teachBarcode(w.key));
-    const q = [vintage !== null ? `v=${vintage}` : "", taught ? "barcode=saved" : ""].filter(Boolean).join("&");
-    nav(`/wine/${encodeURIComponent(w.key)}${q ? `?${q}` : ""}`);
+    // Back to Home, which says it's saved and offers "Taste it now"
+    const q = [`done=wine&key=${encodeURIComponent(w.key)}`, vintage !== null ? `v=${vintage}` : "", taught ? "barcode=saved" : ""].filter(Boolean).join("&");
+    nav(`/?${q}`, { replace: true });
+    } catch (e) {
+      setBusy(false);
+      alert(tr("The wine wasn't saved: {error}", { error: e instanceof Error ? e.message : String(e) }));
+    }
   }
 
   return (
@@ -130,9 +136,9 @@ export function PrivateWine() {
         {p.get("drafted") && !editing && <div className="notice small">{tr("Filled in from the words on the label. Check each field before saving.")}</div>}
         {typedDraft && !editing && <div className="notice small">{tr("Filled in from what you typed. Check each field before saving.")}</div>}
         {editKey && editing === null && <p className="small" style={{ color: "var(--danger)" }}>{tr("This wine can't be edited here: only your private wines can.")}</p>}
-        <p className="small muted">{editing ? tr("Your tastings stay with it.") : tr("It stays in your collection only.")}{" "}{tr("Name and producer are needed, the rest helps you find it later.")}</p>
+        <p className="small muted">{editing ? tr("Your tastings stay with it.") : tr("It stays in your collection only.")}{" "}{tr("Only the name is needed; the rest helps you find it later.")}</p>
         <Field label={tr("Wine name *")} value={name} onChange={setName} placeholder={tr("e.g. Yarden Cabernet Sauvignon")} onFocus={() => setFocus("name")} />
-        <Field label={tr("Producer *")} value={winery} onChange={setWinery} placeholder={tr("e.g. Golan Heights Winery")} onFocus={() => setFocus("winery")} />
+        <Field label={tr("Producer")} value={winery} onChange={setWinery} placeholder={tr("e.g. Golan Heights Winery")} onFocus={() => setFocus("winery")} />
         {producers.length > 0 && (
           <div className="chips" aria-label={tr("Producer suggestions")}>
             {producers.map((w) => <button key={w} className="chip" onClick={() => { setWinery(w); setFocus(""); }}>{w}</button>)}
@@ -179,7 +185,8 @@ export function PrivateWine() {
             }} />
         </div>
         {!editKey && <VintagePicker value={vintage} onChange={setVintage} years={[]} label={tr("Vintage (optional now, needed for a tasting)")} />}
-        <button className="btn primary" disabled={!ok || busy || (!!editKey && !editing)} onClick={save}>{editing ? tr("Save changes") : tr("Save wine")}</button>
+        {missing && !ok && <p className="small" role="alert" style={{ color: "var(--danger)" }}>{tr("Add the wine's name first.")}</p>}
+        <button className="btn primary" disabled={busy || (!!editKey && !editing)} onClick={save}>{editing ? tr("Save changes") : tr("Save wine")}</button>
       </div>
     </div>
   );

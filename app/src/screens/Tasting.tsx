@@ -123,9 +123,8 @@ export function TastingForm() {
     if (!editId && stock > 0 && opened) await changeBottles(w, year, -1); // opened one from the cellar
     await db.tastings.put({ ...t, year, complete: complete || t.complete, updatedAt: now() });
     navigator.storage?.persist?.().catch(() => {}); // ask the browser not to evict the collection
-    // Done: Home goes under the wine page, so one Back (or the arrow) returns home, not through the scan screens.
-    nav("/", { replace: true });
-    if (complete) nav(`/wine/${encodeURIComponent(w.key)}/details?v=${year}&saved=${t.id}`);
+    // Done: back to Home, which says it's saved and links to the wine's serving tip and suggestions.
+    nav(complete ? `/?done=tasting&key=${encodeURIComponent(w.key)}&v=${year}&t=${t.id}` : "/", { replace: true });
   }
 
   async function remove() {

@@ -1,4 +1,5 @@
 // The answer to "Have I tasted it?": this vintage / another vintage / new to you.
+import { EstimateNote } from "../components/EstimateNote";
 import { FriendsOnWine } from "../components/FriendsBits";
 import { serveLine } from "../components/ServeGuide";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -126,6 +127,7 @@ export function Result() {
             {facts.map(([k, v]) => <div key={k} className="stack gap-2"><span className="caps">{tr(k)}</span><span className="small" style={{ fontWeight: 600 }}>{v}</span></div>)}
           </div>
         )}
+        <EstimateNote e={w.estimated} />
 
         {!askYear && owned > 0 && (
           <div className="notice small">
