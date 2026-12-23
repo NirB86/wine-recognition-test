@@ -58,9 +58,20 @@ export function tr(text: string, vars?: Record<string, string | number>): string
 }
 
 /** One or many: tr("1 wine") / tr("{n} wines"). */
+/** "1 wine" / "{n} wines", with the number written the language's way ("100.646 vinos"). */
 export function plural(n: number, one: string, many: string): string {
-  return n === 1 ? tr(one, { n }) : tr(many, { n });
+  return n === 1 ? tr(one, { n: num(n) }) : tr(many, { n: num(n) });
 }
+
+/** A number the language's way: 3.5 → "3,5" in Spanish and French. */
+export const num = (n: number, digits = 0) =>
+  n.toLocaleString(LOCALE[lang], { minimumFractionDigits: digits, maximumFractionDigits: Math.max(digits, 1) });
+
+/** Alcohol and other percentages: "12.5%", "12,5 %". */
+export const pct = (n: number) => new Intl.NumberFormat(LOCALE[lang], { style: "percent", maximumFractionDigits: 1 }).format(n / 100);
+
+/** Sorts names the language's way (accents, Hebrew letters). */
+export const compare = (a: string, b: string) => a.localeCompare(b, LOCALE[lang]);
 
 /** A date in the language's own way, e.g. "Tue 22 Dec". */
 export function fmtDate(d: Date | string, opts: Intl.DateTimeFormatOptions) {

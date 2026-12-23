@@ -5,7 +5,7 @@ import { COLOUR_DOT } from "../lib/regions";
 import { avg } from "../lib/db";
 import { ratingWord } from "../lib/types";
 import { useCollection, type CollItem } from "./Collection";
-import { countryName, tr } from "../lib/i18n";
+import { countryName, num, tr } from "../lib/i18n";
 
 interface Row { name: string; count: number; avg: number | null; to?: string }
 
@@ -30,7 +30,7 @@ function Bars({ title, rows, max = 5, dot, name = (n) => n }: { title: string; r
               <span className="row gap-6" style={{ fontSize: 15 }}>
                 {dot?.(r.name) && <span style={{ width: 10, height: 10, borderRadius: 5, background: dot(r.name) }} />}{name(r.name)}
               </span>
-              <span className="small muted" style={{ whiteSpace: "nowrap" }}>{r.count} · <b className="gold">★ {r.avg}</b></span>
+              <span className="small muted" style={{ whiteSpace: "nowrap" }}>{r.count} · <b className="gold">★ {num(Number(r.avg))}</b></span>
             </div>
             <div style={{ height: 6, borderRadius: 3, background: "var(--border-2)" }}>
               <div style={{ width: `${(r.count / top) * 100}%`, height: "100%", borderRadius: 3, background: "var(--gold)" }} />
@@ -52,7 +52,7 @@ export function Profile() {
   const mean = avg(all.map((t) => t.rating));
   const grapes = tally(items, (i) => i.w.grapes, (g) => `/collection?grape=${encodeURIComponent(g)}`);
   const countries = tally(items, (i) => [i.w.country], (c) => `/collection?country=${encodeURIComponent(c)}`);
-  const regions = tally(items, (i) => [i.w.region ? `${i.w.region}, ${i.w.country}` : ""]);
+  const regions = tally(items, (i) => [i.w.region ? `${i.w.region}, ${countryName(i.w.country)}` : ""]);
   const styles = tally(items, (i) => [i.w.type === "Dessert/Port" ? "Dessert" : i.w.type]);
   const aromaCount = new Map<string, number>();
   for (const t of all) for (const a of t.aromas) aromaCount.set(a, (aromaCount.get(a) ?? 0) + 1);
@@ -74,9 +74,9 @@ export function Profile() {
           <div className="facts-row">
             <div className="stack gap-2"><span className="caps">{tr("Tastings")}</span><span style={{ fontSize: 22, fontWeight: 600 }}>{all.length}</span></div>
             <div className="stack gap-2"><span className="caps">{tr("Wines")}</span><span style={{ fontSize: 22, fontWeight: 600 }}>{items.length}</span></div>
-            <div className="stack gap-2"><span className="caps">{tr("Average")}</span><span style={{ fontSize: 22, fontWeight: 600 }} className="gold">★ {mean}</span><span className="tiny muted">{tr(ratingWord(mean))}</span></div>
+            <div className="stack gap-2"><span className="caps">{tr("Average")}</span><span style={{ fontSize: 22, fontWeight: 600 }} className="gold">★ {num(Number(mean))}</span><span className="tiny muted">{tr(ratingWord(mean))}</span></div>
           </div>
-          {favGrape && <p className="hand" style={{ fontSize: 24, lineHeight: 1.15, color: "var(--gold)" }}>{tr("You rate {grape} highest: ★ {avg} over {n} tastings.", { grape: favGrape.name, avg: favGrape.avg ?? "", n: favGrape.count })}</p>}
+          {favGrape && <p className="hand" style={{ fontSize: 24, lineHeight: 1.15, color: "var(--gold)" }}>{tr("You rate {grape} highest: ★ {avg} over {n} tastings.", { grape: favGrape.name, avg: favGrape.avg == null ? "" : num(Number(favGrape.avg)), n: favGrape.count })}</p>}
           <Bars title={tr("Styles")} rows={styles} dot={(n) => COLOUR_DOT[n]} name={(n) => tr(n)} />
           <Bars title={tr("Grapes")} rows={grapes} />
           <Bars title={tr("Countries")} rows={countries} name={countryName} />
@@ -93,7 +93,7 @@ export function Profile() {
               {best.map((i) => (
                 <Link key={i.w.key} to={`/wine/${encodeURIComponent(i.w.key)}/details`} className="row" style={{ justifyContent: "space-between", color: "var(--text)", gap: 10 }}>
                   <span className="serif" style={{ fontSize: 17 }}>{i.w.winery} {i.w.name}</span>
-                  <span className="gold" style={{ fontWeight: 600, whiteSpace: "nowrap" }}>★ {i.rating}</span>
+                  <span className="gold" style={{ fontWeight: 600, whiteSpace: "nowrap" }}>★ {num(Number(i.rating))}</span>
                 </Link>
               ))}
             </section>

@@ -187,7 +187,7 @@ export function Settings() {
 
         <section className="stack gap-8">
           <span className="eyebrow">{tr("About")}</span>
-          <p className="small muted">{tr("Wine list:")}{" "}<a href="https://github.com/rogerioxavier/X-Wines" target="_blank" rel="noreferrer">X-Wines</a> ({ds.ready ? plural(ds.count, "1 wine", "{n} wines").replace(String(ds.count), ds.count.toLocaleString(locale())) : "…"}).{" "}{tr("Regions and wineries: Wikipedia. Map: © OpenStreetMap contributors.")}</p>
+          <p className="small muted">{tr("Wine list:")}{" "}<a href="https://github.com/rogerioxavier/X-Wines" target="_blank" rel="noreferrer">X-Wines</a> ({ds.ready ? plural(ds.count, "1 wine", "{n} wines") : "…"}).{" "}{tr("Regions and wineries: Wikipedia. Map: © OpenStreetMap contributors.")}</p>
         </section>
       </div>
     </div>

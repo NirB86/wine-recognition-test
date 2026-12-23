@@ -127,7 +127,7 @@ export function serving(w: ServeInput, now = new Date().getFullYear()): Serving 
     kind === "sparkling" ? { c: "6–8 °C", tip: tr("Well chilled: 3 hours in the fridge, or 20 minutes in an ice bucket with water.") }
       : kind === "sweet" ? { c: "6–10 °C", tip: tr("Chilled, like a white: 2–3 hours in the fridge.") }
         : kind === "fortified" ? { c: port ? "16–18 °C" : "12–16 °C", tip: port ? tr("Just below room temperature.") : tr("Lightly cool.") }
-          : kind === "rose" ? { c: "8–10 °C", tip: "2 hours in the fridge; take it out a few minutes before pouring." }
+          : kind === "rose" ? { c: "8–10 °C", tip: tr("2 hours in the fridge; take it out a few minutes before pouring.") }
             : kind === "white" ? (knownBody >= 3
               ? { c: "10–13 °C", tip: tr("Out of the fridge 15 minutes before pouring: too cold hides its richness.") }
               : { c: "7–10 °C", tip: tr("Straight from the fridge (2–3 hours in it).") })

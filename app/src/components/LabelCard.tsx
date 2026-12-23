@@ -119,7 +119,7 @@ export function LabelCard({ item }: { item: CollItem }) {
       </div>
       {/* A photo needs its name written under it; a drawn label already shows it, so it gets the last note instead. */}
       {photo ? <span className="hand" style={{ fontSize: 18, lineHeight: 1.05 }}>{w.name}</span>
-        : note ? <span className="hand" style={{ fontSize: 18, lineHeight: 1.05, color: "var(--gold)" }}>“{note}”</span> : null}
+        : note ? <span className="hand" dir="auto" style={{ fontSize: 18, lineHeight: 1.05, color: "var(--gold)" }}>“{note}”</span> : null}
     </Link>
   );
 }

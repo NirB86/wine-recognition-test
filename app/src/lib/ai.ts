@@ -7,7 +7,7 @@ import { LABEL_PROMPT, LABEL_SCHEMA, SUMMARY_PROMPT } from "./prompts";
 import { functionAccess } from "./sync";
 import type { LabelReading } from "./types";
 
-import { tr } from "./i18n";
+import { currentLang, tr } from "./i18n";
 export class AiError extends Error {
   constructor(message: string, readonly kind: "setup" | "auth" | "network" | "server" | "off") {
     super(message);
@@ -147,10 +147,10 @@ export async function wineSummary(wine: Record<string, unknown>): Promise<string
   const sample = await viaClaude();
   if (sample) {
     try {
-      return (await sample(SUMMARY_PROMPT(wine))).text.trim();
+      return (await sample(SUMMARY_PROMPT(wine, currentLang()))).text.trim();
     } catch (e) {
       throw sampleError(e);
     }
   }
-  return (await post<{ text: string }>({ task: "summary", wine })).text;
+  return (await post<{ text: string }>({ task: "summary", wine, lang: currentLang() })).text;
 }

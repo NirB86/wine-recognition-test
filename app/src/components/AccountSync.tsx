@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { fmtDate } from "./bits";
 import { configFromBuild, getConfig, onStatus, setConfig, signIn, signOut, signUp, syncNow, type SyncStatus } from "../lib/sync";
-import { tr } from "../lib/i18n";
+import { locale, tr } from "../lib/i18n";
 
 export function AccountSync() {
   const [st, setSt] = useState<SyncStatus>({ state: "off" });
@@ -33,7 +33,7 @@ export function AccountSync() {
     }
   }
 
-  const time = (iso?: string) => (iso ? `${fmtDate(iso)}, ${new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : "");
+  const time = (iso?: string) => (iso ? `${fmtDate(iso)}, ${new Date(iso).toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" })}` : "");
 
   return (
     <section className="stack gap-12">

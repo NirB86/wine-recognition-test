@@ -18,7 +18,7 @@ import { regionTheme } from "../lib/regions";
 import { COLOURS_FOR, PALATE_FOR, PALATE_NAMES, aromasFor, styleOf } from "../lib/tasting";
 import { ratingWord, vintageLabel, type Palate, type Tasting } from "../lib/types";
 import { ENJOY, FEELS, MATCHES, MEALS, TEMPS, THROUGH, enjoyOf, feelLabels } from "../lib/suggest";
-import { tk, tr } from "../lib/i18n";
+import { num, plural, tk, tr } from "../lib/i18n";
 
 /** One closed question: four answers, tap again to clear. */
 function Question<T extends string>({ n, title, options, value, onChange }:
@@ -219,11 +219,11 @@ export function TastingForm() {
         <h2 className="form-head">{tr("Stars")}</h2>
         <div className="row gap-4">
           {[1, 2, 3, 4, 5].map((n) => (
-            <button key={n} onClick={() => pickStar(n)} aria-label={`${n} star${n > 1 ? "s" : ""}`} aria-pressed={full === n}
+            <button key={n} onClick={() => pickStar(n)} aria-label={plural(n, "1 star", "{n} stars")} aria-pressed={full === n}
               style={{ width: 44, height: 44, border: 0, background: "transparent", fontSize: 32, lineHeight: 1, padding: 0,
                 color: n <= full || (half && n === full + 1) ? "var(--gold)" : "#D6CCBD" }}>★</button>
           ))}
-          <span className="gold" style={{ marginInlineStart: "auto", fontSize: 22, fontWeight: 600 }}>{t.rating ? t.rating.toFixed(1) : "–"}</span>
+          <span className="gold" style={{ marginInlineStart: "auto", fontSize: 22, fontWeight: 600 }}>{t.rating ? num(t.rating, 1) : "–"}</span>
         </div>
         <button className="chip" onClick={toggleHalf} aria-pressed={half}
           style={{ alignSelf: "flex-start", fontSize: 13, fontWeight: 500, padding: "6px 12px", minHeight: 36, ...(half ? { background: "var(--gold-bg)" } : {}) }}>{tr("+ ½ star")}</button>

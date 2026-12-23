@@ -301,7 +301,7 @@ h1.display { font-size: clamp(32px, 9vw, 40px) !important; line-height: 0.98 !im
 .mag-story:hover { color: var(--text); }
 .mini-face { aspect-ratio: 3 / 4; transform: rotate(-2.5deg); box-shadow: 4px 6px 0 rgba(0,0,0,.12); }
 .dropcap { font-family: var(--serif); font-size: 16px; line-height: 1.38; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
-.dropcap::first-letter { float: left; float: inline-start; font-size: 50px; line-height: 0.84; font-weight: 900; color: var(--gold); margin-top: 5px; margin-inline-end: 7px; }
+.dropcap::first-letter { float: left; font-size: 50px; line-height: 0.84; font-weight: 900; color: var(--gold); margin-top: 5px; margin-inline-end: 7px; }
 
 /* Label wall: printed offset shadows */
 .label-card .face { box-shadow: 3px 4px 0 rgba(43, 38, 34, 0.14); }
@@ -357,4 +357,7 @@ html[dir="rtl"] .flip-rtl { transform: scaleX(-1); }
 html[dir="rtl"] * { letter-spacing: 0 !important; }
 /* Numbers like 3½ and ×2 stay in reading order. */
 .stamp, .bottles-badge, .vintage-pill { unicode-bidi: isolate; direction: ltr; }
-html[dir="rtl"] .dropcap::first-letter { float: right; margin: 5px 0 0 7px; }
+/* Hebrew has no drop caps (and a floated first letter lands on the wrong side in a clamped paragraph). */
+html[dir="rtl"] .dropcap::first-letter { float: none; font-size: inherit; line-height: inherit; font-weight: inherit; color: inherit; margin: 0; }
+/* What people type keeps its own direction: a Hebrew note in the English app, a wine name in the Hebrew app. */
+input, textarea { unicode-bidi: plaintext; text-align: start; }

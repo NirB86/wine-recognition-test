@@ -39,7 +39,7 @@ export async function handle(request: Request, env: ServerEnv, headers: Record<s
   // No key: Claude is switched off for this site (the free setup). The app then reads labels on the phone.
   if (!env("ANTHROPIC_API_KEY")) return json({ error: "Claude isn't turned on for this site.", code: "not_configured" }, 503);
 
-  let body: { task?: string; image?: string; wine?: Record<string, unknown> };
+  let body: { task?: string; image?: string; wine?: Record<string, unknown>; lang?: string };
   try {
     body = await request.json();
   } catch {
@@ -57,7 +57,8 @@ export async function handle(request: Request, env: ServerEnv, headers: Record<s
     if (body.task === "summary" && body.wine && typeof body.wine === "object") {
       const w = body.wine;
       const wine = { name: w.name, winery: w.winery, region: w.region, country: w.country, type: w.type, grapes: w.grapes, vintage: w.vintage };
-      return json({ text: await ask(env, [{ type: "text", text: SUMMARY_PROMPT(wine) }]) });
+      const lang = ["en", "he", "es", "fr"].includes(String(body.lang)) ? String(body.lang) : "en";
+      return json({ text: await ask(env, [{ type: "text", text: SUMMARY_PROMPT(wine, lang) }]) });
     }
     return json({ error: "Unknown task." }, 400);
   } catch (e) {

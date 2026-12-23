@@ -21,6 +21,7 @@ export interface RegionTheme {
 
 import { FLAG_ALIAS, FLAG_ART } from "./flags";
 
+import { countryName, tr } from "./i18n";
 const FR = ["#1F3A93", "#F4F1EA", "#C8102E"];
 const IT = ["#1E7B46", "#F4F1EA", "#C8102E"];
 
@@ -120,13 +121,13 @@ export function regionTheme(region: string | undefined, country: string | undefi
   const h = hash(`${country}|${region}`);
   const c = C[country ?? ""];
   const [localCountry, base, motif, flag, flagDir] = c ?? [
-    country || "Private", PALETTE[h % PALETTE.length], MOTIFS[h % MOTIFS.length], ["#6A5860"], "row" as const,
+    country ? countryName(country) : tr("Private"), PALETTE[h % PALETTE.length], MOTIFS[h % MOTIFS.length], ["#6A5860"], "row" as const,
   ];
   // The country already shows above the region name (in its own language); no English repeat.
   const sub = "";
   return {
     country: localCountry,
-    local: region || country || "Unknown region",
+    local: region || (country ? countryName(country) : "") || tr("Unknown region"),
     sub,
     bg: shade(base, ((h % 7) - 3) * 0.035),
     ink: "#F5EDE6",

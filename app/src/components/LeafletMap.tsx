@@ -5,6 +5,7 @@ import L from "leaflet";
 import { useEffect, useRef } from "react";
 import type { FeatureCollection, Geometry } from "geojson";
 
+import { tr } from "../lib/i18n";
 export interface Pin {
   id: string;
   pos: [number, number];
@@ -45,7 +46,7 @@ export function LeafletMap({ pins, onPick, height, zoom, interactive = true, fit
       zoomControl: false, attributionControl: true, dragging: interactive, scrollWheelZoom: interactive, minZoom: 2, maxZoom: 9,
       doubleClickZoom: interactive, touchZoom: interactive, boxZoom: false, keyboard: interactive, worldCopyJump: true,
     }).setView([44, 10], zoom ?? 3);
-    map.current.attributionControl.setPrefix(false).addAttribution("Natural Earth · places © OpenStreetMap");
+    map.current.attributionControl.setPrefix(false).addAttribution(tr("Natural Earth · places © OpenStreetMap"));
     map.current.createPane("land").style.zIndex = "300";
     layer.current = L.layerGroup().addTo(map.current);
     let alive = true;

@@ -18,7 +18,7 @@ import { useCollectionKeys, useDataset, useStatuses } from "../lib/hooks";
 import { search, type ScoredEntry } from "../lib/searchClient";
 import { useCollection, type CollItem } from "./Collection";
 import { onStatus, type SyncStatus } from "../lib/sync";
-import { countryName, fmtDate, plural, tr, tk } from "../lib/i18n";
+import { compare, countryName, fmtDate, num, plural, tk, tr } from "../lib/i18n";
 
 // Remembers the search and filter for this visit. Some frames refuse storage: then it just forgets.
 const memo = {
@@ -140,7 +140,7 @@ export function Home() {
                 <Link key={h.key} to={`/wine/${encodeURIComponent(h.key)}`} className="list-row">
                   <div className="bar" style={{ background: colourDot(h.type) }} />
                   <div className="grow stack gap-4">
-                    <span className="serif ellipsis" style={{ fontSize: 16, fontWeight: 600 }}>{h.winery} {h.name}</span>
+                    <span className="serif ellipsis" dir="auto" style={{ fontSize: 16, fontWeight: 600 }}>{h.winery} {h.name}</span>
                     <span className="tiny muted ellipsis">{[h.region, countryName(h.country)].filter(Boolean).join(", ")} · {tr(h.type)}{h.source === "private" ? ` · ${tr("Private")}` : ""}</span>
                   </div>
                   <StatusBadge s={statuses.get(h.key)} />
@@ -201,7 +201,7 @@ export function Home() {
           <div><b>{all.length}</b>{all.length === 1 ? tr("wine") : tr("wines")}</div>
           <div><b>{inStock}</b>{inStock === 1 ? tr("bottle") : tr("bottles")}</div>
           <div><b>{countries}</b>{countries === 1 ? tr("country") : tr("countries")}</div>
-          <div><b>{avg !== null ? `★${(Math.round(avg * 10) / 10).toString()}` : "—"}</b>{tr("average")}</div>
+          <div><b>{avg !== null ? `★${num(Math.round(avg * 10) / 10)}` : "—"}</b>{tr("average")}</div>
         </div>
       )}
 
@@ -209,7 +209,7 @@ export function Home() {
         <Link to={`/wine/${encodeURIComponent(lastItem.w.key)}/taste?v=${lastT.year}&id=${lastT.id}`} className="mag-story">
           <div style={{ width: 84, flexShrink: 0 }}><MiniFace item={lastItem} /></div>
           <div className="stack gap-6 grow">
-            <p className="dropcap">{storyText(lastT)}</p>
+            <p className="dropcap" dir="auto">{storyText(lastT)}</p>
             <span className="hand gold" style={{ fontSize: 21, lineHeight: 1 }}>{stars(lastT.rating)} {tr(ratingWord(lastT.rating)).toLowerCase()}</span>
             <span className="tiny muted">{plural(tastings, "1 tasting in your notebook", "{n} tastings in your notebook")}</span>
           </div>
@@ -294,11 +294,11 @@ const FILTERS: { id: string; label: string; test: (i: CollItem) => boolean }[] =
   { id: "Sweet", label: tk("Sweet & fortified"), test: (i) => ["Dessert", "Fortified", "Dessert/Port"].includes(i.w.type) },
 ];
 
-const byName = (a: CollItem, b: CollItem) => `${a.w.winery} ${a.w.name}`.localeCompare(`${b.w.winery} ${b.w.name}`);
+const byName = (a: CollItem, b: CollItem) => compare(`${a.w.winery} ${a.w.name}`, `${b.w.winery} ${b.w.name}`);
 const SORTS: Record<string, { label: string; cmp: (a: CollItem, b: CollItem) => number }> = {
   recent: { label: tk("Newest"), cmp: (a, b) => b.last.localeCompare(a.last) },
   rating: { label: tk("Best rated"), cmp: (a, b) => (b.rating ?? -1) - (a.rating ?? -1) || byName(a, b) },
-  country: { label: tk("Country"), cmp: (a, b) => (a.w.country || "~").localeCompare(b.w.country || "~") || byName(a, b) },
+  country: { label: tk("Country"), cmp: (a, b) => (!a.w.country ? 1 : 0) - (!b.w.country ? 1 : 0) || compare(countryName(a.w.country), countryName(b.w.country)) || byName(a, b) },
   vintage: { label: tk("Vintage"), cmp: (a, b) => (b.lastYear ?? -1) - (a.lastYear ?? -1) || byName(a, b) },
   name: { label: tk("Name"), cmp: byName },
 };

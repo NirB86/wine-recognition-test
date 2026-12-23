@@ -12,10 +12,10 @@ import { useTastings, useWine, type AnyWine } from "../lib/hooks";
 import { norm } from "../lib/normalize";
 import { ratingWord, vintageLabel, type Tasting } from "../lib/types";
 import type { WineEntry } from "../lib/searchClient";
-import { countryName, plural, tk, tr } from "../lib/i18n";
+import { countryName, pct, plural, tk, tr } from "../lib/i18n";
 
 export function wineSubtitle(w: AnyWine) {
-  return [w.type, w.grapes?.slice(0, 2).join(", ")].filter(Boolean).join(" · ");
+  return [w.type && tr(w.type), w.grapes?.slice(0, 2).join(", ")].filter(Boolean).join(" · ");
 }
 
 export function TastingLine({ t, showYear }: { t: Tasting; showYear?: boolean }) {
@@ -28,7 +28,7 @@ export function TastingLine({ t, showYear }: { t: Tasting; showYear?: boolean })
         </span>
         <span className="gold" style={{ fontSize: 14, fontWeight: 600, whiteSpace: "nowrap" }}>{stars(t.rating)}</span>
       </div>
-      {t.notes && <p style={{ fontSize: 14, color: "var(--soft)" }}>"{t.notes}"</p>}
+      {t.notes && <p dir="auto" style={{ fontSize: 14, color: "var(--soft)" }}>“{t.notes}”</p>}
       {!t.complete && <span className="tiny gold">{tr("Finish later")}</span>}
     </div>
   );
@@ -88,7 +88,7 @@ export function Result() {
   const facts = [
     [tk("Grape"), w.grapes?.length ? w.grapes.slice(0, 2).join(", ") : ""],
     [tk("Style"), [body && tr(body), w.type && tr(w.type)].filter(Boolean).join(" · ")],
-    [tk("Alcohol"), w.abv ? `${w.abv}%` : ""],
+    [tk("Alcohol"), w.abv ? pct(w.abv) : ""],
   ].filter(([, v]) => v);
   const otherYears = [...new Set(otherV.map((t) => t.year))];
 

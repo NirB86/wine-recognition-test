@@ -6,7 +6,7 @@ import { moveTasting } from "../lib/db";
 import { useCollectionKeys } from "../lib/hooks";
 import { search, type ScoredEntry } from "../lib/searchClient";
 import { vintageLabel } from "../lib/types";
-import { tr } from "../lib/i18n";
+import { countryName, tr } from "../lib/i18n";
 
 export function MoveTasting({ tastingId, fromKey, year, onDone, onClose }: {
   tastingId: string; fromKey: string; year: number; onDone: (key: string, year: number) => void; onClose: () => void;
@@ -43,7 +43,7 @@ export function MoveTasting({ tastingId, fromKey, year, onDone, onClose }: {
     <div className="sheet-back full" role="dialog" aria-modal="true" aria-label={tr("Move this tasting")}>
       <div className="search-top">
         <div className="row gap-8">
-          {pick ? <span className="serif grow ellipsis" style={{ fontSize: 18 }}>{pick.winery} {pick.name}</span>
+          {pick ? <span className="serif grow ellipsis" dir="auto" style={{ fontSize: 18 }}>{pick.winery} {pick.name}</span>
             : <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("the right wine is…")} aria-label={tr("Search for the right wine")}
                 autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" />}
           <button className="btn link" style={{ height: 44, padding: "0 4px" }} onClick={pick ? () => setPick(null) : onClose}>{pick ? tr("Back") : tr("Cancel")}</button>
@@ -61,8 +61,8 @@ export function MoveTasting({ tastingId, fromKey, year, onDone, onClose }: {
                     onClick={() => setPick(h)}>
                     <div className="bar" style={{ background: colourDot(h.type) }} />
                     <div className="grow stack gap-4">
-                      <span className="serif ellipsis" style={{ fontSize: 16, fontWeight: 600 }}>{h.winery} {h.name}</span>
-                      <span className="tiny muted ellipsis">{[h.region, h.country].filter(Boolean).join(", ")} · {h.type}</span>
+                      <span className="serif ellipsis" dir="auto" style={{ fontSize: 16, fontWeight: 600 }}>{h.winery} {h.name}</span>
+                      <span className="tiny muted ellipsis">{[h.region, countryName(h.country)].filter(Boolean).join(", ")} · {tr(h.type)}</span>
                     </div>
                   </button>
                 ))}

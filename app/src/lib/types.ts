@@ -34,7 +34,7 @@ export interface StoredWine {
   grapes: string[];
   abv?: number | null;
   labelPhotoId?: string;
-  summary?: { text: string; at: string };
+  summary?: { text: string; at: string; lang?: string };
   createdAt: string;
 }
 

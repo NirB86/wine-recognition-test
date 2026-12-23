@@ -6,7 +6,7 @@ import { regionTheme } from "../lib/regions";
 import { vintageLabel } from "../lib/types";
 import { LabelThumb } from "./LabelCard";
 import { Flag } from "./RegionHero";
-import { countryName, plural, tk, tr } from "../lib/i18n";
+import { compare, countryName, num, plural, tk, tr } from "../lib/i18n";
 
 export type HomeView = "labels" | "list" | "country";
 export const HOME_VIEWS: { v: HomeView; label: string; icon: ReactElement }[] = [
@@ -34,11 +34,11 @@ export function WineRow({ item }: { item: CollItem }) {
     <Link to={`/wine/${encodeURIComponent(w.key)}/details${year !== null ? `?v=${year}` : ""}`} className="wine-row">
       <LabelThumb item={item} size={40} />
       <div className="stack grow" style={{ minWidth: 0, gap: 2 }}>
-        <span className="wine-row-title">{w.winery} <i>{w.name}</i></span>
+        <span className="wine-row-title" dir="auto">{w.winery} <i>{w.name}</i></span>
         <span className="tiny muted wine-row-sub">{[where, year !== null ? vintageLabel(year) : "", tr(w.type)].filter(Boolean).join(" · ")}</span>
       </div>
       <div className="stack" style={{ alignItems: "flex-end", gap: 2, flexShrink: 0 }}>
-        {item.rating !== null ? <b className="gold">★ {item.rating}</b> : item.want ? <span className="tiny gold" style={{ fontWeight: 600 }}>{tr("Want to try")}</span> : null}
+        {item.rating !== null ? <b className="gold">★ {num(item.rating)}</b> : item.want ? <span className="tiny gold" style={{ fontWeight: 600 }}>{tr("Want to try")}</span> : null}
         {item.bottles > 0 && <span className="tiny muted">{tr("×{n} in stock", { n: item.bottles })}</span>}
       </div>
     </Link>
@@ -56,7 +56,7 @@ export function CellarByCountry({ items }: { items: CollItem[] }) {
     const c = i.w.country || tk("Somewhere else");
     groups.set(c, [...(groups.get(c) ?? []), i]);
   }
-  const sorted = [...groups.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+  const sorted = [...groups.entries()].sort((a, b) => b[1].length - a[1].length || compare(countryName(a[0]), countryName(b[0])));
   return (
     <div className="stack gap-22">
       {sorted.map(([country, list]) => (

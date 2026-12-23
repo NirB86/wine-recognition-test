@@ -23,7 +23,7 @@ import { ratingWord, vintageLabel } from "../lib/types";
 import { hasAnswers, reasonText, tempTip } from "../lib/suggest";
 import { serving } from "../lib/serving";
 import { regionStory, wineryStory, type WikiStory } from "../lib/wiki";
-import { countryName, tr, trNodes } from "../lib/i18n";
+import { countryName, currentLang, num, pct, tr, trNodes } from "../lib/i18n";
 
 function Fact({ k, v }: { k: string; v: string }) {
   return (
@@ -35,8 +35,10 @@ function Fact({ k, v }: { k: string; v: string }) {
 }
 
 function Summary({ w }: { w: AnyWine }) {
-  const cachedKv = useLiveQuery(() => db.kv.get(`summary:${w.key}`), [w.key]);
-  const stored = (w as { summary?: { text: string } }).summary?.text ?? (cachedKv?.value as string | undefined);
+  const kvKey = currentLang() === "en" ? `summary:${w.key}` : `summary:${currentLang()}:${w.key}`;
+  const cachedKv = useLiveQuery(() => db.kv.get(kvKey), [kvKey]);
+  const saved = (w as { summary?: { text: string; lang?: string } }).summary;
+  const stored = (saved && (saved.lang ?? "en") === currentLang() ? saved.text : undefined) ?? (cachedKv?.value as string | undefined);
   const [state, setState] = useState<{ busy?: boolean; error?: string; setup?: boolean; off?: boolean }>({});
   const asked = useRef(false);
 
@@ -44,8 +46,8 @@ function Summary({ w }: { w: AnyWine }) {
     setState({ busy: true });
     try {
       const text = await wineSummary({ ...w, vintages: undefined });
-      await db.kv.put({ key: `summary:${w.key}`, value: text });
-      if (await db.wines.get(w.key)) await db.wines.update(w.key, { summary: { text, at: now() } });
+      await db.kv.put({ key: kvKey, value: text });
+      if (await db.wines.get(w.key)) await db.wines.update(w.key, { summary: { text, at: now(), lang: currentLang() } });
       setState({});
     } catch (e) {
       setState({ error: (e as Error).message, setup: e instanceof AiError && (e.kind === "setup" || e.kind === "auth"), off: e instanceof AiError && e.kind === "off" });
@@ -179,7 +181,7 @@ export function WineCard() {
         {similar.map(({ entry: e, reason }) => (
           <Link key={e.key} to={`/wine/${encodeURIComponent(e.key)}`} className="tile" style={{ width: 140, gap: 6 }}>
             <MiniLabel wineKey={e.key} type={e.type} winery={e.winery} name={e.name} width={140} height={170} />
-            <span className="tile-title">{e.winery} {e.name}</span>
+            <span className="tile-title" dir="auto">{e.winery} {e.name}</span>
             <span className="tiny muted">{reasonText(reason, e, countryName)}</span>
           </Link>
         ))}
@@ -233,7 +235,7 @@ export function WineCard() {
           {w.source === "private" && <Link to={`/add?edit=${encodeURIComponent(w.key)}`} className="small" style={{ alignSelf: "flex-start" }}>{tr("Edit details")}</Link>}
           {tastings.length > 0 && (() => {
             const a = avg(tastings.map((t) => t.rating))!;
-            return <span className="small" style={{ marginTop: 4 }}><b className="gold">★ {a}</b> · {tr(ratingWord(a))} <span className="muted">· {tastings.length === 1 ? tr("1 tasting") : tr("average of {n} tastings", { n: tastings.length })}</span></span>;
+            return <span className="small" style={{ marginTop: 4 }}><b className="gold">★ {num(Number(a))}</b> · {tr(ratingWord(a))} <span className="muted">· {tastings.length === 1 ? tr("1 tasting") : tr("average of {n} tastings", { n: tastings.length })}</span></span>;
           })()}
         </div>
 
@@ -268,7 +270,7 @@ export function WineCard() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 1, background: "var(--border)", borderRadius: 0, overflow: "hidden" }}>
           <Fact k="Grape" v={w.grapes?.length ? w.grapes.slice(0, 2).join(", ") + (w.grapes.length > 2 ? "…" : "") : "—"} />
           <Fact k="Style" v={style || "—"} />
-          <Fact k="Alcohol" v={w.abv ? `${w.abv}%` : "—"} />
+          <Fact k="Alcohol" v={w.abv ? pct(w.abv) : "—"} />
         </div>
 
         {!labelId && winery?.image && <WikiPhoto story={winery} wineKey={w.key} onUse={addLabel} />}

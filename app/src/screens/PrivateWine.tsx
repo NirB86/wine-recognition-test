@@ -8,7 +8,7 @@ import { db, ensureVintage, now, savePhoto, uid } from "../lib/db";
 import { search, type ScoredEntry } from "../lib/searchClient";
 import { WINE_COLOURS, type StoredWine } from "../lib/types";
 import { VintagePicker } from "./Scan";
-import { tr } from "../lib/i18n";
+import { countryName, tr } from "../lib/i18n";
 
 export function PrivateWine() {
   const nav = useNavigate();
@@ -118,8 +118,8 @@ export function PrivateWine() {
               {matches.slice(0, 5).map((m) => (
                 <Link key={m.key} to={`/wine/${encodeURIComponent(m.key)}${vintage !== null ? `?v=${vintage}` : ""}`} className="list-row" replace>
                   <span className="stack grow" style={{ minWidth: 0 }}>
-                    <span className="ellipsis" style={{ fontWeight: 600 }}>{m.winery} {m.name}</span>
-                    <span className="small muted ellipsis">{[m.type, m.region, m.country].filter(Boolean).join(" · ")}</span>
+                    <span className="ellipsis" dir="auto" style={{ fontWeight: 600 }}>{m.winery} {m.name}</span>
+                    <span className="small muted ellipsis">{[m.type && tr(m.type), m.region, m.country && countryName(m.country)].filter(Boolean).join(" · ")}</span>
                   </span>
                 </Link>
               ))}

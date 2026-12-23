@@ -33,7 +33,9 @@ export const LABEL_SCHEMA = {
   },
 };
 
-export const SUMMARY_PROMPT = (w: Record<string, unknown>) => `Write a short description of this wine for a personal tasting journal:
+const LANGUAGE: Record<string, string> = { en: "English", he: "Hebrew", es: "Spanish", fr: "French" };
+
+export const SUMMARY_PROMPT = (w: Record<string, unknown>, lang = "en") => `Write a short description of this wine for a personal tasting journal, in ${LANGUAGE[lang] ?? "English"} (keep the wine, producer and place names as they are):
 ${JSON.stringify(w)}
 
 3 or 4 plain sentences, about 70 words: its style, how it is usually made (oak or not), typical
