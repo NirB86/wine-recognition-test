@@ -4,19 +4,20 @@ Cépage (French for a grape variety) is a phone web app (PWA) that answers "Have
 
 ## What it does
 
-- **Search:** type part of a name and get suggestions as you type, or photograph a label. Both search all 100,646 X-Wines wines on the phone, plus your private wines.
+- **Scan a label:** hold the bottle inside the bottle-shaped frame; it turns green when the label fills it. The phone reads the words itself (free, offline once loaded), checks it is a wine at all, and lists the closest wines. When it isn't sure, each wine shows **what to look for on the bottle** ("Look for “Ardanza”", "No “Gran” on the label"). Or type part of a name, in Latin letters or Hebrew. Both search all 100,646 X-Wines wines on the phone, plus your private wines.
 - **Have I tasted it?** First you confirm the vintage. The app never guesses it. Then it answers *You've tasted this vintage*, *You've tasted another vintage*, or *New to you*, with your ratings and notes.
 - **Private wines:** a wine that isn't in X-Wines can be added with its name, producer, colour, country, region, grapes and label photo.
-- **Tasting:** an overall rating out of 5 stars with halves (the only required field), plus appearance, aromas, intensity, palate, finish, date, place, people, food, occasion, photos and notes. *Save now, finish later* keeps an unfinished tasting.
+- **Tasting:** stars out of 5 (the only required field) and four quick closed questions (what you liked, body and finish, the meal, the temperature). *Expert* adds appearance, aromas, intensity and palate. Then *You may also like* suggests wines from your answers.
+- **Serving:** how to serve each wine (temperature, glass, decanting, food to choose and avoid, the usual drinking window), also on the share picture.
+- **Cellar:** bottles in stock, drink-by year (with a *Drink soon* reminder on Home), where you bought it and the price. Three views: labels, list, by country. Sort and filter, including *Drink soon*, price and notes search.
+- **Taste profile:** your grapes, countries and styles, and **Spending**: average and top price, cellar value, whether paying more pays off for you, best value, your shops.
+- **Share:** a picture card, or a link a friend opens without the app (*{name} recommends*, with your stars and note if you choose).
 - **Want to try:** a list of wines you want to taste, per vintage.
-- **Wine card:** grape, style, alcohol and food from X-Wines.
-  - An auto summary labelled *Auto summary · not verified*.
-  - The region and winery story from Wikipedia, with a link to the source.
-  - A mini map, similar wines (same grape and region, or same grape from another country), and a Google search link.
-- **Collection:** filter by colour, country, grape and status, and search your notes, places, people and food.
-- **Find by style:** filter by colour, country and grape. Your own wines come first, then X-Wines. Over 10 results, the app asks for another criterion.
+- **Wine card:** grape, style, alcohol and food from X-Wines, the region and winery story from Wikipedia (with the source), a mini map, similar wines and a Google search link.
 - **Map ("wine passport"):** your countries and regions on OpenStreetMap.
-- **Offline and backup:** search and your collection work offline. Settings has export and import of everything, photos included, as one JSON file.
+- **Languages:** English, Hebrew (right to left, Hebrew grape and region names in search), Spanish and French. Prices in ₪, €, $ or £.
+- **First time:** a three-page welcome guide (again from Settings → About).
+- **Offline and backup:** search and your collection work offline. Settings has *Save a backup* and *Restore a backup*: everything, photos included, in one file.
 
 Your data lives on the phone, in the browser's IndexedDB, so the app works offline. With an account (optional, see *Sync with Supabase*), it is also kept in your own Supabase project and is the same on every phone.
 
@@ -24,15 +25,16 @@ Your data lives on the phone, in the browser's IndexedDB, so the app works offli
 
 The app is on GitHub Pages: https://nirb86.github.io/wine-recognition-test/. Each push to `main` that changes `app/` rebuilds it (`.github/workflows/pages.yml`).
 
-Label photos are read by the Supabase function `claude` (`supabase/functions/claude`, using the shared `src/server/claude.ts`). It holds the Claude key and only answers users signed in to the project, so there's no passcode.
+Label photos are read **on the phone, for free** (see *Without Claude*). Claude is off in the published build: the app doesn't call it or mention it.
 
-1. In Supabase: **Edge Functions → Secrets**, add `ANTHROPIC_API_KEY` (from console.anthropic.com). Optional: `CLAUDE_EFFORT` (`low` by default, for speed; `medium` or `high` read harder labels more carefully, but more slowly), `CLAUDE_MODEL`.
-2. On the phone: open the site, ⚙ **Settings → Account and sync → Create account**, and confirm the email.
-3. Add the app to the home screen (iPhone: Share → *Add to Home Screen*; Android: ⋮ → *Add to Home screen*).
+To turn Claude reading on later, set `VITE_CLAUDE=on` in `.github/workflows/pages.yml`. Photos then go to the Supabase function `claude` (`supabase/functions/claude`, using the shared `src/server/claude.ts`), which holds the Claude key and only answers signed-in users:
 
-After changing the function's code, deploy it again with `scripts/deploy-function.sh` (it needs a Supabase access token).
+1. In Supabase: **Edge Functions → Secrets**, add `ANTHROPIC_API_KEY`. Optional: `CLAUDE_EFFORT` (`low` by default), `CLAUDE_MODEL`.
+2. Deploy the function with `scripts/deploy-function.sh` (it needs a Supabase access token).
 
-Each label photo is one Claude request, roughly 1–4 cents. Search, the collection and the map cost nothing.
+Each label photo is then one Claude request, roughly 1–4 cents. Search, the collection and the map cost nothing.
+
+To use the app: open the site, add it to the home screen (iPhone: Share → *Add to Home Screen*; Android: ⋮ → *Add to Home screen*), and optionally create an account under ⚙ **Settings → Account and sync**.
 
 ### Or: Vercel
 
@@ -60,6 +62,7 @@ How it works:
 - **Conflicts:** if the same tasting is edited on two phones, the later edit wins.
 - **First sign-in:** wines already on a phone go up then.
 - **Signing out:** keeps the wines on the phone.
+- **Settings that follow you:** the currency is kept in the account's own profile data (Supabase Auth `user_metadata.prefs`), no table needed. The newer choice wins.
 - **Inactive projects:** a free Supabase project pauses after a week without use. The data is kept, and *Restore* in the Supabase dashboard brings it back. Until then, the app keeps working on the phone.
 
 ## Develop
@@ -67,7 +70,7 @@ How it works:
 ```bash
 npm install
 npm run dev          # http://localhost:5173; /api/claude works too if the two env vars are set
-npm test             # search engine (vs. the Python test's 1,014 queries), server function, sync change tracking
+npm test             # search, hints, sync, sharing, drink-by and more (unit tests)
 npm run build && npx vite preview --port 4173 &
 node tests/e2e.cjs   # walks every screen at 390×844 in Chromium, with /api/claude stubbed
 ```
@@ -94,6 +97,13 @@ SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=<anon key it prints> node 
 | `src/lib/sync.ts`, `supabase/schema.sql` | Account and sync |
 | `src/lib/regions.ts`, `components/RegionHero.tsx` | Region colours, landscape drawings and flags |
 | `src/lib/wiki.ts`, `geo.ts` | Wikipedia stories; region positions (OpenStreetMap Nominatim, cached) |
+| `src/lib/ocr.ts`, `reread.ts`, `bottleFit.ts` | Reading the label on the phone; the bottle frame |
+| `src/lib/notWine.ts`, `bottleCheck.ts` | "Not a wine?": words and picture checks |
+| `src/lib/tellApart.ts` | What to look for when several wines match |
+| `src/lib/scanLog.ts` | Scan log (Settings → For testing), with export |
+| `src/lib/hebrewNames.ts`, `i18n.ts` | Hebrew names in search; languages, currency |
+| `src/lib/serving.ts`, `suggest.ts`, `tasting.ts` | Serving guide, *You may also like*, the quick tasting |
+| `src/lib/shareWine.ts`, `shareCard.ts` | Share by link, share picture |
 | `src/screens/*` | One file per screen |
 
 ## Inside Claude
@@ -102,9 +112,19 @@ When the app runs inside Claude (the preview artifact) and no Vercel passcode is
 
 ## Without Claude
 
-When Claude can't read a photo (no key, not signed in, offline), the app reads the words on the label itself with a free text reader that runs on the phone (`src/lib/ocr.ts`, Tesseract, about 7 MB downloaded the first time it's needed). It reads words, not meaning: on the 100 test labels the right wine came first 42 times, and the right producer 49 times ([report](../reports/20261222-ocr/report.md)). The search box also has a **Paste** button for text copied with the phone's own Live Text or Google Lens, which reads better.
+The app reads the words on the label itself with a free text reader that runs on the phone (`src/lib/ocr.ts`, Tesseract, about 7 MB downloaded the first time). It reads words, not meaning, and generic label words (Reserva, Classico, Superiore…) count for little, so the producer and the wine's own name decide. On the 100 test labels the right wine comes first 45 times and is in the top 5 61 times. The search box also has a **Paste** button for text copied with the phone's Live Text or Google Lens, which reads better.
+
+## Testing with real bottles
+
+The numbers above come from catalogue photos. To see how it does in real life:
+
+1. For a week, scan every bottle you meet, at home and in shops. Pick the right wine, or *None of these* when it isn't listed.
+2. Open ⚙ Settings → *For testing* → **Scan log** and choose *Save the scan log as a file* (CSV). Each scan keeps the words read, the top suggestion, which wine you chose and where it was in the list, and how long it took. Photos are not included.
+3. Send the file to be analysed: it shows which wines are missing from X-Wines, which labels read badly, and what to tune.
 
 ## Not done yet
 
-- **Label reading against the real API:** it isn't tested with real photos yet, because the build environment had no Claude key. Run `python ../recognition_test.py photos data/XWines_Test_100_labels --limit 20` with a key to measure it.
+- **Real-world recognition:** measured only on catalogue photos so far. See *Testing with real bottles*.
 - **Israeli wines:** X-Wines has only 246 of them. Missing ones go in as private wines.
+- **Claude reading:** built but off, and not measured on real photos.
+- **Two-phone sync test:** `tests/sync-e2e.cjs` (now with a currency step) needs Docker and a local Supabase.
