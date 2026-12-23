@@ -8,6 +8,13 @@ import { functionAccess } from "./sync";
 import type { LabelReading } from "./types";
 
 import { currentLang, tr } from "./i18n";
+/**
+ * Claude reading for this site. Off (the free setup): labels are read only on the device, and the app
+ * neither calls the server nor mentions Claude. To turn it on, build with VITE_CLAUDE=on (pages.yml) and
+ * set ANTHROPIC_API_KEY on the Supabase function. Your own Vercel server (passcode in Settings) works either way.
+ */
+export const claudeOn = import.meta.env.VITE_CLAUDE === "on";
+
 export class AiError extends Error {
   constructor(message: string, readonly kind: "setup" | "auth" | "network" | "server" | "off") {
     super(message);
@@ -32,7 +39,7 @@ async function post<T>(body: unknown): Promise<T> {
     url = endpoint || `${import.meta.env.BASE_URL}api/claude`;
     headers = { "x-app-passcode": passcode };
   } else {
-    if (Date.now() < offUntil) throw new AiError(tr("Claude isn't turned on for this site"), "off");
+    if (!claudeOn || Date.now() < offUntil) throw new AiError(tr("Claude isn't turned on for this site"), "off");
     // The sign-in library can hang on iPhones when the app comes back from the background.
     const fn = await within(functionAccess("claude").catch(() => null), 6000);
     if (!fn) throw new AiError(tr("To read labels, sign in under Settings → Account and sync."), "setup");

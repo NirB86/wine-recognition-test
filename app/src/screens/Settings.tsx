@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { AccountSync } from "../components/AccountSync";
 import { ScanLogBox } from "../components/ScanLogBox";
 import { openGuide } from "../components/Welcome";
+import { claudeOn } from "../lib/ai";
 import { BackIcon } from "../components/Icons";
 import { getSetting, setSetting, today } from "../lib/db";
 import { download, exportAll, importAll } from "../lib/exportData";
@@ -171,7 +172,9 @@ export function Settings() {
             <ScanLogBox />
             <section className="stack gap-12">
               <span className="label">{tr("Label reading")}</span>
-              <p className="small muted">{tr("Labels are read on this device. If Claude is turned on for this site, it reads them once you're signed in. The fields below are only for your own Vercel server.")}</p>
+              <p className="small muted">{claudeOn
+                ? tr("Labels are read on this device. If Claude is turned on for this site, it reads them once you're signed in. The fields below are only for your own Vercel server.")
+                : tr("Labels are read on this device, for free. The fields below are only for your own Vercel server with Claude.")}</p>
               <label className="stack gap-6">
                 <span className="label">{tr("Passcode (APP_PASSCODE)")}</span>
                 <input className="input" type="password" autoComplete="off" value={passcode} onChange={(e) => setPasscode(e.target.value)} />

@@ -258,7 +258,9 @@ export function Scan() {
 
         {reading?.onDevice && noClaude && (
           <div className="notice stack gap-6">
-            <span className="small">{tr("Read without Claude ({why}). It gets about half of labels right, so check the match.", { why: noClaude.message.replace(/\.$/, "") })}</span>
+            <span className="small">{noClaude.kind === "off"
+              ? tr("Read on this device. It finds about half of labels first time, so check the match.")
+              : tr("Read without Claude ({why}). It gets about half of labels right, so check the match.", { why: noClaude.message.replace(/\.$/, "") })}</span>
             {(noClaude.kind === "setup" || noClaude.kind === "auth") && <Link to="/settings" className="small">{tr("Open Settings")}</Link>}
             {noClaude.kind === "off" && <span className="small muted">{tr("Tip: on an iPhone, press and hold the text in a photo to copy it (Live Text), then tap Paste on the Cellar screen.")}</span>}
           </div>
