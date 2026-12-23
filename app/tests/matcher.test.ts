@@ -31,7 +31,8 @@ const top = (q: string) => m.search(q, { limit: 5 }).map((h) => ({ id: m.entries
 
 beforeAll(() => {
   const d: Dataset = JSON.parse(readFileSync(join(root, "public/data/wines.json"), "utf8"));
-  const entries = expand(d);
+  // X-Wines only: this compares the port with the Python search, which knows only X-Wines.
+  const entries = expand(d).filter((e) => !e.origin);
   m = new Matcher(entries, d.tables.grape);
 }, 120_000);
 

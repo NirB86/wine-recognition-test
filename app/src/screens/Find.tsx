@@ -99,7 +99,7 @@ export function Find() {
 
       {any && res && (
         <section className="pad stack gap-12" style={{ paddingTop: 24, paddingBottom: 32 }}>
-          <span className="eyebrow">{tr("From X-Wines")} · {otherCount.toLocaleString(locale())}</span>
+          <span className="eyebrow">{tr("From the wine list")} · {otherCount.toLocaleString(locale())}</span>
           {otherCount === 0 && <p className="small muted">{tr("No wines in the list match all of these.")}</p>}
           {tooMany ? (
             <div className="notice stack gap-10">

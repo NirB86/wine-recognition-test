@@ -58,7 +58,7 @@ export function MergeWine({ fromKey, fromName, onDone, onClose }: {
                     <div className="bar" style={{ background: colourDot(h.type) }} />
                     <div className="grow stack gap-4">
                       <span className="serif ellipsis" dir="auto" style={{ fontSize: 16, fontWeight: 600 }}>{h.winery} {h.name}</span>
-                      <span className="tiny muted ellipsis">{[h.region, countryName(h.country)].filter(Boolean).join(", ")} · {tr(h.type)}{inColl.includes(h.key) ? ` · ${tr("In your cellar")}` : ""}</span>
+                      <span className="tiny muted ellipsis">{[[h.region, countryName(h.country)].filter(Boolean).join(", "), h.type && tr(h.type)].filter(Boolean).join(" · ")}{inColl.includes(h.key) ? ` · ${tr("In your cellar")}` : ""}</span>
                     </div>
                   </button>
                 ))}

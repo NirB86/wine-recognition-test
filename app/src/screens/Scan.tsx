@@ -304,7 +304,7 @@ export function Scan() {
         {hits && (!notWine || showAnyway) && (
           <>
             {strong.length > 0 && <span className="caps">{strong.length === 1 ? tr("Match") : tr("Matches")}</span>}
-            {strong.length === 0 && !reading?.onDevice && <div className="notice">{tr("No sure match in X-Wines. It may be missing from the list, or the photo was hard to read.")}</div>}
+            {strong.length === 0 && !reading?.onDevice && <div className="notice">{tr("No sure match in the wine list. It may be missing from it, or the photo was hard to read.")}</div>}
             {shown.length > 1 && hints.some(Boolean) && <span className="small muted">{tr("Not sure which? Under each wine: what to look for on the bottle.")}</span>}
             <div className="list">
               {shown.map((h, i) => (
@@ -313,7 +313,7 @@ export function Scan() {
                   <div className="bar" style={{ background: colourDot(h.type) }} />
                   <div className="grow stack gap-4">
                     <span style={{ fontWeight: 600 }}>{h.winery} {h.name}</span>
-                    <span className="tiny muted">{[h.region, countryName(h.country)].filter(Boolean).join(", ")} · {tr(h.type)}{h.score < MATCH ? ` · ${tr("possible")}` : ""}</span>
+                    <span className="tiny muted">{[[h.region, countryName(h.country)].filter(Boolean).join(", "), h.type && tr(h.type)].filter(Boolean).join(" · ")}{h.score < MATCH ? ` · ${tr("possible")}` : ""}</span>
                     {hints[i] && <span className="tiny gold">{hintText(hints[i]!)}</span>}
                   </div>
                   <StatusBadge s={statuses.get(h.key)} />

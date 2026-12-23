@@ -8,6 +8,8 @@ export interface WineEntry {
   key: string; // "x:<WineID>" for X-Wines, "p:<id>" for private wines
   source: "xwines" | "private";
   xid?: number;
+  /** Where a catalogue wine comes from: 1 Wine Enthusiast, 2 Open Food Facts; X-Wines when absent. */
+  origin?: 1 | 2;
   name: string;
   winery: string;
   country: string;
@@ -47,6 +49,7 @@ export interface Hit {
 
 const GENERIC_CAP = 0.5; // most a generic word's rarity adds
 const GENERIC_SHARE = 0.3; // a generic word's share in precision
+const ADDED_PENALTY = 2; // score points; enough to settle near ties, not to hide a better-read wine
 const MAX_SET = 20000; // ignore words this common when picking candidates (e.g. "red")
 
 export class Matcher {
@@ -246,6 +249,7 @@ export class Matcher {
       if (qColour && qColour === wColour) s += 1;
       else if (COLOURS.has(qColour) && COLOURS.has(wColour)) s -= 8;
       s -= 15 * conflicts(q, this.full[i]);
+      if (e.origin) s -= ADDED_PENALTY; // near ties go to X-Wines, which knows more about each wine
       if (qGrapes.size) {
         const wg = this.wineGrapes(i);
         if (wg.size && ![...wg].some((g) => qGrapes.has(g))) s -= 12;

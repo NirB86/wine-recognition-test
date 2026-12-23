@@ -233,7 +233,7 @@ export function WineCard() {
       <div className="stack gap-22" style={{ padding: "20px 20px 32px" }}>
         <div className="stack gap-6" style={{ paddingInlineEnd: 88 }}>
           <h1 className="display" style={{ fontSize: 32, lineHeight: 1 }}>{w.winery} <i>{w.name}</i></h1>
-          <span className="small muted">{w.winery} · {tr(w.type)}{w.source === "private" ? ` · ${tr("Private wine")}` : ""}</span>
+          <span className="small muted">{[w.winery, w.type && tr(w.type)].filter(Boolean).join(" · ")}{w.source === "private" ? ` · ${tr("Private wine")}` : ""}</span>
           {w.source === "private" && <Link to={`/add?edit=${encodeURIComponent(w.key)}`} className="small" style={{ alignSelf: "flex-start" }}>{tr("Edit details")}</Link>}
           {tastings.length > 0 && (() => {
             const a = avg(tastings.map((t) => t.rating))!;
@@ -353,7 +353,10 @@ export function WineCard() {
             <VintagePicker value={null} onChange={addVintage} years={[...(w.vintages ?? []), ...years].filter((y) => !years.includes(y) || y === 0)} label={tr("Which year is on the bottle?")} />
           </Sheet>
         )}
-        {w.source === "xwines" && <p className="tiny muted">{tr("Wine facts: X-Wines dataset (de Azambuja et al., 2023). Map: Natural Earth; places © OpenStreetMap contributors.")}</p>}
+        {w.source === "xwines" && <p className="tiny muted">{
+          w.origin === 1 ? tr("Wine facts: Wine Enthusiast reviews dataset (CC BY-NC-SA 4.0). Map: Natural Earth; places © OpenStreetMap contributors.")
+            : w.origin === 2 ? tr("Wine facts: Open Food Facts (ODbL). Map: Natural Earth; places © OpenStreetMap contributors.")
+              : tr("Wine facts: X-Wines dataset (de Azambuja et al., 2023). Map: Natural Earth; places © OpenStreetMap contributors.")}</p>}
       </div>
     </div>
   );

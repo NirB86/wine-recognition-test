@@ -141,12 +141,12 @@ export function Home() {
                   <div className="bar" style={{ background: colourDot(h.type) }} />
                   <div className="grow stack gap-4">
                     <span className="serif ellipsis" dir="auto" style={{ fontSize: 16, fontWeight: 600 }}>{h.winery} {h.name}</span>
-                    <span className="tiny muted ellipsis">{[h.region, countryName(h.country)].filter(Boolean).join(", ")} · {tr(h.type)}{h.source === "private" ? ` · ${tr("Private")}` : ""}</span>
+                    <span className="tiny muted ellipsis">{[[h.region, countryName(h.country)].filter(Boolean).join(", "), h.type && tr(h.type)].filter(Boolean).join(" · ")}{h.source === "private" ? ` · ${tr("Private")}` : ""}</span>
                   </div>
                   <StatusBadge s={statuses.get(h.key)} />
                 </Link>
               ))}
-              {ds.ready && hits?.length === 0 && !busy && <div className="list-row muted small">{tr("No match in your cellar or in X-Wines.")}</div>}
+              {ds.ready && hits?.length === 0 && !busy && <div className="list-row muted small">{tr("No match in your cellar or the wine list.")}</div>}
               <Link to={`/add?name=${encodeURIComponent(q)}`} className="list-row">
                 <span className="gold row"><PlusIcon /></span>
                 <span className="small gold" style={{ fontWeight: 500 }}>{tr("Not listed? Add it as a private wine")}</span>

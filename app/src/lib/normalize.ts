@@ -26,7 +26,8 @@ export const GENERIC = new Set([
   "reserva", "riserva", "reserve", "gran", "crianza", "classico", "superiore", "seleccion", "selection",
   "selezione", "especial", "special", "speciale", "cuvee", "vieilles", "vignes", "old", "vine", "vines", "estate", "premier",
   "cru", "private", "limited", "edition", "single", "vineyard", "barrel", "select", "family", "doc", "docg", "aoc", "igt",
-  "denominacion", "origen", "origine", "controlee", "appellation", "cosecha", "vino", "vin", "wine", "winery", "bodega",
+  "denominacion", "origen", "origine", "controlee", "appellation", "denominazione", "origini", "controllata", "garantita",
+  "indicazione", "geografica", "tipica", "protetta", "protegee", "aop", "igp", "dop", "qualitatswein", "pradikatswein", "cosecha", "vino", "vin", "wine", "winery", "bodega",
   "bodegas", "cantina", "chateau", "domaine", "tenuta", "azienda", "agricola", "weingut", "quinta", "fattoria",
 ]);
 

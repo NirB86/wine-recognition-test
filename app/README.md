@@ -4,7 +4,7 @@ Cépage (French for a grape variety) is a phone web app (PWA) that answers "Have
 
 ## What it does
 
-- **Scan a label:** hold the bottle inside the bottle-shaped frame; it turns green when the label fills it. The phone reads the words itself (free, offline once loaded), checks it is a wine at all, and lists the closest wines. When it isn't sure, each wine shows **what to look for on the bottle** ("Look for “Ardanza”", "No “Gran” on the label"). Or type part of a name, in Latin letters or Hebrew. Both search all 100,646 X-Wines wines on the phone, plus your private wines.
+- **Scan a label:** hold the bottle inside the bottle-shaped frame; it turns green when the label fills it. The phone reads the words itself (free, offline once loaded), checks it is a wine at all, and lists the closest wines. When it isn't sure, each wine shows **what to look for on the bottle** ("Look for “Ardanza”", "No “Gran” on the label"). Or type part of a name, in Latin letters or Hebrew. Both search all 161,168 wines of the wine list (X-Wines, Wine Enthusiast, Open Food Facts) on the phone, plus your private wines.
 - **Have I tasted it?** First you confirm the vintage. The app never guesses it. Then it answers *You've tasted this vintage*, *You've tasted another vintage*, or *New to you*, with your ratings and notes.
 - **Private wines:** a wine that isn't in X-Wines can be added with its name, producer, colour, country, region, grapes and label photo.
 - **Tasting:** stars out of 5 (the only required field) and four quick closed questions (what you liked, body and finish, the meal, the temperature). *Expert* adds appearance, aromas, intensity and palate. Then *You may also like* suggests wines from your answers.
@@ -82,7 +82,17 @@ npx supabase start   # then run supabase/schema.sql in its database
 SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=<anon key it prints> node tests/sync-e2e.cjs
 ```
 
-`public/data/wines.json` is the X-Wines Full list in a compact form (19 MB, 2.4 MB compressed). The phone downloads it once and keeps it. To rebuild it, run `python ../get_data.py`, then `npm run build-data`.
+`public/data/wines.json` is the wine list in a compact form (25 MB, 3.7 MB compressed); the phone downloads it once and keeps it. It holds 161,168 wines:
+
+| Source | Wines | Licence | What it brings |
+| --- | --- | --- | --- |
+| [X-Wines](https://github.com/rogerioxavier/X-Wines) Full | 100,646 | free (research dataset) | grapes, food, body, acidity, alcohol, vintages |
+| [Wine Enthusiast reviews](https://www.kaggle.com/datasets/zynicide/wine-reviews) | 53,769 | **CC BY-NC-SA 4.0: non-commercial only** | winery, wine, grape, region, reviewed vintages (no scores or review text) |
+| [Open Food Facts](https://world.openfoodfacts.org) | 6,753 | ODbL (credit, share-alike) | supermarket wines with barcodes; colour unknown for about a quarter |
+
+Wines already in X-Wines are skipped, and on a near tie the search prefers X-Wines, which knows more about each wine. If the app ever becomes commercial, the Wine Enthusiast rows must come out (run `build-data` and skip the second step).
+
+To rebuild: `python ../get_data.py`, then `npm run build-data`, then `python3 scripts/add_sources.py winemag-data-130k-v2.csv off-wines.tsv`. The Wine Enthusiast CSV is on GitHub (`rfordatascience/tidytuesday`, 2019-05-28); `python3 scripts/add_sources.py --off-filter off-wines.tsv` streams the Open Food Facts export and keeps the wines.
 
 ## Code map
 
@@ -125,6 +135,7 @@ The numbers above come from catalogue photos. To see how it does in real life:
 ## Not done yet
 
 - **Real-world recognition:** measured only on catalogue photos so far. See *Testing with real bottles*.
-- **Israeli wines:** X-Wines has only 246 of them. Missing ones go in as private wines.
+- **Israeli wines:** the wine list has only about 250 of them. Missing ones go in as private wines.
+- **More wines:** LWIN (Liv-ex, about 200,000 wines) is a free download after registering; not added yet.
 - **Claude reading:** built but off, and not measured on real photos.
 - **Two-phone sync test:** `tests/sync-e2e.cjs` (now with a currency step) needs Docker and a local Supabase.

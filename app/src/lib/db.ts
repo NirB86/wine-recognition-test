@@ -165,7 +165,7 @@ export async function ensureWine(e: WineEntry | StoredWine): Promise<StoredWine>
   const existing = await db.wines.get(e.key);
   if (existing) return existing;
   const w: StoredWine = {
-    key: e.key, source: e.source, xid: e.xid, name: e.name, winery: e.winery, country: e.country,
+    key: e.key, source: e.source, xid: e.xid, ...(e.origin ? { origin: e.origin } : {}), name: e.name, winery: e.winery, country: e.country,
     region: e.region, type: e.type, grapes: e.grapes, abv: e.abv ?? null, createdAt: now(),
   };
   await db.wines.put(w);
