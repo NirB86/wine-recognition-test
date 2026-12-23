@@ -134,18 +134,22 @@ When the app runs inside Claude (the preview artifact) and no Vercel passcode is
 
 The app reads the words on the label itself with a free text reader that runs on the phone (`src/lib/ocr.ts`, Tesseract, about 7 MB downloaded the first time). It reads words, not meaning, and generic label words (Reserva, Classico, Superiore…) count for little, so the producer and the wine's own name decide. On the 100 test labels the right wine comes first 45 times and is in the top 5 61 times. The search box also has a **Paste** button for text copied with the phone's Live Text or Google Lens, which reads better.
 
+## Feedback from friends
+
+The **Feedback** tab on the screen's edge (and *More → Feedback*) sends a few words, the screen it came from, the language, the app's build date and the screen size. No wines or photos. It needs the `feedback` table from `supabase/community.sql`; until that has been run, messages wait on the phone and go out with a later sync. Read them in the Supabase dashboard: Table Editor → `feedback`. Nobody can read them through the app.
+
 ## Testing with real bottles
 
 The numbers above come from catalogue photos. To see how it does in real life:
 
 1. For a week, scan every bottle you meet, at home and in shops. Pick the right wine, or *None of these* when it isn't listed.
 2. Open ⚙ Settings → *For testing* → **Scan log** and choose *Save the scan log as a file* (CSV). Each scan keeps the words read, the top suggestion, which wine you chose and where it was in the list, and how long it took. Photos are not included.
-3. Send the file to be analysed: it shows which wines are missing from X-Wines, which labels read badly, and what to tune.
+3. Run `python3 scripts/scan_review.py cepage-scans-*.csv` (from `app/`). It also takes the shared scan logs exported from the Supabase dashboard (Table Editor → `scan_reports` → Export to CSV), which hold the scans of friends who chose to share them. The report shows how often the first suggestion was right, the misses with the words read (and the words that keep turning up in them: a missing producer), right wines that ranked low, empty or dark photos, and slow scans. `tests/fixtures/scan-log-sample.csv` is a small made-up example.
 
 ## Not done yet
 
 - **Real-world recognition:** measured only on catalogue photos so far. See *Testing with real bottles*.
-- **Israeli wines:** the wine list has only about 250 of them. Missing ones go in as private wines.
+- **Israeli wines:** the list has about 490, from 82 wineries (some under two spellings). Open Food Facts adds almost none. Missing ones go in as private wines, which reach friends through the shared list.
 - **More wines:** LWIN (Liv-ex, about 200,000 wines) is a free download after registering; not added yet.
 - **Claude reading:** built but off, and not measured on real photos.
 - **Two-phone sync test:** `tests/sync-e2e.cjs` (now with a currency step) needs Docker and a local Supabase.
