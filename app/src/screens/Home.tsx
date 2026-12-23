@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { cleanPasted } from "../lib/text";
 import { Link, useNavigate } from "react-router-dom";
-import { CameraIcon, GearIcon, PlusIcon } from "../components/Icons";
+import { CameraIcon, GearIcon, PlusIcon, SearchIcon } from "../components/Icons";
 import { LabelCard } from "../components/LabelCard";
 import { SavedBanner } from "../components/SavedBanner";
 import { CellarByCountry, CellarList, HOME_VIEWS, getHomeView, setHomeView, type HomeView } from "../components/CellarViews";
@@ -196,8 +196,7 @@ export function Home() {
         </Link>
       ) : (
         <Sunset height={210}>
-          <span className="kicker">{tr("Issue one")}</span>
-          <h2 className="cover-title">{tr("Your first bottle awaits")}</h2>
+          <h2 className="cover-title">{tr("Have you tasted this wine?")}</h2>
         </Sunset>
       )}
 
@@ -268,13 +267,11 @@ export function Home() {
         </div>
       )}
       {items && all.length === 0 && (
-        <div className="pad stack gap-14" style={{ paddingTop: 22 }}>
-          <h2 className="rule-head">{tr("How it works")}</h2>
-          <ol className="steps">
-            <li><b>{tr("Find the wine.")}</b>{" "}{tr("Scan the label with the camera, or type its name below.")}</li>
-            <li><b>{tr("Rate it.")}</b>{" "}{tr("Tap “Tasting it now” and answer four quick questions, or “Want to try” to keep it for later.")}</li>
-            <li><b>{tr("It joins your cellar")}</b>{" "}{tr("with its label. Own bottles? Add them on the wine's page.")}</li>
-          </ol>
+        <div className="pad stack gap-12" style={{ paddingTop: 22 }}>
+          {/* New here: the two ways in, big. Everything else comes once there's a wine. */}
+          <p style={{ fontSize: 17, lineHeight: 1.4 }}>{tr("Find a wine to see if you've had it, then rate it so you remember.")}</p>
+          <button className="btn primary big-action" onClick={() => nav("/capture")}><CameraIcon s={22} />{tr("Scan a bottle")}</button>
+          <button className="btn big-action" onClick={openSearch}><SearchIcon />{tr("Type a name")}</button>
           {sync && (sync.state === "signed-out" || sync.state === "off") && (
             <p className="small muted">{tr("Your wines are kept on this device.")}{" "}<Link to="/settings">{tr("Sign in to back them up.")}</Link></p>
           )}
@@ -292,12 +289,11 @@ export function Home() {
         </div>
       )}
 
-      <div className="dock">
+      <div className="dock" style={items && all.length === 0 ? { display: "none" } : undefined /* new users have the big buttons */}>
         <button className="dock-field" onClick={openSearch} aria-label={tr("Search: have I tasted it?")}>{tr("have I tasted it?")}</button>
-        {canPaste && <button className="btn" style={{ height: 44, padding: "0 10px" }} onClick={pasteName} aria-label={tr("Paste a copied name")}>{tr("Paste")}</button>}
-        <button className="btn primary" style={{ width: 56, height: 56, padding: 0, borderRadius: 28, flexShrink: 0 }} aria-label={tr("Scan a label with the camera")}
+        <button className="btn primary" style={{ height: 56, padding: "0 16px", borderRadius: 28, flexShrink: 0, gap: 8 }} aria-label={tr("Scan a label with the camera")}
           onClick={() => nav("/capture")}>
-          <CameraIcon />
+          <CameraIcon />{tr("Scan")}
         </button>
         <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
       </div>

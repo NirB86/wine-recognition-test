@@ -80,10 +80,14 @@ export function Result() {
     setParams({ v: String(y) }, { replace: true });
     setChanging(false);
   };
-  const askYear = year === null || changing;
-  const thisV = tastings.filter((t) => t.year === year);
-  const otherV = tastings.filter((t) => t.year !== year);
-  const want = vintages.find((v) => v.year === year)?.want ?? false;
+  // The vintage is optional: with none picked, the screen speaks of the wine as a whole, and the
+  // actions are there at once (the tasting form asks for the vintage, and "not sure" is fine).
+  const askYear = changing;
+  const anyYear = year === null;
+  const thisV = anyYear ? tastings : tastings.filter((t) => t.year === year);
+  const otherV = anyYear ? [] : tastings.filter((t) => t.year !== year);
+  const vq = anyYear ? "" : `?v=${year}`;
+  const want = vintages.find((v) => v.year === (year ?? 0))?.want ?? false;
   const owned = vintages.reduce((n, v) => n + (v.bottles ?? 0), 0);
   const ownedHere = vintages.find((v) => v.year === year)?.bottles ?? 0;
   const body = (w as WineEntry).body;
@@ -95,9 +99,9 @@ export function Result() {
   const otherYears = [...new Set(otherV.map((t) => t.year))];
 
   async function toggleWant() {
-    if (year === null || !w) return;
+    if (!w) return;
     await ensureWine(w);
-    await ensureVintage(w.key, year, { want: !want });
+    await ensureVintage(w.key, year ?? 0, { want: !want });
   }
 
   return (
@@ -115,8 +119,8 @@ export function Result() {
           <div className="row gap-10">
             {year !== null && <span className="vintage-pill">{vintageLabel(year)}</span>}
             <span className="small muted ellipsis grow">{wineSubtitle(w)}</span>
-            {year !== null && !changing && (
-              <button className="btn link" style={{ height: "auto", fontSize: 13, padding: 0 }} onClick={() => setChanging(true)}>{tr("Change vintage")}</button>
+            {!changing && (
+              <button className="btn link" style={{ height: "auto", fontSize: 13, padding: 0 }} onClick={() => setChanging(true)}>{anyYear ? tr("Set vintage") : tr("Change vintage")}</button>
             )}
           </div>
           {w.source === "private" && <span className="tiny muted">{tr("Private wine (added by you)")}</span>}
@@ -131,12 +135,12 @@ export function Result() {
 
         {!askYear && owned > 0 && (
           <div className="notice small">
-            🍷 {ownedHere ? tr("You have {bottles} of {year} in your cellar.", { bottles: plural(ownedHere, "1 bottle", "{n} bottles"), year: vintageLabel(year!) }) : tr("You have {bottles} of other vintages in your cellar.", { bottles: plural(owned, "1 bottle", "{n} bottles") })}
+            🍷 {ownedHere ? tr("You have {bottles} of {year} in your cellar.", { bottles: plural(ownedHere, "1 bottle", "{n} bottles"), year: vintageLabel(year!) }) : anyYear ? tr("You have {bottles} in your cellar.", { bottles: plural(owned, "1 bottle", "{n} bottles") }) : tr("You have {bottles} of other vintages in your cellar.", { bottles: plural(owned, "1 bottle", "{n} bottles") })}
           </div>
         )}
 
         {!askYear && (
-          <Link to={`/wine/${encodeURIComponent(key)}/details?v=${year}#serve`} className="serve-strip">
+          <Link to={`/wine/${encodeURIComponent(key)}/details${vq}#serve`} className="serve-strip">
             <span className="caps" style={{ color: "var(--gold)" }}>{tr("How to serve")}</span>
             <span className="small">{serveLine({ type: w.type, grapes: w.grapes ?? [], body: (w as { body?: string }).body, acidity: (w as { acidity?: string }).acidity, food: (w as { food?: string[] }).food, abv: w.abv, year, name: w.name, region: w.region })}</span>
             <span className="tiny" style={{ color: "var(--gold)" }}>{tr("Glass, when to drink, what to avoid ›")}</span>
@@ -154,11 +158,11 @@ export function Result() {
             <div className="row gap-10">
               <span style={{ width: 32, height: 32, borderRadius: 999, background: "var(--green)", color: "var(--bg)", display: "grid", placeItems: "center", flexShrink: 0 }}><CheckIcon /></span>
               <div className="stack">
-                <span style={{ fontSize: 17, fontWeight: 600 }}>{tr("You've tasted this vintage")}</span>
+                <span style={{ fontSize: 17, fontWeight: 600 }}>{anyYear ? tr("You've tasted it") : tr("You've tasted this vintage")}</span>
                 <span className="small muted">{plural(thisV.length, "1 tasting", "{n} tastings")} · {thisV.length > 1 ? `${tr("average")} ` : ""}{stars(avg(thisV.map((t) => t.rating)))} {tr(ratingWord(avg(thisV.map((t) => t.rating))))}</span>
               </div>
             </div>
-            {thisV.slice(0, 3).map((t) => <TastingLine key={t.id} t={t} />)}
+            {thisV.slice(0, 3).map((t) => <TastingLine key={t.id} t={t} showYear={anyYear} />)}
           </div>
         )}
 
@@ -211,7 +215,7 @@ export function Result() {
         <FriendsOnWine wineKey={key} />
 
         {!askYear && (
-          <Link to={`/wine/${encodeURIComponent(key)}/details?v=${year}`} className="row notice" style={{ justifyContent: "space-between", color: "var(--text)" }}>
+          <Link to={`/wine/${encodeURIComponent(key)}/details${vq}`} className="row notice" style={{ justifyContent: "space-between", color: "var(--text)" }}>
             <span style={{ fontSize: 14 }}>{tastings.length ? tr("Wine page: {place}, food, bottles, all tastings", { place: w.region || countryName(w.country) || tr("region") }) : tr("Wine page: {place}, food, bottles", { place: w.region || countryName(w.country) || tr("region") })}</span>
             <span className="gold row"><ChevronIcon /></span>
           </Link>
@@ -224,9 +228,9 @@ export function Result() {
                 <BookmarkIcon filled={want} /><span style={{ whiteSpace: "nowrap" }}>{want ? tr("On my list") : tr("Want to try")}</span>
               </button>
             ) : (
-              <Link to={`/wine/${encodeURIComponent(key)}/details?v=${year}`} className="btn" style={{ flex: 1 }}>{tr("Wine page")}</Link>
+              <Link to={`/wine/${encodeURIComponent(key)}/details${vq}`} className="btn" style={{ flex: 1 }}>{tr("Wine page")}</Link>
             )}
-            <Link to={`/wine/${encodeURIComponent(key)}/taste?v=${year}`} className="btn primary" style={{ flex: 1.4 }}>
+            <Link to={`/wine/${encodeURIComponent(key)}/taste${vq}`} className="btn primary" style={{ flex: 1.4 }}>
               {tastings.length === 0 ? tr("Tasting it now") : tr("Add a tasting")}
             </Link>
           </div>

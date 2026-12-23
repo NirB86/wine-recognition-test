@@ -60,7 +60,8 @@ export function TastingForm() {
   const editId = params.get("id");
   const existing = useLiveQuery(() => (editId ? db.tastings.get(editId) : undefined), [editId]);
   const [t, setT] = useState<Tasting | null>(null);
-  const [year, setYear] = useState<number | null>(params.get("v") !== null ? Number(params.get("v")) : null);
+  const [pickedYear, setYear] = useState<number | null>(params.get("v") !== null ? Number(params.get("v")) : null);
+  const year = pickedYear;
   const [half, setHalf] = useState(false);
   const [otherOpen, setOtherOpen] = useState(false);
   const [error, setError] = useState("");
@@ -113,11 +114,7 @@ export function TastingForm() {
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
-    if (year === null) {
-      setError(tr("Which vintage was it?"));
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      return;
-    }
+    const year = pickedYear ?? 0; // not picked: "not sure / no vintage"
     await ensureWine(w);
     await ensureVintage(w.key, year, { want: false });
     if (!editId && stock > 0 && opened) await changeBottles(w, year, -1); // opened one from the cellar
@@ -174,7 +171,7 @@ export function TastingForm() {
       </div>
 
       {(year === null || !params.get("v")) && !editId && (
-        <div className="card"><VintagePicker value={year} onChange={(y) => setYear(y)} years={w.vintages ?? []} label={tr("Vintage")} /></div>
+        <div className="card"><VintagePicker value={year} onChange={(y) => setYear(y)} years={w.vintages ?? []} label={tk("Vintage · optional")} /></div>
       )}
 
       {(() => {

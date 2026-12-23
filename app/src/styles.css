@@ -408,3 +408,5 @@ input, textarea { unicode-bidi: plaintext; text-align: start; }
 @media (prefers-reduced-motion: reduce) { .saved-banner { animation: none; } }
 /* an odd last answer ("Nothing or just snacks") takes the whole row */
 .qgrid > .qopt:last-child:nth-child(odd) { grid-column: 1 / -1; }
+/* New user on Home: the two ways in */
+.big-action { height: 64px; font-size: 16px; gap: 10px; justify-content: center; }

@@ -12,7 +12,11 @@ const step = async (name, fn) => { try { await fn(); console.log('ok  ', name); 
 let page;
 // The search field lives in the search view, which opens from the dock.
 const typeSearch = async (text) => {
-  if (!(await page.locator('#q').isVisible())) await page.getByRole('button', { name: 'Search: have I tasted it?' }).click();
+  if (!(await page.locator('#q').isVisible())) {
+    // a new user (no wines) has the big "Type a name" button instead of the bottom bar
+    const open = page.getByRole('button', { name: 'Search: have I tasted it?' }).or(page.getByRole('button', { name: 'Type a name' }));
+    await open.first().click();
+  }
   await page.fill('#q', text);
 };
 
@@ -52,7 +56,8 @@ const typeSearch = async (text) => {
   await step('home loads', async () => {
     await page.goto(BASE);
     await page.getByRole('heading', { name: 'My cellar' }).waitFor();
-    await page.getByText('Your first bottle awaits').waitFor();
+    await page.getByText('Have you tasted this wine?').waitFor();
+    await page.getByRole('button', { name: 'Scan a bottle' }).waitFor();
     await page.screenshot({ path: S + '01-home.png' });
   });
 
@@ -64,9 +69,14 @@ const typeSearch = async (text) => {
 
   await step('result asks for vintage, shows new', async () => {
     await page.locator('.list-row', { hasText: 'Origem Merlot' }).first().click();
-    await page.getByText('Which vintage is it?').waitFor();
+    await page.waitForURL(/#\/wine\//);
+    // no vintage question first: the answer and the actions are there at once
+    await page.getByText('No vintage of this wine in your collection').waitFor();
+    await page.getByRole('link', { name: /Tasting it now/ }).waitFor();
+    await page.screenshot({ path: S + '03a-result-no-vintage.png' });
+    await page.getByRole('button', { name: 'Set vintage' }).click();
     await page.getByRole('button', { name: '2019' }).first().click();
-    await page.getByText('New to you').waitFor();
+    await page.getByText('No vintage of this wine in your collection').waitFor();
     await page.screenshot({ path: S + '03-result-new.png' });
   });
 
@@ -106,6 +116,9 @@ const typeSearch = async (text) => {
     await page.goto(BASE + '#/');
     await typeSearch('casa valduga origem merlot');
     await page.locator('.list-row', { hasText: 'Origem Merlot' }).first().click();
+    await page.waitForURL(/#\/wine\//);
+    await page.getByText("You've tasted it", { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Set vintage' }).click();
     await page.getByRole('button', { name: '2019' }).first().click();
     await page.getByText("You've tasted this vintage").waitFor();
     await page.screenshot({ path: S + '06-result-tasted.png' });
@@ -140,7 +153,7 @@ const typeSearch = async (text) => {
     await page.goto(BASE + '#/');
     await page.setInputFiles('input[type=file]', LABEL);
     await page.getByText('Origem Merlot').first().waitFor({ timeout: 30000 });
-    await page.getByText(/not on this label/).waitFor();
+    await page.getByText('Vintage (optional)').waitFor();
     await page.screenshot({ path: S + '10-scan.png', fullPage: true });
     await page.getByRole('button', { name: '2019' }).first().click();
     await page.getByRole('button', { name: 'Yes, this one' }).click();
@@ -168,7 +181,7 @@ const typeSearch = async (text) => {
     await page.getByLabel('Producer', { exact: true }).fill('Domaine Imaginaire');
     await page.getByRole('button', { name: 'Red' }).click();
     await page.getByLabel('Country').fill('France');
-    await page.getByRole('button', { name: /No vintage/ }).click();
+    await page.getByRole('button', { name: /no vintage/i }).click();
     await page.screenshot({ path: S + '11-private.png', fullPage: true });
     await page.getByRole('button', { name: 'Save wine' }).click();
     await page.getByText('Wine saved', { exact: true }).waitFor(); // home, with the banner

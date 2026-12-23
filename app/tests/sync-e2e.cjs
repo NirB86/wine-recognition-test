@@ -66,7 +66,7 @@ const count = (page, table) => page.evaluate((t) => new Promise((res) => {
     await A.getByLabel('Producer *').fill('Domaine Test');
     await A.setInputFiles('input[type=file]', LABEL);
     await A.locator('img[alt="Label"]').waitFor();
-    await A.getByRole('button', { name: /No vintage/ }).click();
+    await A.getByRole('button', { name: /no vintage/i }).click();
     await A.getByRole('button', { name: 'Save wine' }).click();
     await A.getByText('Private wine (added by you)').waitFor();
     await A.getByRole('button', { name: /Want to try/ }).click();

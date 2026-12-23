@@ -60,7 +60,7 @@ export function VintagePicker({ value, onChange, years, label = tk("Vintage") }:
         {list.map((y) => (
           <button key={y} className={`chip ${value === y ? "on" : ""}`} onClick={() => onChange(y)}>{y}</button>
         ))}
-        <button className={`chip ${value === 0 ? "on" : ""}`} onClick={() => onChange(0)}>{tr("No vintage (NV)")}</button>
+        <button className={`chip ${value === 0 ? "on" : ""}`} onClick={() => onChange(0)}>{tr("Not sure / no vintage")}</button>
         <input className="input" style={{ width: 96, height: 40, borderRadius: 999 }} inputMode="numeric" placeholder={tr("Other")}
           aria-label={tr("Other vintage")} value={other} maxLength={4}
           onChange={(e) => {
@@ -190,7 +190,7 @@ export function Scan() {
   }, [photoId]);
 
   async function confirm() {
-    if (!pick || vintage === null) return;
+    if (!pick) return;
     if (photoId) {
       outcome.current = "done";
       const rank = (hits ?? []).findIndex((h) => h.key === pick.key) + 1;
@@ -199,9 +199,10 @@ export function Scan() {
     await ensureWine(pick);
     const w = await db.wines.get(pick.key);
     if (w && !w.labelPhotoId && photoId) await db.wines.update(pick.key, { labelPhotoId: photoId });
-    await ensureVintage(pick.key, vintage, { labelPhotoId: photoId });
+    if (vintage !== null) await ensureVintage(pick.key, vintage, { labelPhotoId: photoId });
     const taught = await teachBarcode(pick.key);
-    nav(`/wine/${encodeURIComponent(pick.key)}?v=${vintage}${taught ? "&barcode=saved" : ""}`, { replace: true });
+    const q = [vintage !== null ? `v=${vintage}` : "", taught ? "barcode=saved" : ""].filter(Boolean).join("&");
+    nav(`/wine/${encodeURIComponent(pick.key)}${q ? `?${q}` : ""}`, { replace: true });
   }
 
   // Read on the phone: the raw words make a poor name, so draft the form from what the wine list knows.
@@ -352,7 +353,7 @@ export function Scan() {
         {pick && (
           <div className="card stack gap-12">
             <VintagePicker value={vintage} onChange={setVintage} years={[...(reading?.vintage ? [reading.vintage] : []), ...pick.vintages]}
-              label={reading?.vintage ? tr("Vintage: {year} read on the label, please check", { year: reading.vintage }) : tr("Vintage: not on this label, please choose")} />
+              label={reading?.vintage ? tr("Vintage: {year} read on the label, please check", { year: reading.vintage }) : tr("Vintage (optional)")} />
             <button className="btn" onClick={() => backRef.current?.click()} disabled={backBusy}>
               {backBusy ? <div className="spinner" /> : <CameraIcon s={18} />}{" "}{tr("Photo the back or neck label")}</button>
             <input ref={backRef} type="file" accept="image/*" capture="environment" hidden
@@ -361,8 +362,8 @@ export function Scan() {
         )}
 
         {pick && (
-          <button className="btn primary" disabled={vintage === null} onClick={confirm}>
-            {vintage === null ? tr("Choose the vintage") : tr("Yes, this one")}
+          <button className="btn primary" onClick={confirm}>
+            {tr("Yes, this one")}
           </button>
         )}
       </div>
