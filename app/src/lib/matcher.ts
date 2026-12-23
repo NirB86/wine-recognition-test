@@ -2,7 +2,7 @@
 // No ML: words are matched exactly, by prefix ("tillu" -> "tilleuls") or with small typos,
 // weighted by how rare each word is, with penalties for sibling-wine conflicts.
 
-import { COLOURS, GRAPE_EXCLUDE, colourOf, conflicts, norm, ratio, tokens, wordSim } from "./normalize";
+import { COLOURS, GRAPE_EXCLUDE, colourOf, conflicts, norm, ratio, tokens, wordSim, GENERIC } from "./normalize";
 
 export interface WineEntry {
   key: string; // "x:<WineID>" for X-Wines, "p:<id>" for private wines
@@ -45,6 +45,8 @@ export interface Hit {
   recall: number;
 }
 
+const GENERIC_CAP = 0.5; // most a generic word's rarity adds
+const GENERIC_SHARE = 0.3; // a generic word's share in precision
 const MAX_SET = 20000; // ignore words this common when picking candidates (e.g. "red")
 
 export class Matcher {
@@ -119,6 +121,11 @@ export class Matcher {
     return Math.log((this.entries.length + 1) / (n + 1));
   }
 
+  /** How much a word counts: rare words most; generic label words (Reserva, Classico…) barely. */
+  private weightOf(word: string): number {
+    return 1 + (GENERIC.has(word) ? Math.min(this.rarity(word), GENERIC_CAP) : this.rarity(word));
+  }
+
   grapesIn(toks: string[]): Set<string> {
     const found = new Set<string>();
     toks.forEach((t, i) => {
@@ -175,7 +182,7 @@ export class Matcher {
       for (const w of words) {
         const list = this.wordIndex.get(w);
         if (!list || (list.length > MAX_SET && q.length > 1)) continue;
-        const add = 1 + this.rarity(w);
+        const add = this.weightOf(w);
         for (const i of list) {
           if (seen.has(i)) continue;
           seen.add(i);
@@ -193,16 +200,21 @@ export class Matcher {
     if (!q.length || !w.length) return [0, 0];
     let num = 0, den = 0;
     for (const t of q) {
-      const weight = 1 + this.rarity(t); // a word in no wine at all weighs the most
+      const weight = this.weightOf(t); // a word in no wine at all weighs the most
       let best = 0;
       for (const c of w) best = Math.max(best, wordSim(t, c));
       num += weight * best;
       den += weight;
     }
     const recall = num / den;
-    let matched = 0;
-    for (const c of w) if (q.some((t) => wordSim(t, c) >= 80)) matched++;
-    const precision = (100 * matched) / w.length;
+    // Precision: how much of the wine's name was read. Generic words count less here too.
+    let matched = 0, total = 0;
+    for (const c of w) {
+      const cw = GENERIC.has(c) ? GENERIC_SHARE : 1;
+      total += cw;
+      if (q.some((t) => wordSim(t, c) >= 80)) matched += cw;
+    }
+    const precision = (100 * matched) / total;
     return [coverageWeight * recall + (1 - coverageWeight) * precision, recall];
   }
 

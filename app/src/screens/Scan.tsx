@@ -18,6 +18,15 @@ import { checkWine, type WineCheck } from "../lib/notWine";
 import { winePicture } from "../lib/bottleCheck";
 import type { LabelReading } from "../lib/types";
 import { countryName, tk, tr } from "../lib/i18n";
+import { tellApart, type Hint } from "../lib/tellApart";
+
+/** "Look for “Ardanza”" — quotes inside the text, so each language can use its own. */
+function hintText(h: NonNullable<Hint>): string {
+  const words = `\u2068${h.words}\u2069`; // Latin names stay in order inside Hebrew text
+  if (h.kind === "has") return tr("Look for “{words}”", { words });
+  if (h.kind === "lacks") return tr("No “{words}” on the label", { words });
+  return tr("From {place}", { place: words });
+}
 
 const MATCH = 80; // same threshold as the recognition test
 
@@ -211,6 +220,9 @@ export function Scan() {
   // Words read on the phone score low even when right, so show their top 5 whatever the score.
   const weak = hits?.filter((h) => h.score < MATCH && (reading?.onDevice || h.score >= 50)) ?? [];
 
+  const shown = hits ? [...strong, ...weak] : [];
+  const hints = tellApart(shown);
+
   return (
     <div className="screen">
       <div className="pad top row gap-12" style={{ justifyContent: "space-between" }}>
@@ -293,14 +305,16 @@ export function Scan() {
           <>
             {strong.length > 0 && <span className="caps">{strong.length === 1 ? tr("Match") : tr("Matches")}</span>}
             {strong.length === 0 && !reading?.onDevice && <div className="notice">{tr("No sure match in X-Wines. It may be missing from the list, or the photo was hard to read.")}</div>}
+            {shown.length > 1 && hints.some(Boolean) && <span className="small muted">{tr("Not sure which? Under each wine: what to look for on the bottle.")}</span>}
             <div className="list">
-              {[...strong, ...weak].map((h) => (
+              {shown.map((h, i) => (
                 <button key={h.key} className="list-row" onClick={() => setPick(h)} aria-pressed={pick?.key === h.key}
                   style={pick?.key === h.key ? { background: "var(--gold-bg)" } : undefined}>
                   <div className="bar" style={{ background: colourDot(h.type) }} />
                   <div className="grow stack gap-4">
                     <span style={{ fontWeight: 600 }}>{h.winery} {h.name}</span>
                     <span className="tiny muted">{[h.region, countryName(h.country)].filter(Boolean).join(", ")} · {tr(h.type)}{h.score < MATCH ? ` · ${tr("possible")}` : ""}</span>
+                    {hints[i] && <span className="tiny gold">{hintText(hints[i]!)}</span>}
                   </div>
                   <StatusBadge s={statuses.get(h.key)} />
                 </button>

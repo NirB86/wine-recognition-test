@@ -19,6 +19,17 @@ export const CONFLICT_GROUPS: Set<string>[] = [
   ["ruby", "tawny", "vintage", "lbv", "colheita"],
 ].map((g) => new Set(g));
 
+// Words found on all kinds of labels: quality tiers, "estate", "old vines", appellation words. They
+// may confirm a wine but must not pick it: the producer and the cuvée name do that ("Chianti Classico
+// Riserva Fontodi" is a Fontodi, not any Chianti Classico Riserva).
+export const GENERIC = new Set([
+  "reserva", "riserva", "reserve", "gran", "crianza", "classico", "superiore", "seleccion", "selection",
+  "selezione", "especial", "special", "speciale", "cuvee", "vieilles", "vignes", "old", "vine", "vines", "estate", "premier",
+  "cru", "private", "limited", "edition", "single", "vineyard", "barrel", "select", "family", "doc", "docg", "aoc", "igt",
+  "denominacion", "origen", "origine", "controlee", "appellation", "cosecha", "vino", "vin", "wine", "winery", "bodega",
+  "bodegas", "cantina", "chateau", "domaine", "tenuta", "azienda", "agricola", "weingut", "quinta", "fattoria",
+]);
+
 // Grape aliases that are also everyday label words.
 export const GRAPE_EXCLUDE = new Set(["blanc", "noir", "rose", "tinto", "branco", "bianco", "rosso"]);
 
