@@ -198,7 +198,7 @@ for r in csv.DictReader(open(sys.argv[2], encoding="utf-8"), delimiter="\t"):
     name = re.sub(r"\s+", " ", r["product_name"] or "").strip()
     if not brand or not name or len(name) > 90:
         continue
-    if re.search(r"0[,.]0 ?%|alcohol[- ]free|non[- ]alcoholic|sans alcool|alkoholfrei|sin alcohol|analcolico|dealcoholi|desalcoolis|entalkoholisiert", f"{name} {r['categories_tags']}", re.I):
+    if re.search(r"0[,.]0 ?%|cooking[- ]wine|vin de cuisine|vino da cucina|vino para cocinar|kochwein|alcohol[- ]free|non[- ]alcoholic|sans alcool|alkoholfrei|sin alcohol|analcolico|dealcoholi|desalcoolis|entalkoholisiert", f"{name} {r['categories_tags']}", re.I):
         continue  # alcohol-free drinks are not wines to taste
     name = re.sub(r"\s*\b\d+(?:[,.]\d+)?\s?(?:cl|ml|l|lt|litre|liter)\b\.?", "", name, flags=re.I).strip(" -–,")
     if norm(name).startswith(norm(brand)) and len(norm(name)) > len(norm(brand)):

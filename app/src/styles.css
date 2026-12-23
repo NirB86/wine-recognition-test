@@ -228,6 +228,12 @@ body.searching .nav { display: none; }
 .capture-shutter.green > span { background: #3FD47A; }
 .capture-shutter:active > span { transform: scale(0.92); }
 .capture-shutter:disabled { opacity: 0.5; }
+.capture-modes { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 128px); display: flex; gap: 4px; padding: 4px;
+  border-radius: 20px; background: rgba(20,16,14,0.55); z-index: 2; }
+.capture-mode { border: 0; background: none; color: #F4EEE3; font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; padding: 8px 14px; border-radius: 16px; }
+.capture-mode.on { background: #F4EEE3; color: #14100E; }
+.capture-note { position: absolute; left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 178px); z-index: 2; padding: 10px 14px; border-radius: 10px;
+  background: rgba(20,16,14,0.8); color: #F4EEE3; text-align: center; line-height: 1.35; }
 .capture-flash { position: absolute; inset: 0; background: white; animation: capture-flash 0.35s ease-out forwards; pointer-events: none; }
 @keyframes capture-flash { from { opacity: 0.85; } to { opacity: 0; } }
 .capture-failed { position: absolute; left: 24px; right: 24px; top: 38%; text-align: center; align-items: center; }

@@ -19,6 +19,8 @@ import { winePicture } from "../lib/bottleCheck";
 import type { LabelReading } from "../lib/types";
 import { countryName, tk, tr } from "../lib/i18n";
 import { tellApart, type Hint } from "../lib/tellApart";
+import type { Draft } from "../lib/draftWine";
+import { teachBarcode } from "../lib/barcode";
 
 /** "Look for “Ardanza”" — quotes inside the text, so each language can use its own. */
 function hintText(h: NonNullable<Hint>): string {
@@ -198,12 +200,28 @@ export function Scan() {
     const w = await db.wines.get(pick.key);
     if (w && !w.labelPhotoId && photoId) await db.wines.update(pick.key, { labelPhotoId: photoId });
     await ensureVintage(pick.key, vintage, { labelPhotoId: photoId });
-    nav(`/wine/${encodeURIComponent(pick.key)}?v=${vintage}`, { replace: true });
+    const taught = await teachBarcode(pick.key);
+    nav(`/wine/${encodeURIComponent(pick.key)}?v=${vintage}${taught ? "&barcode=saved" : ""}`, { replace: true });
   }
+
+  // Read on the phone: the raw words make a poor name, so draft the form from what the wine list knows.
+  const [draft, setDraft] = useState<Draft | null>(null);
+  useEffect(() => {
+    if (!reading?.onDevice || !reading.readerWords?.length || reading.hebrewOnly) return setDraft(null);
+    let alive = true;
+    search.draft(reading.readerWords).then((d) => alive && setDraft(d)).catch(() => {});
+    return () => { alive = false; };
+  }, [reading]);
 
   const privateLink = () => {
     const p = new URLSearchParams();
-    if (reading) {
+    if (reading?.onDevice && draft) {
+      for (const [k, v] of [["name", draft.name], ["producer", draft.producer], ["type", draft.type], ["country", draft.country],
+        ["region", draft.region], ["grapes", draft.grapes.join(", ")]] as const) if (v) p.set(k, v);
+      if (vintage !== null) p.set("v", String(vintage));
+      else if (reading.vintage) p.set("v", String(reading.vintage));
+      p.set("drafted", "1");
+    } else if (reading) {
       p.set("name", reading.wine_name);
       p.set("producer", reading.producer);
       if (reading.wine_type !== "unknown") p.set("type", reading.wine_type);

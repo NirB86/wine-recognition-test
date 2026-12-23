@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 
 // The wine list's version: a hash of its contents. It goes into the list's address, so a phone that
 // cached an older list (cache first, for offline search) downloads the new one once it changes.
-const winesFile = path.resolve(__dirname, "public/data/wines.json");
+const winesFile = new URL("./public/data/wines.json", import.meta.url);
 const WINES_VERSION = fs.existsSync(winesFile)
   ? crypto.createHash("sha1").update(fs.readFileSync(winesFile)).digest("hex").slice(0, 10) : "dev";
 import { defineConfig, type Plugin } from "vite";

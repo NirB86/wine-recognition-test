@@ -39,6 +39,7 @@ export interface StoredWine {
   grapes: string[];
   abv?: number | null;
   labelPhotoId?: string;
+  barcodes?: string[]; // barcodes you taught: scanning one finds this wine (lib/barcode.ts)
   summary?: { text: string; at: string; lang?: string };
   createdAt: string;
 }

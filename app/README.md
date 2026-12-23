@@ -4,7 +4,9 @@ Cépage (French for a grape variety) is a phone web app (PWA) that answers "Have
 
 ## What it does
 
-- **Scan a label:** hold the bottle inside the bottle-shaped frame; it turns green when the label fills it. The phone reads the words itself (free, offline once loaded), checks it is a wine at all, and lists the closest wines. When it isn't sure, each wine shows **what to look for on the bottle** ("Look for “Ardanza”", "No “Gran” on the label"). Or type part of a name, in Latin letters or Hebrew. Both search all 161,168 wines of the wine list (X-Wines, Wine Enthusiast, Open Food Facts) on the phone, plus your private wines.
+- **Scan a label:** hold the bottle inside the bottle-shaped frame; it turns green when the label fills it. The phone reads the words itself (free, offline once loaded), checks it is a wine at all, and lists the closest wines. When it isn't sure, each wine shows **what to look for on the bottle** ("Look for “Ardanza”", "No “Gran” on the label"). Or type part of a name, in Latin letters or Hebrew. Both search all 161,137 wines of the wine list (X-Wines, Wine Enthusiast, Open Food Facts) on the phone, plus your private wines.
+- **Barcode:** switch the camera to *Barcode* and point it at the back label. A barcode you taught, or one of the 6,722 Open Food Facts barcodes, opens the wine at once. An unknown one asks for a photo of the front label, and is saved on the wine you then pick (it syncs with the wine). Read with the browser's own reader where there is one (Android Chrome), else ZXing (Apache-2.0), loaded only in barcode mode.
+- **Not in the list:** *None of these: add it as a private wine* is filled in from the words read: a known producer, region and country, colour and grapes, and the rest as the name.
 - **Have I tasted it?** First you confirm the vintage. The app never guesses it. Then it answers *You've tasted this vintage*, *You've tasted another vintage*, or *New to you*, with your ratings and notes.
 - **Private wines:** a wine that isn't in X-Wines can be added with its name, producer, colour, country, region, grapes and label photo.
 - **Tasting:** stars out of 5 (the only required field) and four quick closed questions (what you liked, body and finish, the meal, the temperature). *Expert* adds appearance, aromas, intensity and palate. Then *You may also like* suggests wines from your answers.
@@ -82,13 +84,13 @@ npx supabase start   # then run supabase/schema.sql in its database
 SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=<anon key it prints> node tests/sync-e2e.cjs
 ```
 
-`public/data/wines.json` is the wine list in a compact form (25 MB, 3.7 MB compressed); the phone downloads it once and keeps it. It holds 161,168 wines:
+`public/data/wines.json` is the wine list in a compact form (25 MB, 3.7 MB compressed); the phone downloads it once and keeps it. It holds 161,137 wines:
 
 | Source | Wines | Licence | What it brings |
 | --- | --- | --- | --- |
 | [X-Wines](https://github.com/rogerioxavier/X-Wines) Full | 100,646 | free (research dataset) | grapes, food, body, acidity, alcohol, vintages |
 | [Wine Enthusiast reviews](https://www.kaggle.com/datasets/zynicide/wine-reviews) | 53,769 | **CC BY-NC-SA 4.0: non-commercial only** | winery, wine, grape, region, reviewed vintages (no scores or review text) |
-| [Open Food Facts](https://world.openfoodfacts.org) | 6,753 | ODbL (credit, share-alike) | supermarket wines with barcodes; colour unknown for about a quarter |
+| [Open Food Facts](https://world.openfoodfacts.org) | 6,722 | ODbL (credit, share-alike) | supermarket wines with barcodes; colour unknown for about a quarter |
 
 Wines already in X-Wines are skipped, and on a near tie the search prefers X-Wines, which knows more about each wine. If the app ever becomes commercial, the Wine Enthusiast rows must come out (run `build-data` and skip the second step).
 
@@ -110,6 +112,8 @@ To rebuild: `python ../get_data.py`, then `npm run build-data`, then `python3 sc
 | `src/lib/ocr.ts`, `reread.ts`, `bottleFit.ts` | Reading the label on the phone; the bottle frame |
 | `src/lib/notWine.ts`, `bottleCheck.ts` | "Not a wine?": words and picture checks |
 | `src/lib/tellApart.ts` | What to look for when several wines match |
+| `src/lib/barcode.ts` | Reading barcodes, looking them up, teaching new ones |
+| `src/lib/draftWine.ts` | A private wine drafted from the words read |
 | `src/lib/scanLog.ts` | Scan log (Settings → For testing), with export |
 | `src/lib/hebrewNames.ts`, `i18n.ts` | Hebrew names in search; languages, currency |
 | `src/lib/serving.ts`, `suggest.ts`, `tasting.ts` | Serving guide, *You may also like*, the quick tasting |

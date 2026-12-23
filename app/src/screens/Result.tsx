@@ -107,6 +107,7 @@ export function Result() {
       </div>
 
       <div className="stack gap-16 grow" style={{ padding: "18px 20px 24px" }}>
+        {params.get("barcode") === "saved" && <div className="notice small" role="status">{tr("Barcode saved: next time, scan the barcode to find this wine.")}</div>}
         <div className="stack gap-6">
           <h1 className="serif" style={{ fontSize: 28, lineHeight: 1.1 }}>{w.winery} {w.name}</h1>
           <div className="row gap-10">

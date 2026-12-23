@@ -1,4 +1,5 @@
 // Promise wrapper around the search worker.
+import type { Draft } from "./draftWine";
 import type { WineEntry, SearchOptions } from "./matcher";
 import type { ScoredEntry } from "./search.worker";
 import type { LabelReading } from "./types";
@@ -42,6 +43,10 @@ export const search = {
   criteria: (c: { type?: string; country?: string; grape?: string }) =>
     call<{ count: number; results: WineEntry[] }>("criteria", c),
   facets: () => call<{ countries: string[]; grapes: string[] }>("facets"),
+  /** A private wine drafted from the words read on a label (lib/draftWine.ts). */
+  draft: (words: [string, number][]) => call<Draft | null>("draft", { words }),
+  /** The wine-list wine with this barcode (Open Food Facts), if any. */
+  barcode: (code: string) => call<WineEntry | null>("barcode", { code }),
 };
 
 export type { ScoredEntry, WineEntry };

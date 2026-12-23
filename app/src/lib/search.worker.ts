@@ -7,6 +7,7 @@ import { colourOf, norm } from "./normalize";
 import { hasHebrew, readHebrew, setCountries } from "./hebrewNames";
 import type { LabelReading } from "./types";
 import { suggestFrom, type TasteAnswers } from "./suggest";
+import { Drafter, type Draft } from "./draftWine";
 
 import { ISO, tk } from "./i18n";
 
@@ -22,6 +23,9 @@ let byKey = new Map<string, WineEntry>();
 let grapeNames: string[] = [];
 let byGrape = new Map<string, number[]>();
 let ready: Promise<void> | null = null;
+let dataset: Dataset | null = null;
+let drafter: Drafter | null = null;
+let barcodes = new Map<string, string>(); // barcode -> wine key (from Open Food Facts)
 
 async function load(url: string) {
   const res = await fetch(url);
@@ -29,6 +33,8 @@ async function load(url: string) {
   const d: Dataset = await res.json();
   const entries = expand(d);
   grapeNames = d.tables.grape;
+  dataset = d;
+  for (const [code, id] of Object.entries(d.barcodes ?? {})) barcodes.set(code, `x:${id}`);
   xw = new Matcher(entries, grapeNames);
   entries.forEach((e, i) => {
     byKey.set(e.key, e);
@@ -198,6 +204,20 @@ self.onmessage = async (ev: MessageEvent) => {
         case "likeThis": {
           const w = byKey.get(args.key) ?? priv.entries.find((e) => e.key === args.key);
           result = w && xw ? suggestFrom(w, args.answers as TasteAnswers, xw.entries, coll) : [];
+          break;
+        }
+        case "draft": {
+          // Built the first time it's needed: indexing 50K wineries takes a moment.
+          if (!drafter && dataset) {
+            const t = dataset.tables, rc = (dataset as Dataset & { regionCountry?: number[] }).regionCountry ?? [];
+            drafter = new Drafter({ wineries: t.winery, grapes: t.grape, regions: t.region.map((name, i) => ({ name, country: t.country[rc[i]] ?? "" })) });
+          }
+          result = (drafter?.draft(args.words) ?? null) satisfies Draft | null;
+          break;
+        }
+        case "barcode": {
+          const key = barcodes.get(args.code) ?? barcodes.get(String(args.code).replace(/^0+/, ""));
+          result = key ? byKey.get(key) ?? null : null;
           break;
         }
         case "criteria":

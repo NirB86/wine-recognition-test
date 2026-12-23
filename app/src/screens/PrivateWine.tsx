@@ -9,6 +9,7 @@ import { search, type ScoredEntry } from "../lib/searchClient";
 import { WINE_COLOURS, type StoredWine } from "../lib/types";
 import { VintagePicker } from "./Scan";
 import { countryName, tr } from "../lib/i18n";
+import { teachBarcode } from "../lib/barcode";
 
 export function PrivateWine() {
   const nav = useNavigate();
@@ -89,7 +90,9 @@ export function PrivateWine() {
     await db.wines.put(w);
     if (vintage !== null) await ensureVintage(w.key, vintage, photoId ? { labelPhotoId: photoId } : {});
     nav("/", { replace: true }); // one Back from the new wine returns home
-    nav(`/wine/${encodeURIComponent(w.key)}${vintage !== null ? `?v=${vintage}` : ""}`);
+    const taught = !editing && (await teachBarcode(w.key));
+    const q = [vintage !== null ? `v=${vintage}` : "", taught ? "barcode=saved" : ""].filter(Boolean).join("&");
+    nav(`/wine/${encodeURIComponent(w.key)}${q ? `?${q}` : ""}`);
   }
 
   return (
@@ -102,6 +105,7 @@ export function PrivateWine() {
         <button onClick={() => (history.length > 1 ? nav(-1) : nav("/"))} className="icon-btn" aria-label={tr("Back")}><BackIcon /></button>
       </div>
       <div className="pad stack gap-14" style={{ paddingTop: 18, paddingBottom: 32, gap: 14 }}>
+        {p.get("drafted") && !editing && <div className="notice small">{tr("Filled in from the words on the label. Check each field before saving.")}</div>}
         {editKey && editing === null && <p className="small" style={{ color: "var(--danger)" }}>{tr("This wine can't be edited here: only your private wines can.")}</p>}
         <p className="small muted">{editing ? tr("Your tastings stay with it.") : tr("It stays in your collection only.")}{" "}{tr("Name and producer are needed, the rest helps you find it later.")}</p>
         <Field label={tr("Wine name *")} value={name} onChange={setName} placeholder={tr("e.g. Yarden Cabernet Sauvignon")} onFocus={() => setFocus("name")} />

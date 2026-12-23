@@ -2,12 +2,13 @@
 // outline, with the label in the bracketed space, and the photo is cut to the bottle.
 // Falls back to the phone's own camera when the live camera can't be opened.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { CameraIcon, CloseIcon } from "../components/Icons";
 import { bottleFit, FIT_H, FIT_W, toGrey } from "../lib/bottleFit";
 import { savePhoto } from "../lib/db";
 import { handoff } from "../lib/handoff";
 import { tk, tr } from "../lib/i18n";
+import { barcodeInPhoto, findByBarcode, pendingBarcode, readBarcode, rememberBarcode } from "../lib/barcode";
 
 const HOLD_MS = 900; // how long the bottle must stay in place before the photo is taken
 
@@ -35,6 +36,10 @@ export function Capture() {
   const [hint, setHint] = useState<string>(tk("Fit the bottle in the outline, label in the brackets"));
   const [hold, setHold] = useState(0); // 0-1, how far through holding still
   const shootRef = useRef<() => void>(() => {});
+  const [params] = useSearchParams();
+  // Label: the bottle camera. Barcode: the code on the back label, read as soon as it's in view.
+  const [mode, setMode] = useState<"label" | "barcode">(params.get("mode") === "barcode" ? "barcode" : "label");
+  const [note, setNote] = useState<string | null>(() => (pendingBarcode() ? tr("New barcode. Now photograph the front label: next time the barcode alone will find this wine.") : null));
 
   useLayoutEffect(() => {
     const el = stageRef.current;
@@ -84,7 +89,7 @@ export function Capture() {
 
   // Watch the picture a few times a second: green when a bottle fills the outline, photo after holding still.
   useEffect(() => {
-    if (state !== "live") return;
+    if (state !== "live" || mode !== "label") return;
     const c = document.createElement("canvas");
     c.width = FIT_W;
     c.height = FIT_H;
@@ -107,7 +112,40 @@ export function Capture() {
       if (p >= 1) shootRef.current();
     }, 150);
     return () => clearInterval(t);
-  }, [state, box.x, box.y, box.s, busy]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state, box.x, box.y, box.s, busy, mode]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Barcode mode: look for a code a few times a second (one look at a time).
+  useEffect(() => {
+    if (state !== "live" || mode !== "barcode") return;
+    let alive = true, looking = false;
+    const t = setInterval(async () => {
+      const v = videoRef.current;
+      if (!v || !v.videoWidth || looking || !alive) return;
+      looking = true;
+      const code = await readBarcode(v).catch(() => null);
+      looking = false;
+      if (code && alive) { alive = false; void found(code); }
+    }, 300);
+    return () => { alive = false; clearInterval(t); };
+  }, [state, mode]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function found(code: string) {
+    navigator.vibrate?.(30);
+    setFlash(true);
+    const hit = await findByBarcode(code);
+    if (hit) return nav(`/wine/${encodeURIComponent(hit.wine.key)}`, { replace: true });
+    // Not known yet: photograph the front label, and the code is saved on the wine you then pick.
+    rememberBarcode(code);
+    setNote(tr("New barcode. Now photograph the front label: next time the barcode alone will find this wine."));
+    setMode("label");
+  }
+
+  async function pickedInBarcodeMode(f?: File) {
+    if (!f) return;
+    const code = await barcodeInPhoto(f).catch(() => null);
+    if (code) return found(code);
+    setNote(tr("No barcode found in that photo. Try a closer, sharper one, or scan the label."));
+  }
 
   async function toggleTorch() {
     const track = (videoRef.current?.srcObject as MediaStream | null)?.getVideoTracks()[0];
@@ -161,7 +199,18 @@ export function Capture() {
     <div className="capture" ref={stageRef}>
       <video ref={videoRef} className="capture-video" playsInline muted autoPlay />
 
-      {state !== "failed" && (
+      {state !== "failed" && mode === "barcode" && (() => {
+        const bw = size.w * 0.82, bh = Math.min(size.h * 0.22, bw * 0.55), bx = (size.w - bw) / 2, by = (size.h - bh) / 2 - size.h * 0.04;
+        return (
+          <svg className="capture-overlay" width={size.w} height={size.h} aria-hidden="true">
+            <defs><mask id="code-hole"><rect width={size.w} height={size.h} fill="white" /><rect x={bx} y={by} width={bw} height={bh} rx="10" fill="black" /></mask></defs>
+            <rect width={size.w} height={size.h} fill="rgba(24,18,16,0.72)" mask="url(#code-hole)" />
+            <rect x={bx} y={by} width={bw} height={bh} rx="10" fill="none" stroke="#F4EEE3" strokeWidth="2" strokeDasharray="8 6" />
+            <rect className="capture-scan" x={bx + 8} y={by} width={bw - 16} height="3" fill="#C4423C" opacity="0.85" style={{ ["--travel" as string]: `${bh - 3}px` }} />
+          </svg>
+        );
+      })()}
+      {state !== "failed" && mode === "label" && (
         <svg className="capture-overlay" width={size.w} height={size.h} aria-hidden="true">
           <defs>
             <mask id="bottle-hole">
@@ -190,7 +239,7 @@ export function Capture() {
 
       <div className="capture-top">
         <button className="capture-round" aria-label={tr("Close")} onClick={() => nav(-1)}><CloseIcon /></button>
-        <span className="capture-title" role="status" aria-live="polite" data-fit={green ? "green" : "no"}>{state === "live" ? tr(hint) : tr("Opening the camera…")}</span>
+        <span className="capture-title" role="status" aria-live="polite" data-fit={green ? "green" : "no"}>{state !== "live" ? tr("Opening the camera…") : mode === "barcode" ? tr("Point at the barcode on the back label") : tr(hint)}</span>
         {torch !== null
           ? <button className={`capture-round ${torch ? "on" : ""}`} aria-label={torch ? tr("Light off") : tr("Light on")} aria-pressed={torch} onClick={toggleTorch}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z" /></svg>
@@ -205,12 +254,22 @@ export function Capture() {
         </div>
       )}
 
+      {note && <div className="capture-note small" role="status">{note}</div>}
+
+      <div className="capture-modes" role="group" aria-label={tr("What to scan")}>
+        {(["label", "barcode"] as const).map((m) => (
+          <button key={m} className={`capture-mode ${mode === m ? "on" : ""}`} aria-pressed={mode === m}
+            onClick={() => { setMode(m); if (m === "barcode") setNote(null); }}>{m === "label" ? tr("Label") : tr("Barcode")}</button>
+        ))}
+      </div>
+
       <div className="capture-bottom">
         <button className="capture-side" onClick={() => pickRef.current?.click()} aria-label={tr("Choose a photo from your library")}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="1.8" /><path d="m21 16-5-5-9 8" /></svg>
           <span>{tr("Photos")}</span>
         </button>
-        <button className={`capture-shutter ${green ? "green" : ""}`} aria-label={tr("Take the photo")} disabled={state !== "live" || busy} onClick={shoot}>
+        <button className={`capture-shutter ${green ? "green" : ""}`} aria-label={tr("Take the photo")} disabled={state !== "live" || busy || mode === "barcode"}
+          style={mode === "barcode" ? { visibility: "hidden" } : undefined} onClick={shoot}>
           <svg viewBox="0 0 80 80" width="80" height="80" aria-hidden="true">
             <circle cx="40" cy="40" r="36" fill="none" stroke="rgba(244,238,227,0.9)" strokeWidth="4" />
             {hold > 0 && <circle cx="40" cy="40" r="36" fill="none" stroke="#3FD47A" strokeWidth="5" strokeLinecap="round"
@@ -222,7 +281,8 @@ export function Capture() {
       </div>
 
       <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => done(e.target.files?.[0])} />
-      <input ref={pickRef} type="file" accept="image/*" hidden onChange={(e) => done(e.target.files?.[0])} />
+      <input ref={pickRef} type="file" accept="image/*" hidden
+        onChange={(e) => (mode === "barcode" ? pickedInBarcodeMode(e.target.files?.[0]) : done(e.target.files?.[0]))} />
     </div>
   );
 }
