@@ -10,7 +10,6 @@ import { Find } from "./screens/Find";
 import { Home } from "./screens/Home";
 import { MapScreen } from "./screens/Map";
 import { PrivateWine } from "./screens/PrivateWine";
-import { Result } from "./screens/Result";
 import { Scan } from "./screens/Scan";
 import { Capture } from "./screens/Capture";
 import { Profile } from "./screens/Profile";
@@ -20,6 +19,9 @@ import { TastingForm } from "./screens/Tasting";
 import { WineCard } from "./screens/WineCard";
 import { tr } from "./lib/i18n";
 import { loadShared } from "./lib/community";
+import { FeedbackButton } from "./components/FeedbackButton";
+import { More } from "./screens/More";
+import { InstallTip } from "./components/InstallTip";
 import { FriendInvite } from "./screens/FriendInvite";
 
 /** Private wines are searchable like X-Wines wines: keep the search worker's copy current. */
@@ -49,7 +51,7 @@ function Shell() {
     window.addEventListener("cepage:prefs-from-account", f);
     return () => window.removeEventListener("cepage:prefs-from-account", f);
   }, []);
-  const tabs = pathname === "/" || pathname === "/collection" || pathname === "/map";
+  const tabs = pathname === "/" || pathname === "/collection" || pathname === "/more" || pathname === "/map";
   return (
     <div className="app">
       {import.meta.env.VITE_PREVIEW && (
@@ -58,10 +60,12 @@ function Shell() {
         </div>
       )}
       <ScrollTop />
+      <FeedbackButton />
       <Routes key={prefsRev}>
         <Route path="/" element={<Home />} />
         <Route path="/collection" element={<Collection />} />
         <Route path="/map" element={<MapScreen />} />
+        <Route path="/more" element={<More />} />
         <Route path="/scan/:photoId" element={<Scan />} />
         <Route path="/capture" element={<Capture />} />
         <Route path="/find" element={<Find />} />
@@ -70,13 +74,14 @@ function Shell() {
         <Route path="/shared" element={<SharedWine />} />
         <Route path="/friend" element={<FriendInvite />} />
         <Route path="/profile" element={<Profile />} />
-        <Route path="/wine/:key" element={<Result />} />
+        <Route path="/wine/:key" element={<WineCard />} />
         <Route path="/wine/:key/details" element={<WineCard />} />
         <Route path="/wine/:key/taste" element={<TastingForm />} />
         <Route path="*" element={<Home />} />
       </Routes>
       {tabs && <BottomNav />}
       <Welcome />
+      <InstallTip />
     </div>
   );
 }

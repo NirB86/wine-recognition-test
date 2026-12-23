@@ -89,7 +89,7 @@ export function Find() {
           <span className="eyebrow">{tr("Yours")} · {mine.length}</span>
           <div className="grid2">
             {mine.slice(0, showAnyway ? undefined : MAX).map((i) => (
-              <Tile key={i.w.key} to={`/wine/${encodeURIComponent(i.w.key)}/details${i.lastYear !== null ? `?v=${i.lastYear}` : ""}`}
+              <Tile key={i.w.key} to={`/wine/${encodeURIComponent(i.w.key)}${i.lastYear !== null ? `?v=${i.lastYear}` : ""}`}
                 title={`${i.w.winery} ${i.w.name}`} region={i.w.region} country={i.w.country} wineKey={i.w.key} type={i.w.type} winery={i.w.winery} name={i.w.name}
                 sub={i.rating !== null ? stars(i.rating) : tr("Want to try")} gold={i.rating !== null} />
             ))}
@@ -109,7 +109,7 @@ export function Find() {
           ) : (
             <div className="grid2">
               {others.slice(0, MAX).map((e) => (
-                <Tile key={e.key} to={`/wine/${encodeURIComponent(e.key)}/details`} title={`${e.winery} ${e.name}`} region={e.region} country={e.country} wineKey={e.key} type={e.type} winery={e.winery} name={e.name}
+                <Tile key={e.key} to={`/wine/${encodeURIComponent(e.key)}`} title={`${e.winery} ${e.name}`} region={e.region} country={e.country} wineKey={e.key} type={e.type} winery={e.winery} name={e.name}
                   sub={[tr(e.type), e.grapes.slice(0, 2).join(", ")].filter(Boolean).join(" · ")} />
               ))}
             </div>

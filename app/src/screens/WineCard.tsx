@@ -1,4 +1,5 @@
-// Everything about one wine: facts, AI summary, region story, map, vintages, tastings, similar wines.
+// The wine page (one per wine): have I tasted it?, then everything about it: vintages, cellar, how to
+// serve, facts, region story, map, tastings, similar wines. Want to try / Tasting it now stay pinned.
 import { EstimateNote } from "../components/EstimateNote";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useRef, useState } from "react";
@@ -12,9 +13,10 @@ import { ShareWine } from "../components/ShareWine";
 import { MergeWine } from "../components/MergeWine";
 import { Sheet } from "../components/Sheet";
 import { VintagePicker } from "./Scan";
-import { BackIcon, CameraIcon, SearchIcon, ShareIcon } from "../components/Icons";
+import { BackIcon, BookmarkIcon, CameraIcon, SearchIcon, ShareIcon } from "../components/Icons";
 import { Photo, Spinner, stars } from "../components/bits";
-import { TastingLine } from "./Result";
+import { TastingLine, WineAnswer } from "./Result";
+import { FriendsOnWine } from "../components/FriendsBits";
 import { AiError, shrinkImage, wineSummary } from "../lib/ai";
 import { avg, db, deleteWine, ensureVintage, ensureWine, now, savePhoto } from "../lib/db";
 import { regionPosition, type LatLng } from "../lib/geo";
@@ -191,21 +193,30 @@ export function WineCard() {
       </div>
     </div>
   );
-  const years = [...new Set([...tastings.map((t) => t.year), ...vintages.map((v) => v.year)])].sort((a, b) => b - a);
   const vp = params.get("v");
-  const year = vp !== null ? Number(vp) : years[0] ?? null;
+  const picked = vp !== null ? Number(vp) : null; // the vintage asked about (none: the wine as a whole)
+  const years = [...new Set([...tastings.map((t) => t.year), ...vintages.map((v) => v.year), ...(picked !== null ? [picked] : [])])].sort((a, b) => b - a);
+  const year = picked ?? years[0] ?? null;
+  const want = vintages.find((v) => v.year === (picked ?? 0))?.want ?? false;
+  const vq = picked !== null ? `?v=${picked}` : "";
   const vintage = vintages.find((v) => v.year === year);
   const labelId = vintage?.labelPhotoId ?? (w as { labelPhotoId?: string }).labelPhotoId;
   const style = [(w as WineEntry).body && tr((w as WineEntry).body!), w.type && tr(w.type)].filter(Boolean).join(" · ");
   const food = (w as WineEntry).food ?? [];
   const buy = `https://www.google.com/search?q=${encodeURIComponent(`${w.winery} ${w.name} ${year ? vintageLabel(year) : ""} buy`.trim())}`;
 
+  // Picking a vintage only says which one this is; the wine joins the cellar when you act on it
+  // (a tasting, want to try, bottles), unless it's already there.
   async function addVintage(n: number) {
     setPickVintage(false);
     if (!w) return;
-    await ensureWine(w);
-    await ensureVintage(w.key, n);
+    if (stored) await ensureVintage(w.key, n);
     setParams({ v: String(n) }, { replace: true });
+  }
+  async function toggleWant() {
+    if (!w) return;
+    await ensureWine(w);
+    await ensureVintage(w.key, picked ?? 0, { want: !want });
   }
 
   async function addLabel(f?: Blob) {
@@ -242,7 +253,10 @@ export function WineCard() {
           })()}
         </div>
 
-        <div className="chips">
+        {params.get("barcode") === "saved" && <div className="notice small" role="status">{tr("Barcode saved: next time, scan the barcode to find this wine.")}</div>}
+        {!justSaved && <WineAnswer w={w} year={picked} tastings={tastings} />}
+
+        <div className="chips" role="group" aria-label={tr("Vintage")}>
           {years.map((y) => {
             const r = avg(tastings.filter((t) => t.year === y).map((t) => t.rating));
             const on = y === year;
@@ -253,7 +267,7 @@ export function WineCard() {
               </button>
             );
           })}
-          <button className="chip add" style={{ minHeight: 44 }} onClick={() => setPickVintage(true)}>{tr("+ Vintage")}</button>
+          <button className="chip add" style={{ minHeight: 44 }} onClick={() => setPickVintage(true)}>{years.length ? tr("+ Vintage") : tr("Set vintage")}</button>
         </div>
 
         {justSaved && (
@@ -263,7 +277,10 @@ export function WineCard() {
           </div>
         )}
 
-        <CellarBox w={w} year={year} v={vintage} onPickVintage={() => setPickVintage(true)} />
+        <FriendsOnWine wineKey={key} />
+
+        {/* A wine you haven't kept yet: the pinned buttons are the way in; bottles come once it's yours */}
+        {(stored || picked !== null) && <CellarBox w={w} year={year} v={vintage} onPickVintage={() => setPickVintage(true)} />}
 
         <EstimateNote e={w.estimated} />
         <div id="serve">
@@ -326,10 +343,7 @@ export function WineCard() {
               mine={mineT ? { rating: mineT.rating, note: mineT.notes } : undefined} />
           );
         })()}
-        <div className="row gap-10">
-          <a href={buy} target="_blank" rel="noreferrer" className="btn" style={{ flex: 1 }}><SearchIcon s={16} />{tr("Find online")}</a>
-          <Link to={`/wine/${encodeURIComponent(key)}/taste${year !== null ? `?v=${year}` : ""}`} className="btn primary" style={{ flex: 1.3 }}>{tr("Add a tasting")}</Link>
-        </div>
+        <a href={buy} target="_blank" rel="noreferrer" className="btn"><SearchIcon s={16} />{tr("Find online")}</a>
         {stored && (
           <div className="row gap-16" style={{ justifyContent: "center", flexWrap: "wrap" }}>
             <button className="btn link" onClick={() => setMerging(true)}>{tr("Merge with another wine")}</button>
@@ -338,7 +352,7 @@ export function WineCard() {
         )}
         {merging && (
           <MergeWine fromKey={w.key} fromName={`${w.winery} ${w.name}`} onClose={() => setMerging(false)}
-            onDone={(k) => { setMerging(false); nav(`/wine/${encodeURIComponent(k)}/details`, { replace: true }); }} />
+            onDone={(k) => { setMerging(false); nav(`/wine/${encodeURIComponent(k)}`, { replace: true }); }} />
         )}
         {askRemove && (
           <Sheet title={tr("Remove this wine?")} onClose={() => setAskRemove(false)}>
@@ -359,6 +373,16 @@ export function WineCard() {
           w.origin === 1 ? tr("Wine facts: Wine Enthusiast reviews dataset (CC BY-NC-SA 4.0). Map: Natural Earth; places © OpenStreetMap contributors.")
             : w.origin === 2 ? tr("Wine facts: Open Food Facts (ODbL). Map: Natural Earth; places © OpenStreetMap contributors.")
               : tr("Wine facts: X-Wines dataset (de Azambuja et al., 2023). Map: Natural Earth; places © OpenStreetMap contributors.")}</p>}
+      </div>
+      <div className="wine-actions">
+        {tastings.length === 0 && !stored && ( // in the cellar, its box has "Want to try" per vintage
+          <button className="btn" style={{ flex: 1, ...(want ? { borderColor: "var(--gold)", color: "var(--gold)" } : {}) }} onClick={toggleWant} aria-pressed={want}>
+            <BookmarkIcon filled={want} /><span style={{ whiteSpace: "nowrap" }}>{want ? tr("On my list") : tr("Want to try")}</span>
+          </button>
+        )}
+        <Link to={`/wine/${encodeURIComponent(key)}/taste${vq}`} className="btn primary" style={{ flex: 1.4 }}>
+          {tastings.length === 0 ? tr("Tasting it now") : tr("Add a tasting")}
+        </Link>
       </div>
     </div>
   );

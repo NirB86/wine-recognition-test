@@ -168,3 +168,23 @@ grant select, insert, update on public.scan_reports to authenticated;
 drop policy if exists "own scan reports" on public.scan_reports;
 create policy "own scan reports" on public.scan_reports for all to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+
+-- Feedback from the app's "Feedback" button: a few sentences, the screen it was sent from, and the
+-- app's language and version. Anyone using the app can send one (signed in or not); nobody can read
+-- them through the app. The project's owner reads them in the dashboard (Table Editor → feedback).
+create table if not exists public.feedback (
+  id         bigint generated always as identity primary key,
+  user_id    uuid default auth.uid() references auth.users on delete set null,
+  message    text not null check (length(message) between 1 and 2000),
+  screen     text not null default '' check (length(screen) <= 200),
+  lang       text not null default '' check (length(lang) <= 10),
+  version    text not null default '' check (length(version) <= 40),
+  device     text not null default '' check (length(device) <= 200),
+  created_at timestamptz not null default now()
+);
+alter table public.feedback enable row level security;
+revoke all on public.feedback from anon, authenticated;
+grant insert (message, screen, lang, version, device) on public.feedback to anon, authenticated;
+drop policy if exists "send feedback" on public.feedback;
+create policy "send feedback" on public.feedback for insert to anon, authenticated
+  with check (user_id is not distinct from auth.uid());

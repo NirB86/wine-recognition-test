@@ -40,12 +40,7 @@ const typeSearch = async (text) => {
     const guide = page.getByRole('dialog', { name: 'Welcome to Cépage' });
     await guide.getByText('Your wine notebook').waitFor();
     await page.screenshot({ path: S + '00-welcome-1.png' });
-    await guide.getByRole('button', { name: 'Next' }).click();
-    await guide.getByText('Scan the label').waitFor();
-    await page.waitForTimeout(600);
-    await page.screenshot({ path: S + '00-welcome-2.png' });
-    await guide.getByRole('button', { name: 'Next' }).click();
-    await guide.getByRole('button', { name: 'Look around first' }).click();
+    await guide.getByRole('button', { name: 'Start' }).click();
     await guide.waitFor({ state: 'detached' });
     await page.reload();
     await page.getByRole('heading', { name: 'My cellar' }).waitFor();
@@ -59,6 +54,27 @@ const typeSearch = async (text) => {
     await page.getByText('Have you tasted this wine?').waitFor();
     await page.getByRole('button', { name: 'Scan a bottle' }).waitFor();
     await page.screenshot({ path: S + '01-home.png' });
+  });
+
+  await step('More tab, feedback, install help', async () => {
+    let sent = null;
+    await page.route('**/rest/v1/feedback*', (r) => { sent = r.request().postDataJSON(); r.fulfill({ status: 201, body: '' }); });
+    await page.getByRole('link', { name: 'More' }).click();
+    await page.getByRole('heading', { name: 'More' }).waitFor();
+    for (const t of ['Map', 'Taste profile', 'Friends and sharing', 'Settings']) await page.getByRole('link', { name: new RegExp(t) }).waitFor();
+    await page.screenshot({ path: S + '01b-more.png' });
+    await page.getByRole('button', { name: /Put Cépage on your home screen/ }).click();
+    await page.getByRole('dialog', { name: 'Put Cépage on your home screen' }).getByText(/Install app|Add to home screen/).first().waitFor();
+    await page.getByRole('button', { name: 'Not now' }).click();
+    await page.locator('.feedback-tab').click();
+    const fb = page.getByRole('dialog', { name: 'Feedback' });
+    await fb.getByLabel('Your feedback').fill('test: what does Set vintage do?');
+    await page.screenshot({ path: S + '01c-feedback.png' });
+    await fb.getByRole('button', { name: 'Send' }).click();
+    await fb.getByText(/Thank you!/).waitFor();
+    if (sent && JSON.stringify(sent).indexOf('/more') < 0) throw new Error('feedback without its screen: ' + JSON.stringify(sent));
+    await fb.getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('link', { name: 'My wines' }).click();
   });
 
   await step('typed search finds Origem Merlot', async () => {
@@ -98,7 +114,7 @@ const typeSearch = async (text) => {
     await page.getByText('Tasting saved', { exact: true }).waitFor();
     await page.screenshot({ path: S + '04a-home-saved.png' });
     await page.getByRole('link', { name: /Serving tip and wines like it/ }).click();
-    await page.waitForURL(/details/);
+    await page.waitForURL(/#\/wine\/[^/?]+(\?.*)?$/);
     await page.getByText('Tasting saved.').waitFor();
     await page.getByText(/shows best at/).waitFor();
     await page.getByRole('heading', { name: 'You may also like' }).waitFor();
@@ -107,7 +123,7 @@ const typeSearch = async (text) => {
     await page.goBack();
     await page.waitForURL(/#\/(\?done=tasting.*)?$/);
     await page.goForward();
-    await page.waitForURL(/details/);
+    await page.waitForURL(/#\/wine\/[^/?]+(\?.*)?$/);
     await page.screenshot({ path: S + '05-winecard.png' });
     await page.screenshot({ path: S + '05b-winecard-full.png', fullPage: true });
   });
@@ -118,15 +134,14 @@ const typeSearch = async (text) => {
     await page.locator('.list-row', { hasText: 'Origem Merlot' }).first().click();
     await page.waitForURL(/#\/wine\//);
     await page.getByText("You've tasted it", { exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Set vintage' }).click();
-    await page.getByRole('button', { name: '2019' }).first().click();
+    await page.getByRole('group', { name: 'Vintage' }).getByRole('button', { name: /^2019/ }).click();
     await page.getByText("You've tasted this vintage").waitFor();
     await page.screenshot({ path: S + '06-result-tasted.png' });
   });
 
   await step('other vintage → tasted another vintage', async () => {
-    await page.getByRole('button', { name: 'Change vintage' }).click();
-    await page.getByRole('button', { name: '2018' }).first().click();
+    await page.getByRole('button', { name: '+ Vintage' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: '2018' }).first().click();
     await page.getByText(/another vintage/i).first().waitFor();
     await page.screenshot({ path: S + '07-result-other.png' });
   });
@@ -187,7 +202,7 @@ const typeSearch = async (text) => {
     await page.getByText('Wine saved', { exact: true }).waitFor(); // home, with the banner
     await page.getByRole('link', { name: /See the wine/ }).click();
     await page.goto(page.url().replace('/details', ''));
-    await page.getByText('Private wine (added by you)').waitFor();
+    await page.getByText(/Private wine/).first().waitFor();
     await page.getByRole('button', { name: /Want to try/ }).click();
     await page.screenshot({ path: S + '12-private-result.png' });
   });
@@ -350,7 +365,7 @@ const typeSearch = async (text) => {
     await page.screenshot({ path: S + '19-tasting-quick.png', fullPage: true });
     await page.getByRole('button', { name: 'Save tasting' }).click();
     await page.getByRole('link', { name: /Serving tip and wines like it/ }).click();
-    await page.waitForURL(/details/);
+    await page.waitForURL(/#\/wine\/[^/?]+(\?.*)?$/);
     await page.getByText('1 bottle', { exact: true }).waitFor();
     await page.getByText(/average of 2 tastings/).waitFor();
   });
@@ -366,7 +381,7 @@ const typeSearch = async (text) => {
   await step('share a wine with a friend by link', async () => {
     await page.goto(BASE + '#/collection');
     await page.getByText('Origem Merlot').first().click();
-    await page.waitForURL(/details/);
+    await page.waitForURL(/#\/wine\/[^/?]+(\?.*)?$/);
     await page.evaluate(() => { window.__copied = ''; navigator.share = undefined; navigator.clipboard.writeText = (t) => { window.__copied = t; return Promise.resolve(); }; });
     await page.getByRole('button', { name: 'Share with a friend' }).click();
     const sheet = page.getByRole('dialog', { name: 'Share with a friend' });
@@ -390,7 +405,7 @@ const typeSearch = async (text) => {
     await f.getByRole('button', { name: 'Want to try' }).click();
     await f.getByRole('button', { name: 'On my list' }).waitFor();
     await f.getByRole('button', { name: 'More about this wine' }).click();
-    await f.waitForURL(/details/);
+    await f.waitForURL(/#\/wine\/[^/?]+(\?.*)?$/);
     await f.getByRole('heading', { name: /Origem Merlot/ }).waitFor();
     await f.goto(link.replace(/w=.*/, 'w=broken'));
     await f.getByText("This link doesn't open").waitFor();
@@ -476,7 +491,7 @@ const typeSearch = async (text) => {
     await page.getByLabel('Search for the right wine').fill('casa valduga terroir merlot');
     await page.getByRole('button', { name: /Terroir Merlot/ }).first().click();
     await page.getByRole('button', { name: /^Move to / }).click();
-    await page.waitForURL(/details/);
+    await page.waitForURL(/#\/wine\/[^/?]+(\?.*)?$/);
     await page.getByText('Your tastings').waitFor();
     await page.getByRole('heading', { name: /Terroir Merlot/ }).waitFor();
     await page.screenshot({ path: S + '16-moved.png' });
@@ -489,7 +504,7 @@ const typeSearch = async (text) => {
     await page.getByLabel('Search for the wine it duplicates').fill('casa valduga terroir merlot');
     await page.getByRole('button', { name: /Terroir Merlot/ }).first().click();
     await page.getByRole('button', { name: 'Merge into this wine' }).click();
-    await page.waitForURL(/details/);
+    await page.waitForURL(/#\/wine\/[^/?]+(\?.*)?$/);
     await page.getByRole('heading', { name: /Terroir Merlot/ }).waitFor();
     await page.getByText(/average of 2 tastings/).waitFor();
     await page.goto(BASE + '#/collection');

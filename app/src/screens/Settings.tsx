@@ -1,7 +1,7 @@
 // Settings: account, preferences, backup; scan log, own Claude server and storage folded under "For testing".
 import { FriendsBox } from "../components/FriendsBox";
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { AccountSync } from "../components/AccountSync";
 import { ScanLogBox } from "../components/ScanLogBox";
 import { openGuide } from "../components/Welcome";
@@ -16,6 +16,13 @@ import { CURRENCIES, LANGS, currency, currencySign, currentLang, locale, plural,
 
 export function Settings() {
   const nav = useNavigate();
+  const { hash } = useLocation();
+  // More → "Friends and sharing" opens Settings at that section.
+  useEffect(() => {
+    if (!hash) return;
+    const t = setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" }), 250);
+    return () => clearTimeout(t);
+  }, [hash]);
   const ds = useDataset();
   const [passcode, setPasscode] = useState("");
   const [endpoint, setEndpoint] = useState("");

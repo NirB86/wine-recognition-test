@@ -61,7 +61,7 @@ function langManifests(): Plugin {
 }
 
 export default defineConfig({
-  define: { __WINES_VERSION__: JSON.stringify(WINES_VERSION) },
+  define: { __WINES_VERSION__: JSON.stringify(WINES_VERSION), __BUILD__: JSON.stringify(new Date().toISOString().slice(0, 16).replace("T", " ")) },
   // GitHub Pages serves the app from /<repo>/; the workflow sets BASE_PATH.
   base: process.env.BASE_PATH || "/",
   plugins: [

@@ -29,7 +29,7 @@ export function SharedWine() {
   }
 
   const onList = !!vintage?.want;
-  const details = `/wine/${encodeURIComponent(x.key)}/details${x.year !== null ? `?v=${x.year}` : ""}`;
+  const details = `/wine/${encodeURIComponent(x.key)}${x.year !== null ? `?v=${x.year}` : ""}`;
   const place = [x.region, x.country && countryName(x.country)].filter(Boolean).join(", ");
 
   async function keep() {

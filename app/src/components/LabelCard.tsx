@@ -102,7 +102,7 @@ export function LabelCard({ item }: { item: CollItem }) {
   const raw = last?.notes?.trim() || last?.aromas.slice(0, 2).map((x) => tr(x)).join(", ").toLowerCase() || "";
   const note = raw.length > 34 ? `${raw.slice(0, 32).trimEnd()}…` : raw;
   return (
-    <Link to={`/wine/${encodeURIComponent(w.key)}/details${year !== null ? `?v=${year}` : ""}`} className="label-card"
+    <Link to={`/wine/${encodeURIComponent(w.key)}${year !== null ? `?v=${year}` : ""}`} className="label-card"
       aria-label={[`${w.winery} ${w.name}${year ? ` ${vintageLabel(year)}` : ""}`, item.rating !== null ? tr("rated {n}", { n: item.rating }) : item.want ? tr("want to try") : "", item.bottles ? plural(item.bottles, "1 bottle in stock", "{n} bottles in stock") + (item.drinkBy !== null ? `, ${tr("drink by {year}", { year: item.drinkBy })}` : "") : ""].filter(Boolean).join(", ")}>
       <div className="face" style={{ background: bg, color: ink, transform: `rotate(${TILTS[h % TILTS.length]})`, padding: photo ? 0 : 7 }}>
         {photo ? (

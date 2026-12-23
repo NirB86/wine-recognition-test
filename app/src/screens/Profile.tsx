@@ -108,7 +108,7 @@ function Spending({ coll, vintages }: { coll: CollItem[]; vintages: Vintage[] })
           <span className="label">{tr("Best value")}</span>
           <span className="tiny muted" style={{ marginTop: -6 }}>{tr("Wines you rated {stars} or more, cheapest first.", { stars: `★ ${num(liked)}` })}</span>
           {bestValue.map((p) => (
-            <Link key={p.v.id} to={`/wine/${encodeURIComponent(p.item.w.key)}/details?v=${p.v.year}`} className="row" style={{ justifyContent: "space-between", color: "var(--text)", gap: 10 }}>
+            <Link key={p.v.id} to={`/wine/${encodeURIComponent(p.item.w.key)}?v=${p.v.year}`} className="row" style={{ justifyContent: "space-between", color: "var(--text)", gap: 10 }}>
               <span className="serif" style={{ fontSize: 17, minWidth: 0 }} dir="auto">{p.item.w.name.toLowerCase().includes(p.item.w.winery.toLowerCase()) ? "" : `${p.item.w.winery} `}{p.item.w.name} {vintageLabel(p.v.year)}</span>
               <span style={{ whiteSpace: "nowrap" }}><b className="gold">★ {num(p.rating!)}</b> · {money(p.price)}</span>
             </Link>
@@ -170,7 +170,7 @@ export function Profile() {
             <section className="stack gap-10">
               <span className="eyebrow">{tr("Your best")}</span>
               {best.map((i) => (
-                <Link key={i.w.key} to={`/wine/${encodeURIComponent(i.w.key)}/details`} className="row" style={{ justifyContent: "space-between", color: "var(--text)", gap: 10 }}>
+                <Link key={i.w.key} to={`/wine/${encodeURIComponent(i.w.key)}`} className="row" style={{ justifyContent: "space-between", color: "var(--text)", gap: 10 }}>
                   <span className="serif" style={{ fontSize: 17 }}>{i.w.winery} {i.w.name}</span>
                   <span className="gold" style={{ fontWeight: 600, whiteSpace: "nowrap" }}>★ {num(Number(i.rating))}</span>
                 </Link>

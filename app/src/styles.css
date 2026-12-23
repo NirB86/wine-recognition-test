@@ -410,3 +410,19 @@ input, textarea { unicode-bidi: plaintext; text-align: start; }
 .qgrid > .qopt:last-child:nth-child(odd) { grid-column: 1 / -1; }
 /* New user on Home: the two ways in */
 .big-action { height: 64px; font-size: 16px; gap: 10px; justify-content: center; }
+
+/* Feedback: a slim tab on the screen's edge, out of the way of content */
+.feedback-tab {
+  /* physical sides: vertical text turns logical "inline" sides into top and bottom */
+  position: fixed; right: max(0px, calc((100vw - 480px) / 2)); top: 46%; z-index: 40; /* under the welcome and sheets */
+  writing-mode: vertical-rl; transform: rotate(180deg);
+  background: var(--text); color: var(--bg); border: 0; padding: 12px 5px;
+  font: 600 10px/1 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.55;
+}
+[dir="rtl"] .feedback-tab { transform: none; right: auto; left: max(0px, calc((100vw - 480px) / 2)); }
+.feedback-tab:active, .feedback-tab:focus-visible { opacity: 1; }
+body.searching .feedback-tab { display: none; }
+.install-steps { margin: 0; padding-inline-start: 22px; display: flex; flex-direction: column; gap: 8px; line-height: 1.45; }
+/* The wine page's two actions, pinned to the bottom while scrolling */
+.wine-actions { position: sticky; bottom: 0; z-index: 20; display: flex; gap: 10px; padding: 10px 20px calc(10px + env(safe-area-inset-bottom));
+  background: var(--bg); border-top: 1px solid var(--border); }

@@ -32,7 +32,7 @@ export function WineRow({ item }: { item: CollItem }) {
   const year = item.lastYear;
   const where = [w.region, countryName(w.country)].filter(Boolean).join(", ");
   return (
-    <Link to={`/wine/${encodeURIComponent(w.key)}/details${year !== null ? `?v=${year}` : ""}`} className="wine-row">
+    <Link to={`/wine/${encodeURIComponent(w.key)}${year !== null ? `?v=${year}` : ""}`} className="wine-row">
       <LabelThumb item={item} size={40} />
       <div className="stack grow" style={{ minWidth: 0, gap: 2 }}>
         <span className="wine-row-title" dir="auto">{w.winery} <i>{w.name}</i></span>

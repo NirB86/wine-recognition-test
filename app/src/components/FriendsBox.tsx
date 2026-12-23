@@ -47,7 +47,7 @@ export function FriendsBox() {
   const who = (f: Friend) => f.name || tr("A friend");
 
   return (
-    <section className="stack gap-16" aria-labelledby="friends-head">
+    <section className="stack gap-16" aria-labelledby="friends-head" id="friends" style={{ scrollMarginTop: 16 }}>
       <span className="eyebrow" id="friends-head">{tr("Friends and sharing")}</span>
       {ready === false && <div className="notice small">{tr("Friends and the shared wine list aren't set up in the database yet (supabase/community.sql).")}</div>}
 

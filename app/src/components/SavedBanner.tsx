@@ -26,10 +26,10 @@ export function SavedBanner() {
           {name && <span className="small ellipsis" dir="auto">{name}</span>}
           <div className="row gap-14" style={{ flexWrap: "wrap", marginTop: 4 }}>
             {done === "tasting"
-              ? <Link className="small" to={`${page}/details?${v ? `v=${v}&` : ""}saved=${t ?? ""}`}>{tr("Serving tip and wines like it ›")}</Link>
+              ? <Link className="small" to={`${page}?${v ? `v=${v}&` : ""}saved=${t ?? ""}`}>{tr("Serving tip and wines like it ›")}</Link>
               : <>
                 <Link className="small" to={`${page}/taste${v ? `?v=${v}` : ""}`}>{tr("Taste it now ›")}</Link>
-                <Link className="small" to={`${page}/details${v ? `?v=${v}` : ""}`}>{tr("See the wine ›")}</Link>
+                <Link className="small" to={`${page}${v ? `?v=${v}` : ""}`}>{tr("See the wine ›")}</Link>
               </>}
           </div>
           {p.get("barcode") === "saved" && <span className="tiny muted">{tr("Barcode saved: next time, scan the barcode to find this wine.")}</span>}

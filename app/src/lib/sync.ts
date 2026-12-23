@@ -8,7 +8,7 @@ import { SUPABASE } from "./syncConfig";
 import { db, getSetting, markRemote, setLocalChangeListener, setSetting, SYNCED, type SyncedTable } from "./db";
 
 import { CURRENCIES, currency, currencyAt, setCurrency, tr, type Currency } from "./i18n";
-import { friendAction, syncCommunity } from "./community";
+import { flushFeedback, friendAction, queueFeedback, syncCommunity, type Feedback } from "./community";
 export interface SyncConfig {
   url: string;
   key: string;
@@ -304,4 +304,12 @@ export async function friends(fn: "ask_friend" | "answer_friend" | "remove_frien
 /** Your account id, for your invite link; null when signed out. */
 export async function myId(): Promise<string | null> {
   return (await session())?.s.user.id ?? null;
+}
+
+/** Send feedback now if the app can reach the account's database; else it waits on the phone. */
+export async function sendFeedback(f: Feedback): Promise<"sent" | "queued"> {
+  await queueFeedback(f);
+  const sb = await getClient();
+  if (!sb || !navigator.onLine) return "queued";
+  try { await flushFeedback(sb); return "sent"; } catch { return "queued"; }
 }

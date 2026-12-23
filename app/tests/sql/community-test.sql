@@ -61,3 +61,13 @@ select pg_temp.as_user(:'A'); insert into public.scan_reports (id, data) values 
 select pg_temp.as_user(:'B'); select count(*) as b_sees_a_scans from public.scan_reports;
 \echo '--- a user cannot write a shared wine as someone else'
 do $$ begin insert into public.shared_wines (owner, key, name) values ('00000000-0000-0000-0000-00000000000a', 'p:fake', 'x'); raise exception 'FAIL: spoof'; exception when insufficient_privilege then raise notice 'ok: spoof blocked'; end $$;
+\echo '--- feedback: anyone can send, nobody can read through the app, nobody can send as someone else'
+reset role; set role anon; select pg_temp.as_user('');
+insert into public.feedback (message, screen) values ('stuck on the vintage', '/wine/x:1');
+do $$ begin perform 1 from public.feedback; raise exception 'FAIL: anon read feedback'; exception when insufficient_privilege then raise notice 'ok: anon cannot read'; end $$;
+reset role; set role authenticated; select pg_temp.as_user(:'B');
+insert into public.feedback (message) values ('from Ben');
+do $$ begin insert into public.feedback (user_id, message) values ('00000000-0000-0000-0000-00000000000a', 'fake'); raise exception 'FAIL: spoof'; exception when insufficient_privilege then raise notice 'ok: cannot send as another'; end $$;
+do $$ begin perform 1 from public.feedback; raise exception 'FAIL: user read feedback'; exception when insufficient_privilege then raise notice 'ok: user cannot read'; end $$;
+reset role;
+select count(*) as feedback_rows, count(user_id) as signed from public.feedback;

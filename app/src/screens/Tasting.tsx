@@ -128,7 +128,7 @@ export function TastingForm() {
     setAskDelete(false);
     if (!t) return;
     await deleteTasting(t.id);
-    nav(`/wine/${encodeURIComponent(key)}/details`, { replace: true });
+    nav(`/wine/${encodeURIComponent(key)}`, { replace: true });
   }
 
   async function addPhotos(files: FileList | null) {
@@ -339,7 +339,7 @@ export function TastingForm() {
         }}>{tr("Wrong wine? Move this tasting")}</button>}
         {moving && existing && (
           <MoveTasting tastingId={existing.id} fromKey={key} year={existing.year} onClose={() => setMoving(false)}
-            onDone={(k, y) => nav(`/wine/${encodeURIComponent(k)}/details?v=${y}`, { replace: true })} />
+            onDone={(k, y) => nav(`/wine/${encodeURIComponent(k)}?v=${y}`, { replace: true })} />
         )}
         {askDelete && (
           <Sheet title={tr("Delete this tasting?")} onClose={() => setAskDelete(false)}>

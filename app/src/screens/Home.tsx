@@ -187,7 +187,7 @@ export function Home() {
       <SavedBanner />
 
       {lastItem && lastT ? (
-        <Link to={`/wine/${encodeURIComponent(lastItem.w.key)}/details?v=${lastT.year}`} className="mag-cover" aria-label={tr("Last tasted: {wine}", { wine: `${lastItem.w.winery} ${lastItem.w.name}` })}>
+        <Link to={`/wine/${encodeURIComponent(lastItem.w.key)}?v=${lastT.year}`} className="mag-cover" aria-label={tr("Last tasted: {wine}", { wine: `${lastItem.w.winery} ${lastItem.w.name}` })}>
           <Sunset type={lastItem.w.type} height={236}>
             <span className="kicker">{tr("Last tasted")}{lastItem.w.region ? ` · ${lastItem.w.region}` : lastItem.w.country ? ` · ${countryName(lastItem.w.country)}` : ""}</span>
             <h2 className="cover-title"><CoverTitle name={lastItem.w.name} />{lastT.year ? <>, {vintageLabel(lastT.year)}</> : null}</h2>

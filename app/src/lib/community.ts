@@ -34,6 +34,7 @@ const SHARED_EVERY = 3 * 3600_000; // the shared list changes slowly
 
 /** Called by sync: with uid when signed in, null when not (then only the shared list is read). */
 export async function syncCommunity(sb: SupabaseClient, uid: string | null) {
+  await flushFeedback(sb).catch(() => {}); // kept until the feedback table exists
   try {
     if (uid) {
       const prefs = await getPrefs();
@@ -195,4 +196,23 @@ export function friendsFavourites(theirs: FriendTasting[], tasted: Set<string>, 
     if (!b || t.rating > b.rating) best.set(t.wine_key, t);
   }
   return [...best.values()].sort((a, b) => b.rating - a.rating || b.date.localeCompare(a.date)).slice(0, limit);
+}
+
+// --- Feedback (Settings → More → Feedback, and the Feedback tab on each screen) ---
+
+export interface Feedback { message: string; screen: string; lang: string; version: string; device: string }
+
+/** Keep it on the phone; sync sends it (now if possible). */
+export async function queueFeedback(f: Feedback) {
+  const q = await getSetting<Feedback[]>("feedbackQueue", []);
+  await setSetting("feedbackQueue", [...q, f].slice(-20));
+}
+
+export async function flushFeedback(sb: SupabaseClient) {
+  const q = await getSetting<Feedback[]>("feedbackQueue", []);
+  if (!q.length) return 0;
+  const { error } = await sb.from("feedback").insert(q);
+  if (error) throw new Error(error.message);
+  await setSetting("feedbackQueue", []);
+  return q.length;
 }

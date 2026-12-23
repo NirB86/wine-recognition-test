@@ -185,7 +185,7 @@ export function Collection() {
           const t = i.tastings[0];
           const note = t?.notes?.trim() || (t?.aromas.length ? t.aromas.slice(0, 3).map((a) => tr(a)).join(", ").toLowerCase() : "");
           return (
-            <Link key={i.w.key} to={`/wine/${encodeURIComponent(i.w.key)}/details${i.lastYear !== null ? `?v=${i.lastYear}` : ""}`}
+            <Link key={i.w.key} to={`/wine/${encodeURIComponent(i.w.key)}${i.lastYear !== null ? `?v=${i.lastYear}` : ""}`}
               className="row gap-12" style={{ color: "var(--text)", alignItems: "flex-start", padding: "14px 0", borderBottom: "1px solid var(--border)" }}>
               <div className="stack gap-2 mono" style={{ width: 54, flexShrink: 0, fontSize: 11, color: "var(--muted)" }}>
                 <span>{t ? fmtDate(t.date, false) : tr("to try")}</span>

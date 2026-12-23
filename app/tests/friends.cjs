@@ -136,7 +136,9 @@ const syncAndWait = async (p, ms = 2500) => { await p.goto(B + '#/settings'); aw
     await ben.goto(B + '#/wine/' + encodeURIComponent('x:100001')); await ben.waitForTimeout(1500);
     await ben.getByText('Friends who tasted it').waitFor({ timeout: 5000 });
     await ben.getByText('Ana', { exact: true }).waitFor();
-    const html = await ben.content();
+    // Only the friends section: Ben's own tastings (same test place) are listed on his wine page too.
+    const html = await ben.getByText('Friends who tasted it').locator('xpath=ancestor::*[self::section or self::div][1]').innerHTML();
+    if (!html.includes('Ana')) throw new Error('friends section not found');
     if (html.includes('Secret place') || html.includes('Secret people')) throw new Error('place/people leaked');
     await ben.getByText('Friends who tasted it').scrollIntoViewIfNeeded();
     await ben.screenshot({ path: S + '/fr/4-wine.png' });
