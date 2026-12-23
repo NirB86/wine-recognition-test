@@ -124,6 +124,16 @@ const count = (page, table) => page.evaluate((t) => new Promise((res) => {
     if (t !== 0) throw new Error(`B still has ${t} tastings`);
   });
 
+  await step('currency chosen on A reaches B', async () => {
+    await A.goto(BASE + '#/settings');
+    await A.getByRole('button', { name: 'ILS', exact: true }).click();
+    await A.waitForTimeout(1500); // the choice syncs on its own soon after
+    await sync(A); await sync(B);
+    await B.goto(BASE + '#/settings');
+    await B.getByRole('button', { name: 'ILS', exact: true, pressed: true }).waitFor({ timeout: 5000 })
+      .catch(() => { throw new Error("B doesn't show ₪"); });
+  });
+
   await step('sign out keeps local data', async () => {
     await B.goto(BASE + '#/settings');
     await B.getByRole('button', { name: 'Sign out' }).click();

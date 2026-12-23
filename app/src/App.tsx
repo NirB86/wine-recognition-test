@@ -1,5 +1,5 @@
 import { useLiveQuery } from "dexie-react-hooks";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { HashRouter, Route, Routes, useLocation } from "react-router-dom";
 import { BottomNav } from "./components/BottomNav";
 import { Welcome } from "./components/Welcome";
@@ -39,6 +39,13 @@ function ScrollTop() {
 
 function Shell() {
   const { pathname } = useLocation();
+  // A currency chosen on another device arrives with sync: draw the screens again with it.
+  const [prefsRev, setPrefsRev] = useState(0);
+  useEffect(() => {
+    const f = () => setPrefsRev((n) => n + 1);
+    window.addEventListener("cepage:prefs-from-account", f);
+    return () => window.removeEventListener("cepage:prefs-from-account", f);
+  }, []);
   const tabs = pathname === "/" || pathname === "/collection" || pathname === "/map";
   return (
     <div className="app">
@@ -48,7 +55,7 @@ function Shell() {
         </div>
       )}
       <ScrollTop />
-      <Routes>
+      <Routes key={prefsRev}>
         <Route path="/" element={<Home />} />
         <Route path="/collection" element={<Collection />} />
         <Route path="/map" element={<MapScreen />} />

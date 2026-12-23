@@ -7,7 +7,7 @@ import { createClient, type Session, type SupabaseClient } from "@supabase/supab
 import { SUPABASE } from "./syncConfig";
 import { db, getSetting, markRemote, setLocalChangeListener, setSetting, SYNCED, type SyncedTable } from "./db";
 
-import { tr } from "./i18n";
+import { CURRENCIES, currency, currencyAt, setCurrency, tr, type Currency } from "./i18n";
 export interface SyncConfig {
   url: string;
   key: string;
@@ -237,6 +237,7 @@ async function syncOnce() {
     const uid = ses.s.user.id;
     await push(sb, uid);
     await pull(sb, uid);
+    await syncPrefs(sb).catch(() => {}); // a preference must never fail the wines' sync
     setStatus({ state: "ok", at: new Date().toISOString() });
   } catch (e) {
     setStatus({ state: "error", message: e instanceof Error ? e.message : String(e) });
@@ -255,9 +256,35 @@ export async function startSync() {
   if (!started) {
     started = true;
     setLocalChangeListener(() => soon());
+    window.addEventListener("cepage:prefs-changed", () => soon(500));
     window.addEventListener("online", () => soon(500));
     document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && soon(500));
     setInterval(() => document.visibilityState === "visible" && soon(0), 5 * 60_000);
   }
   await syncNow();
+}
+
+// Preferences that follow the account (now: the currency). They live in the account's own profile
+// data (Supabase Auth user_metadata.prefs), so no table is needed. The newer choice wins; a currency
+// only guessed from the language never overrides one chosen on another device.
+export interface PrefStamp { value: string; at: string }
+
+export function mergePref(local: PrefStamp | null, remote: PrefStamp | null): "push" | "pull" | "none" {
+  if (!local && !remote) return "none";
+  if (!remote) return "push";
+  if (!local) return "pull";
+  if (local.value === remote.value) return "none";
+  return local.at > remote.at ? "push" : "pull";
+}
+
+export async function syncPrefs(sb: Pick<SupabaseClient, "auth">) {
+  const { data, error } = await sb.auth.getUser();
+  if (error || !data.user) return;
+  const prefs = (data.user.user_metadata?.prefs ?? {}) as { currency?: PrefStamp };
+  const at = currencyAt();
+  const local = at ? { value: currency(), at } : null;
+  const remote = prefs.currency && (CURRENCIES as readonly string[]).includes(prefs.currency.value) ? prefs.currency : null;
+  const step = mergePref(local, remote);
+  if (step === "push") await sb.auth.updateUser({ data: { prefs: { ...prefs, currency: local } } });
+  else if (step === "pull") setCurrency(remote!.value as Currency, remote!.at, true);
 }

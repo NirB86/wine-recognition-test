@@ -118,8 +118,14 @@ export function currency(): Currency {
   } catch { /* storage not allowed here */ }
   return lang === "he" ? "ILS" : lang === "en" ? "USD" : "EUR";
 }
-export function setCurrency(c: Currency) {
-  try { localStorage.setItem("currency", c); } catch { /* storage not allowed here */ }
+/** When the currency was last chosen on this device; null while it is only guessed from the language. */
+export function currencyAt(): string | null {
+  try { return localStorage.getItem("currencyAt"); } catch { return null; }
+}
+/** Chosen here (Settings): saved with the time, and synced to the account (sync.ts listens). */
+export function setCurrency(c: Currency, at = new Date().toISOString(), fromAccount = false) {
+  try { localStorage.setItem("currency", c); localStorage.setItem("currencyAt", at); } catch { /* storage not allowed here */ }
+  window.dispatchEvent(new CustomEvent(fromAccount ? "cepage:prefs-from-account" : "cepage:prefs-changed"));
 }
 /** "₪89", "89 €", "$89.50". */
 export const money = (n: number, c: Currency = currency()) =>

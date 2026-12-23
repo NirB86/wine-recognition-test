@@ -28,6 +28,11 @@ export function Settings() {
   const [text, setText] = useState("");
   const [size, setSize] = useState<TextSize>(getTextSize);
   const [cur, setCur] = useState(currency);
+  useEffect(() => {
+    const f = () => setCur(currency());
+    addEventListener("cepage:prefs-from-account", f);
+    return () => removeEventListener("cepage:prefs-from-account", f);
+  }, []);
   const [expert, setExpert] = useState(false);
   useEffect(() => { getSetting("expertTasting", false).then(setExpert); }, []);
 
