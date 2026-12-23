@@ -31,6 +31,24 @@ const typeSearch = async (text) => {
     return r.fulfill({ json: { text: 'Test summary text.' } });
   });
 
+  await step('welcome guide on first open', async () => {
+    await page.goto(BASE);
+    const guide = page.getByRole('dialog', { name: 'Welcome to Cépage' });
+    await guide.getByText('Your wine notebook').waitFor();
+    await page.screenshot({ path: S + '00-welcome-1.png' });
+    await guide.getByRole('button', { name: 'Next' }).click();
+    await guide.getByText('Scan the label').waitFor();
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: S + '00-welcome-2.png' });
+    await guide.getByRole('button', { name: 'Next' }).click();
+    await guide.getByRole('button', { name: 'Look around first' }).click();
+    await guide.waitFor({ state: 'detached' });
+    await page.reload();
+    await page.getByRole('heading', { name: 'My cellar' }).waitFor();
+    await page.waitForTimeout(800);
+    if (await guide.count()) throw new Error('guide shown again');
+  });
+
   await step('home loads', async () => {
     await page.goto(BASE);
     await page.getByRole('heading', { name: 'My cellar' }).waitFor();
@@ -314,6 +332,7 @@ const typeSearch = async (text) => {
     // A fresh copy of the app (another site): paste it in by hand.
     const other = await b.newContext({ viewport: { width: 390, height: 844 } });
     const p2 = await other.newPage();
+    await p2.addInitScript(() => localStorage.setItem('guideSeen', '1'));
     await p2.goto(BASE + '#/settings');
     await p2.evaluate(() => { navigator.clipboard.readText = () => Promise.reject(new Error('blocked')); });
     await p2.getByText("Can't save files? Copy and paste instead").click();

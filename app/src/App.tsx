@@ -2,6 +2,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect } from "react";
 import { HashRouter, Route, Routes, useLocation } from "react-router-dom";
 import { BottomNav } from "./components/BottomNav";
+import { Welcome } from "./components/Welcome";
 import { db } from "./lib/db";
 import { search } from "./lib/searchClient";
 import { Collection } from "./screens/Collection";
@@ -62,6 +63,7 @@ function Shell() {
         <Route path="*" element={<Home />} />
       </Routes>
       {tabs && <BottomNav />}
+      <Welcome />
     </div>
   );
 }

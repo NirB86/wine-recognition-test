@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AccountSync } from "../components/AccountSync";
 import { ScanLogBox } from "../components/ScanLogBox";
+import { openGuide } from "../components/Welcome";
 import { BackIcon } from "../components/Icons";
 import { getSetting, setSetting, today } from "../lib/db";
 import { download, exportAll, importAll } from "../lib/exportData";
@@ -191,6 +192,7 @@ export function Settings() {
 
         <section className="stack gap-8">
           <span className="eyebrow">{tr("About")}</span>
+          <button className="btn link small" style={{ padding: 0, alignSelf: "flex-start" }} onClick={openGuide}>{tr("Show the welcome guide again")}</button>
           <p className="small muted">{tr("Wine list:")}{" "}<a href="https://github.com/rogerioxavier/X-Wines" target="_blank" rel="noreferrer">X-Wines</a> ({ds.ready ? plural(ds.count, "1 wine", "{n} wines") : "…"}).{" "}{tr("Regions and wineries: Wikipedia. Map: © OpenStreetMap contributors.")}</p>
         </section>
       </div>

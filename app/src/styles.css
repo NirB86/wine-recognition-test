@@ -361,3 +361,22 @@ html[dir="rtl"] * { letter-spacing: 0 !important; }
 html[dir="rtl"] .dropcap::first-letter { float: none; font-size: inherit; line-height: inherit; font-weight: inherit; color: inherit; margin: 0; }
 /* What people type keeps its own direction: a Hebrew note in the English app, a wine name in the Hebrew app. */
 input, textarea { unicode-bidi: plaintext; text-align: start; }
+
+/* Welcome guide (components/Welcome.tsx): full screen, pages side by side, swiped or stepped. */
+.welcome { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; }
+.welcome-top { display: flex; justify-content: space-between; align-items: center; padding: calc(10px + env(safe-area-inset-top)) 20px 8px; }
+.welcome-track { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.welcome-track::-webkit-scrollbar { display: none; }
+.welcome-page { flex: 0 0 100%; scroll-snap-align: start; overflow-y: auto; }
+.welcome-page .sunset-cap { top: 0; bottom: 0; align-items: center; justify-content: center; }
+.welcome-page .sunset-cap svg { position: static; width: auto; height: auto; }
+.welcome-page .sunset-cap .wordmark { color: #fbf3dc; text-shadow: 0 3px 14px rgba(40, 10, 20, 0.5); }
+.welcome-body { padding: 24px 24px 12px; display: flex; flex-direction: column; gap: 12px; }
+.welcome-body p { margin: 0; line-height: 1.5; }
+.welcome-title { font-size: 30px; line-height: 1.05; margin: 0; }
+.welcome-bottle { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; background: rgba(251, 248, 242, 0.92); color: var(--gold); box-shadow: 0 8px 24px rgba(40, 20, 10, 0.3); }
+.welcome-stars { font-size: 40px; letter-spacing: 6px; color: #fbf3dc; text-shadow: 0 4px 16px rgba(40, 10, 20, 0.45); }
+.welcome-foot { padding: 12px 24px calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
+.welcome-dots { display: flex; justify-content: center; gap: 10px; }
+.welcome-dots button { width: 9px; height: 9px; padding: 0; border-radius: 50%; border: 1px solid var(--text); background: transparent; }
+.welcome-dots button.on { background: var(--text); }
