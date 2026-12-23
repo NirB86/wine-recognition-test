@@ -7,10 +7,11 @@ import { RegionHero } from "../components/RegionHero";
 import { ServeGuide } from "../components/ServeGuide";
 import { CellarBox } from "../components/CellarBox";
 import { MiniLabel } from "../components/LabelCard";
+import { ShareWine } from "../components/ShareWine";
 import { MergeWine } from "../components/MergeWine";
 import { Sheet } from "../components/Sheet";
 import { VintagePicker } from "./Scan";
-import { BackIcon, CameraIcon, SearchIcon } from "../components/Icons";
+import { BackIcon, CameraIcon, SearchIcon, ShareIcon } from "../components/Icons";
 import { Photo, Spinner, stars } from "../components/bits";
 import { TastingLine } from "./Result";
 import { AiError, shrinkImage, wineSummary } from "../lib/ai";
@@ -133,6 +134,7 @@ export function WineCard() {
   const [pos, setPos] = useState<LatLng | null>(null);
   const [similar, setSimilar] = useState<{ entry: WineEntry; reason: string }[]>([]);
   const labelRef = useRef<HTMLInputElement>(null);
+  const [sharing, setSharing] = useState(false);
   const [pickVintage, setPickVintage] = useState(false);
   const [askRemove, setAskRemove] = useState(false);
   const [merging, setMerging] = useState(false);
@@ -313,6 +315,15 @@ export function WineCard() {
 
         {!justSaved && likeBlock}
 
+        <button className="btn" onClick={() => setSharing(true)}><ShareIcon s={16} /> {tr("Share with a friend")}</button>
+        {sharing && (() => {
+          const mineT = tastings.filter((t) => year === null || t.year === year).sort((a, b) => b.date.localeCompare(a.date)).find((t) => t.rating > 0);
+          return (
+            <ShareWine onClose={() => setSharing(false)}
+              wine={{ key: w.key, source: w.source, name: w.name, winery: w.winery, country: w.country, region: w.region, type: w.type, grapes: w.grapes ?? [], abv: w.abv ?? null, year }}
+              mine={mineT ? { rating: mineT.rating, note: mineT.notes } : undefined} />
+          );
+        })()}
         <div className="row gap-10">
           <a href={buy} target="_blank" rel="noreferrer" className="btn" style={{ flex: 1 }}><SearchIcon s={16} />{tr("Find online")}</a>
           <Link to={`/wine/${encodeURIComponent(key)}/taste${year !== null ? `?v=${year}` : ""}`} className="btn primary" style={{ flex: 1.3 }}>{tr("Add a tasting")}</Link>

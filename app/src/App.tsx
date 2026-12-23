@@ -15,6 +15,7 @@ import { Scan } from "./screens/Scan";
 import { Capture } from "./screens/Capture";
 import { Profile } from "./screens/Profile";
 import { Settings } from "./screens/Settings";
+import { SharedWine } from "./screens/SharedWine";
 import { TastingForm } from "./screens/Tasting";
 import { WineCard } from "./screens/WineCard";
 import { tr } from "./lib/i18n";
@@ -56,6 +57,7 @@ function Shell() {
         <Route path="/find" element={<Find />} />
         <Route path="/add" element={<PrivateWine />} />
         <Route path="/settings" element={<Settings />} />
+        <Route path="/shared" element={<SharedWine />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/wine/:key" element={<Result />} />
         <Route path="/wine/:key/details" element={<WineCard />} />

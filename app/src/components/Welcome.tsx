@@ -2,7 +2,7 @@
 // swiped or stepped through, then "Scan your first bottle" or "Look around first". Opened again from
 // Settings → About. Seen-or-not is kept on the device only (localStorage), not synced.
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { db } from "../lib/db";
 import { LANGS, currentLang, setLang, tr } from "../lib/i18n";
 import { CameraIcon } from "./Icons";
@@ -22,14 +22,20 @@ export function Welcome() {
   const [page, setPage] = useState(0);
   const track = useRef<HTMLDivElement>(null);
   const nav = useNavigate();
+  const { pathname } = useLocation();
 
   useEffect(() => {
-    // First time on this device, and nothing in the cellar yet (people who already use the app skip it).
-    if (!localStorage.getItem(SEEN)) db.wines.count().then((n) => (n === 0 ? setOpen(true) : localStorage.setItem(SEEN, "1")));
     const show = () => { setPage(0); setOpen(true); };
     window.addEventListener(OPEN, show);
     return () => window.removeEventListener(OPEN, show);
   }, []);
+
+  useEffect(() => {
+    // First time on this device, before any tasting (people who already use the app skip it). Not over a
+    // wine a friend sent: it shows once they move on.
+    if (localStorage.getItem(SEEN) || pathname === "/shared") return;
+    Promise.all([db.tastings.count(), db.wines.count()]).then(([t, w]) => (t === 0 && w <= 1 ? setOpen(true) : localStorage.setItem(SEEN, "1")));
+  }, [pathname]);
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";

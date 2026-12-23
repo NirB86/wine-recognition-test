@@ -303,6 +303,40 @@ const typeSearch = async (text) => {
     console.log('     share picture saved', require('fs').statSync(out).size, 'bytes');
   });
 
+  await step('share a wine with a friend by link', async () => {
+    await page.goto(BASE + '#/collection');
+    await page.getByText('Origem Merlot').first().click();
+    await page.waitForURL(/details/);
+    await page.evaluate(() => { window.__copied = ''; navigator.share = undefined; navigator.clipboard.writeText = (t) => { window.__copied = t; return Promise.resolve(); }; });
+    await page.getByRole('button', { name: 'Share with a friend' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Share with a friend' });
+    if (!(await sheet.getByRole('checkbox', { name: 'Include my stars and a note' }).isChecked())) throw new Error('stars should be included');
+    await sheet.getByLabel('Note for your friend').fill('Great with lamb — שווה!');
+    await sheet.getByLabel('Your name (optional)').fill('Dana');
+    await page.screenshot({ path: S + '20b-share-wine.png' });
+    await sheet.getByRole('button', { name: 'Copy link' }).click();
+    await sheet.getByText('Link copied').waitFor();
+    const text = await page.evaluate(() => window.__copied);
+    const link = text.split('\n').pop();
+    if (!/Try this wine: Casa Valduga Origem Merlot/.test(text) || !link.includes('#/shared?w=')) throw new Error('copied: ' + text);
+    // The friend: a fresh browser, first time in Cépage.
+    const other = await b.newContext({ viewport: { width: 390, height: 844 } });
+    const f = await other.newPage();
+    await f.goto(link);
+    await f.getByText('Dana recommends').waitFor();
+    await f.getByText('Great with lamb — שווה!').waitFor();
+    if (await f.getByRole('dialog', { name: 'Welcome to Cépage' }).count()) throw new Error('guide covers the shared wine');
+    await f.screenshot({ path: S + '20c-shared-wine.png' });
+    await f.getByRole('button', { name: 'Want to try' }).click();
+    await f.getByRole('button', { name: 'On my list' }).waitFor();
+    await f.getByRole('button', { name: 'More about this wine' }).click();
+    await f.waitForURL(/details/);
+    await f.getByRole('heading', { name: /Origem Merlot/ }).waitFor();
+    await f.goto(link.replace(/w=.*/, 'w=broken'));
+    await f.getByText("This link doesn't open").waitFor();
+    await other.close();
+  });
+
   await step('notes: filter panel', async () => {
     await page.goto(BASE + '#/collection');
     await page.getByRole('button', { name: /^Filter/ }).click();
