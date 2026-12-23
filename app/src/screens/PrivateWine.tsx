@@ -1,5 +1,6 @@
 // Add a wine that isn't in X-Wines: name, producer, colour, country, region, grapes, label photo.
 // With ?edit=<key>, the same form edits a private wine you already saved.
+import { TypeAhead } from "../components/TypeAhead";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BackIcon, CameraIcon } from "../components/Icons";
@@ -23,10 +24,8 @@ export function PrivateWine() {
   const [photoId, setPhotoId] = useState(p.get("photo") ?? "");
   const v = p.get("v");
   const [vintage, setVintage] = useState<number | null>(v !== null && v !== "" ? +v : null);
-  const [countries, setCountries] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [matches, setMatches] = useState<ScoredEntry[]>([]);
-  const [focus, setFocus] = useState<"" | "name" | "winery">("");
   const editKey = p.get("edit");
   // Typed in search ("liber pater ippolito ciro"): split it into name, producer, region… as a scan does.
   const [typedDraft, setTypedDraft] = useState(false);
@@ -81,14 +80,8 @@ export function PrivateWine() {
       clearTimeout(t);
     };
   }, [typed]);
-  const producers = focus === "winery" && winery.trim()
-    ? [...new Set(matches.map((m) => m.winery))].filter((w) => w.toLowerCase() !== winery.trim().toLowerCase()).slice(0, 4)
-    : [];
   const fileRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    search.facets().then((f) => setCountries(f.countries)).catch(() => {});
-  }, []);
 
   const ok = !!name.trim(); // the producer helps but isn't needed: many bottles don't make it obvious
   const [missing, setMissing] = useState(false);
@@ -137,13 +130,8 @@ export function PrivateWine() {
         {typedDraft && !editing && <div className="notice small">{tr("Filled in from what you typed. Check each field before saving.")}</div>}
         {editKey && editing === null && <p className="small" style={{ color: "var(--danger)" }}>{tr("This wine can't be edited here: only your private wines can.")}</p>}
         <p className="small muted">{editing ? tr("Your tastings stay with it.") : tr("It stays in your collection only.")}{" "}{tr("Only the name is needed; the rest helps you find it later.")}</p>
-        <Field label={tr("Wine name *")} value={name} onChange={setName} placeholder={tr("e.g. Yarden Cabernet Sauvignon")} onFocus={() => setFocus("name")} />
-        <Field label={tr("Producer")} value={winery} onChange={setWinery} placeholder={tr("e.g. Golan Heights Winery")} onFocus={() => setFocus("winery")} />
-        {producers.length > 0 && (
-          <div className="chips" aria-label={tr("Producer suggestions")}>
-            {producers.map((w) => <button key={w} className="chip" onClick={() => { setWinery(w); setFocus(""); }}>{w}</button>)}
-          </div>
-        )}
+        <Field label={tr("Wine name *")} value={name} onChange={setName} placeholder={tr("e.g. Yarden Cabernet Sauvignon")} />
+        <TypeAhead field="winery" label={tr("Producer")} value={winery} onChange={setWinery} placeholder={tr("e.g. Golan Heights Winery")} />
         {!editing && matches.length > 0 && (
           <div className="stack gap-6">
             <span className="label">{tr("Is it one of these? They're already in the wine list")}</span>
@@ -167,13 +155,9 @@ export function PrivateWine() {
             ))}
           </div>
         </div>
-        <label className="stack gap-6">
-          <span className="label">{tr("Country")}</span>
-          <input className="input" list="countries" value={country} onChange={(e) => setCountry(e.target.value)} placeholder={tr("e.g. Israel")} />
-          <datalist id="countries">{countries.map((c) => <option key={c} value={c} />)}</datalist>
-        </label>
-        <Field label={tr("Region")} value={region} onChange={setRegion} placeholder={tr("e.g. Galilee")} />
-        <Field label={tr("Grapes (comma separated)")} value={grapes} onChange={setGrapes} placeholder={tr("e.g. Cabernet Sauvignon, Merlot")} />
+        <TypeAhead field="country" label={tr("Country")} value={country} onChange={setCountry} placeholder={tr("e.g. Israel")} />
+        <TypeAhead field="region" label={tr("Region")} value={region} onChange={setRegion} country={country} placeholder={tr("e.g. Galilee")} />
+        <TypeAhead field="grape" list label={tr("Grapes (comma separated)")} value={grapes} onChange={setGrapes} placeholder={tr("e.g. Cabernet Sauvignon, Merlot")} />
         <div className="stack gap-8">
           <span className="label">{tr("Label photo")}</span>
           {photoId && <Photo id={photoId} alt={tr("Label")} style={{ width: 120, height: 160, borderRadius: 0 }} />}

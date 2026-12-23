@@ -406,3 +406,5 @@ input, textarea { unicode-bidi: plaintext; text-align: start; }
 .saved-tick { width: 28px; height: 28px; border-radius: 999px; background: var(--green); color: var(--bg); display: grid; place-items: center; flex-shrink: 0; font-weight: 700; }
 @keyframes saved-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .saved-banner { animation: none; } }
+/* an odd last answer ("Nothing or just snacks") takes the whole row */
+.qgrid > .qopt:last-child:nth-child(odd) { grid-column: 1 / -1; }

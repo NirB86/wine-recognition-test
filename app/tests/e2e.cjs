@@ -77,7 +77,7 @@ const typeSearch = async (text) => {
     await page.getByRole('button', { name: 'Liked it' }).click();
     await page.getByRole('button', { name: 'Smooth and soft' }).click();
     if (await page.getByRole('button', { name: 'Perfect match' }).count()) throw new Error('match question before a meal');
-    await page.getByRole('button', { name: 'Meat', exact: true }).click();
+    await page.getByRole('button', { name: 'Red meat or barbecue', exact: true }).click();
     await page.getByRole('button', { name: 'Perfect match' }).click();
     await page.getByRole('button', { name: 'A bit warm' }).click();
     if (await page.getByText('Nose: aromas').count()) throw new Error('expert part should start folded');

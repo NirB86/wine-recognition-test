@@ -171,6 +171,39 @@ function criteria(c: { type?: string; country?: string; grape?: string }) {
   return { count: res.length, results: res.slice(0, 10) };
 }
 
+// Suggestions while typing a producer, region, country or grape: names that start with (or have a
+// word starting with) what was typed, then names containing it; the most common first.
+type Field = "winery" | "region" | "country" | "grape";
+const names = new Map<string, Map<string, { n: number; key: string; country: string }>>();
+function nameIndex(field: Field) {
+  let m = names.get(field);
+  if (m) return m;
+  m = new Map();
+  for (const e of xw?.entries ?? []) {
+    const vals = field === "grape" ? e.grapes : [e[field]];
+    for (const v of vals) {
+      if (!v) continue;
+      const r = m.get(v);
+      if (r) r.n++; else m.set(v, { n: 1, key: norm(v), country: e.country });
+    }
+  }
+  names.set(field, m);
+  return m;
+}
+function complete(field: Field, typed: string, country = "", max = 6): string[] {
+  const q = norm(typed);
+  if (q.length < 2) return [];
+  const starts: [string, number][] = [], has: [string, number][] = [];
+  for (const [name, r] of nameIndex(field)) {
+    if (country && field === "region" && r.country !== country) continue;
+    if (r.key === q) continue; // already typed in full
+    if (r.key.startsWith(q) || r.key.includes(" " + q)) starts.push([name, r.n]);
+    else if (q.length >= 3 && r.key.includes(q)) has.push([name, r.n]);
+  }
+  const best = (xs: [string, number][]) => xs.sort((a, b) => b[1] - a[1]).map(([n]) => n);
+  return [...best(starts), ...best(has)].slice(0, max);
+}
+
 function facets() {
   const countries = new Map<string, number>();
   const grapes = new Map<string, number>();
@@ -239,6 +272,9 @@ self.onmessage = async (ev: MessageEvent) => {
         }
         case "estimate":
           result = xw ? estimate(args.wine, xw.entries) : null;
+          break;
+        case "complete":
+          result = complete(args.field, args.typed, args.country);
           break;
         case "criteria":
           result = criteria(args);

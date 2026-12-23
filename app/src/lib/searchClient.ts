@@ -48,6 +48,8 @@ export const search = {
   facets: () => call<{ countries: string[]; grapes: string[] }>("facets"),
   /** Body, food, alcohol… for a wine the list knows little about, from its relatives (lib/estimate.ts). */
   estimate: (wine: Pick<WineEntry, "winery" | "region" | "country" | "type" | "grapes">) => call<Estimate | null>("estimate", { wine }),
+  /** Names to suggest while typing a producer, region, country or grape (most common first). */
+  complete: (field: "winery" | "region" | "country" | "grape", typed: string, country?: string) => call<string[]>("complete", { field, typed, country }),
   /** A private wine drafted from the words read on a label (lib/draftWine.ts). */
   draft: (words: [string, number][]) => call<Draft | null>("draft", { words }),
   /** The wine-list wine with this barcode (Open Food Facts), if any. */

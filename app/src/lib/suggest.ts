@@ -8,7 +8,7 @@ import type { Style } from "./tasting";
 
 import { ltr, tk, tr } from "./i18n";
 export type Feel = "light" | "smooth" | "rich" | "harsh";
-export type Meal = "meat" | "fish" | "veg" | "none";
+export type Meal = "meat" | "poultry" | "fish" | "veg" | "salad" | "cheese" | "spicy" | "dessert" | "none";
 export type Match = "perfect" | "good" | "fine" | "clash";
 export type Temp = "cold" | "right" | "warm" | "hot";
 export type Through = "fresh" | "ripe" | "earthy" | "oak";
@@ -33,8 +33,11 @@ export function feelLabels(style: Style): Record<Feel, string> {
 export const FEELS: Feel[] = ["light", "smooth", "rich", "harsh"];
 
 export const MEALS: { v: Meal; label: string }[] = [
-  { v: "meat", label: tk("Meat") }, { v: "fish", label: tk("Fish or seafood") },
-  { v: "veg", label: tk("Pasta, pizza or vegetables") }, { v: "none", label: tk("Nothing or just snacks") },
+  { v: "meat", label: tk("Red meat or barbecue") }, { v: "poultry", label: tk("Chicken, duck or pork") },
+  { v: "fish", label: tk("Fish or seafood") }, { v: "veg", label: tk("Pasta or pizza") },
+  { v: "salad", label: tk("Salad or vegetables") }, { v: "cheese", label: tk("Cheese") },
+  { v: "spicy", label: tk("Spicy or Asian food") }, { v: "dessert", label: tk("Dessert or chocolate") },
+  { v: "none", label: tk("Nothing or just snacks") },
 ];
 export const MATCHES: { v: Match; label: string }[] = [
   { v: "perfect", label: tk("Perfect match") }, { v: "good", label: tk("Good") }, { v: "fine", label: tk("Fine") }, { v: "clash", label: tk("They clashed") },
@@ -49,11 +52,20 @@ export const THROUGH: { v: Through; label: string }[] = [
 
 /** The list's food words for each meal answer. */
 const MEAL_FOOD: Record<Exclude<Meal, "none">, Set<string>> = {
-  meat: new Set(["Beef", "Lamb", "Pork", "Game Meat", "Veal", "Barbecue", "Grilled", "Meat", "Poultry", "Chicken", "Cured Meat"]),
-  fish: new Set(["Fish", "Rich Fish", "Lean Fish", "Shellfish", "Codfish", "Seafood"]),
-  veg: new Set(["Pasta", "Pizza", "Vegetarian", "Mushrooms", "Risotto", "Salad"]),
+  meat: new Set(["Beef", "Lamb", "Game Meat", "Veal", "Barbecue", "Grilled", "Meat", "Cured Meat"]),
+  poultry: new Set(["Poultry", "Chicken", "Duck", "Pork", "Ham", "Curry Chicken"]),
+  fish: new Set(["Fish", "Rich Fish", "Lean Fish", "Shellfish", "Codfish", "Seafood", "Sushi", "Sashimi"]),
+  // "veg" kept its name from when it was "Pasta, pizza or vegetables": older tastings still mean that
+  veg: new Set(["Pasta", "Pizza", "Lasagna", "Risotto", "Tomato Dishes", "Eggplant Parmigiana", "Vegetarian", "Mushrooms"]),
+  salad: new Set(["Salad", "Vegetarian", "Mushrooms", "Beans", "Baked Potato", "Appetizer"]),
+  cheese: new Set(["Cheese", "Hard Cheese", "Soft Cheese", "Mild Cheese", "Blue Cheese", "Goat Cheese", "Maturated Cheese", "Medium-cured Cheese"]),
+  spicy: new Set(["Spicy Food", "Asian Food", "Curry Chicken", "Yakissoba", "Sushi"]),
+  dessert: new Set(["Dessert", "Sweet Dessert", "Fruit Dessert", "Citric Dessert", "Cake", "Chocolate", "Spiced Fruit Cake", "Dried Fruits"]),
 };
-const GOOD_WITH: Record<Exclude<Meal, "none">, string> = { meat: tk("good with meat"), fish: tk("good with fish"), veg: tk("good with pasta and vegetables") };
+const GOOD_WITH: Record<Exclude<Meal, "none">, string> = {
+  meat: tk("good with meat"), poultry: tk("good with chicken and pork"), fish: tk("good with fish"), veg: tk("good with pasta and pizza"),
+  salad: tk("good with vegetables"), cheese: tk("good with cheese"), spicy: tk("good with spicy food"), dessert: tk("good with dessert"),
+};
 
 const BODY: Record<string, number> = { "Very light-bodied": 0, "Light-bodied": 1, "Medium-bodied": 2, "Full-bodied": 3, "Very full-bodied": 4 };
 const ACID: Record<string, number> = { Low: 0, Medium: 1, High: 2 };

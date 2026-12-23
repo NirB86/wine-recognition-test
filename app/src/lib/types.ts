@@ -94,7 +94,7 @@ export interface Tasting {
   notes?: string;
   /** The quick tasting's closed questions (src/lib/suggest.ts). */
   feel?: "light" | "smooth" | "rich" | "harsh";
-  meal?: "meat" | "fish" | "veg" | "none";
+  meal?: "meat" | "poultry" | "fish" | "veg" | "salad" | "cheese" | "spicy" | "dessert" | "none";
   match?: "perfect" | "good" | "fine" | "clash";
   temp?: "cold" | "right" | "warm" | "hot";
   /** Expert: what came through most. */
