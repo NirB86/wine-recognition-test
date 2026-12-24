@@ -1,7 +1,7 @@
 // The label reader (lib/paddleOcr.ts) off the screen's thread, so the page doesn't freeze while it reads.
 // Its files are in public/paddle; they download on the first scan, then come from the phone's cache.
 import * as ort from "onnxruntime-web/wasm";
-import { readLines, type RunModel } from "./paddleOcr";
+import { readLabel, type RunModel } from "./paddleOcr";
 
 let ready: Promise<{ run: RunModel; chars: string[] }> | null = null;
 
@@ -30,7 +30,7 @@ self.onmessage = async (e: MessageEvent<{ id: number; base: string; image: Image
     ready ??= load(base);
     ready.catch(() => (ready = null)); // try again next time
     const { run, chars } = await ready;
-    const lines = await readLines(image, run, chars);
+    const lines = await readLabel(image, run, chars);
     self.postMessage({ id, lines });
   } catch (err) {
     self.postMessage({ id, error: String(err) });

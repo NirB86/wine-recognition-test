@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boxesFrom, cropLine, decode, detInput, minAreaRect, wordsOfLines } from "../src/lib/paddleOcr";
+import { boxesFrom, crop, cropLine, decode, detInput, minAreaRect, textArea, turn, wordsOfLines } from "../src/lib/paddleOcr";
 
 describe("label reader steps", () => {
   it("sizes the picture for the line finder: short side 736, multiples of 32", () => {
@@ -46,5 +46,25 @@ describe("label reader steps", () => {
     expect(r.text).toBe("aa b");
     expect(r.score).toBeCloseTo(0.9);
     expect(wordsOfLines([{ ...r, box: [] }])).toEqual([["aa", 90], ["b", 90]]);
+  });
+
+  it("finds text that fills only a small part of the picture, and leaves a full label alone", () => {
+    const line = (x0: number, y0: number, x1: number, y1: number) => ({ text: "x", score: 1, box: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] as [number, number][] });
+    const far = textArea([line(400, 500, 500, 520), line(410, 540, 490, 560)], 1000, 1500);
+    expect(far).not.toBeNull();
+    expect(far!.x).toBeLessThan(400);
+    expect(far!.x + far!.w).toBeGreaterThan(500);
+    expect(textArea([line(50, 50, 950, 200), line(50, 1200, 950, 1400)], 1000, 1500)).toBeNull();
+  });
+
+  it("cuts and turns pictures", () => {
+    const p = { data: new Uint8ClampedArray(3 * 2 * 4), width: 3, height: 2 };
+    p.data[(1 * 3 + 2) * 4] = 255; // bottom-right pixel
+    expect(crop(p, { x: 1, y: 0, w: 2, h: 2 }).data[(1 * 2 + 1) * 4]).toBe(255);
+    const cw = turn(p, 1); // bottom-right goes to bottom-left
+    expect([cw.width, cw.height]).toEqual([2, 3]);
+    expect(cw.data[(2 * 2 + 0) * 4]).toBe(255);
+    const ccw = turn(p, -1); // bottom-right goes to top-right
+    expect(ccw.data[(0 * 2 + 1) * 4]).toBe(255);
   });
 });

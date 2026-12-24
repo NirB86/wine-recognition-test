@@ -64,6 +64,31 @@ On 200 photos of other things (ImageNet), 187 still get the "not a wine" note or
 A scan takes about 3 s instead of 1.6 s (median, on this computer; phones are slower). The
 first scan also downloads the reader.
 
+## Later the same day: distant bottles and sideways lettering
+
+Looking at the real photos that read almost nothing: whole bottles far away (the label a small part of
+the picture), lettering running up the label ("BRANCO", "Grimalda") and a bottle lying down. The
+reader (`readLabel` in `src/lib/paddleOcr.ts`) now takes two more steps:
+
+- When the lines read fill under 30% of the picture, that area (plus a margin) is read again,
+  enlarged. Cut from the full-size photo it did no better than from the app's 1568-pixel copy, so
+  the copy is used.
+- When under five words were read and some text boxes run up or down, the picture is read turned a
+  quarter each way. Only with such boxes: Hebrew labels also read few words, and turning them only
+  cost time (1.4 → 4.4 s on the Hebrew labels before this rule; 2.2 s after).
+
+Reader alone, in Node: real photos 59 → 63 first, 87 → 92 in the top 5; catalogue unchanged.
+In the browser, with everything:
+
+| Right wine first / in the top 5 | Before this step | After |
+|---|---|---|
+| Real phone photos (148) | 56 / 85 | 57 / 87 |
+| Catalogue labels (100) | 74 / 89 | 74 / 89 |
+| Hebrew test labels (32) | 31 / 32 | 31 / 32 |
+
+Median scan 3.3 → 3.6 s on real photos. A small step: most far-away photos now read words, but
+often not enough of them.
+
 ## What's left
 
 Of the 63 real photos where the right wine isn't in the top 5:

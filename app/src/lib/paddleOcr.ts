@@ -202,10 +202,12 @@ export function decode(out: Float32Array, dims: readonly number[], chars: string
 }
 
 /** Read the picture: every line found, with how sure the reader is (0-1). */
-export async function readLines(p: Pixels, run: RunModel, chars: string[]): Promise<Line[]> {
+export async function readLines(p: Pixels, run: RunModel, chars: string[], found?: { tall: number }): Promise<Line[]> {
   const det = detInput(p);
   const map = await run("det", det.input, [1, 3, det.h, det.w]);
   const boxes = boxesFrom(map.data, det.w, det.h, p.width, p.height);
+  // Lines running up or down the picture, read or not: a sign the picture is on its side.
+  if (found) found.tall = boxes.filter((b) => Math.hypot(b[3][0] - b[0][0], b[3][1] - b[0][1]) > 1.5 * Math.hypot(b[1][0] - b[0][0], b[1][1] - b[0][1])).length;
   const crops = boxes.map((b) => cropLine(p, b));
   // Similar widths together, as RapidOCR batches them (less padding).
   const order = crops.map((c, i) => [c.width / c.height, i] as const).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
@@ -222,3 +224,63 @@ export async function readLines(p: Pixels, run: RunModel, chars: string[]): Prom
 /** The lines as words with confidence 0-100, the shape the matcher takes. */
 export const wordsOfLines = (lines: Line[]): [string, number][] =>
   lines.flatMap((l) => l.text.split(/\s+/).filter(Boolean).map((w) => [w, Math.round(l.score * 100)] as [string, number]));
+
+/**
+ * Where the text is, when it is only a small part of the picture (a whole bottle photographed from
+ * afar): the box around the lines read, with a margin, in the picture's pixels. Null when the text
+ * already fills a good part of it.
+ */
+export function textArea(lines: Line[], width: number, height: number, maxShare = 0.3): { x: number; y: number; w: number; h: number } | null {
+  if (!lines.length) return null;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const l of lines) for (const [x, y] of l.box) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  // A margin of a fifth of the box on every side: the rest of the label, lettering the finder missed.
+  const mx = (x1 - x0) * 0.2 + 8, my = (y1 - y0) * 0.2 + 8;
+  x0 = Math.max(0, x0 - mx); y0 = Math.max(0, y0 - my); x1 = Math.min(width, x1 + mx); y1 = Math.min(height, y1 + my);
+  if ((x1 - x0) * (y1 - y0) > maxShare * width * height) return null;
+  return { x: Math.round(x0), y: Math.round(y0), w: Math.round(x1 - x0), h: Math.round(y1 - y0) };
+}
+
+/** A part of the picture. */
+export function crop(p: Pixels, a: { x: number; y: number; w: number; h: number }): Pixels {
+  const data = new Uint8ClampedArray(a.w * a.h * 4);
+  for (let y = 0; y < a.h; y++) data.set(p.data.subarray(((a.y + y) * p.width + a.x) * 4, ((a.y + y) * p.width + a.x + a.w) * 4), y * a.w * 4);
+  return { data, width: a.w, height: a.h };
+}
+
+/** The picture turned a quarter: clockwise (1) or counter-clockwise (-1). */
+export function turn(p: Pixels, dir: 1 | -1): Pixels {
+  const { width: w, height: h } = p;
+  const data = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const nx = dir > 0 ? h - 1 - y : y, ny = dir > 0 ? x : w - 1 - x;
+      data.set(p.data.subarray((y * w + x) * 4, (y * w + x) * 4 + 4), (ny * h + nx) * 4);
+    }
+  return { data, width: h, height: w };
+}
+
+const usableWords = (lines: Line[]) => wordsOfLines(lines).filter(([t]) => /\p{L}{3,}/u.test(t)).length;
+
+/**
+ * Read a label photo: as it is; then, when the text sits in a small part of the picture (a bottle far
+ * away), that part again, enlarged; and when under five words were read and some lines run up or down,
+ * the picture turned a quarter each way (lettering running up the label, a bottle lying down). On the 148 real photos: right first
+ * 59 -> 63, in the top 5 87 -> 92; the 100 catalogue labels unchanged.
+ */
+export async function readLabel(p: Pixels, run: RunModel, chars: string[]): Promise<Line[]> {
+  const found = { tall: 0 };
+  let lines = await readLines(p, run, chars, found);
+  const area = textArea(lines, p.width, p.height);
+  if (area) lines = [...lines, ...(await readLines(crop(p, area), run, chars))];
+  // Only with lines running up or down: Hebrew labels also read few words, and turning doesn't help them.
+  if (usableWords(lines) < 5 && found.tall > 0) {
+    let best: Line[] = [];
+    for (const dir of [1, -1] as const) {
+      const got = await readLines(turn(p, dir), run, chars);
+      if (usableWords(got) > usableWords(best)) best = got;
+    }
+    if (usableWords(best) > usableWords(lines)) lines = [...lines, ...best];
+  }
+  return lines;
+}
