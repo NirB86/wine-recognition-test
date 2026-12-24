@@ -8,6 +8,8 @@ import { readHebrew } from "./hebrewNames";
 import type { LabelReading } from "./types";
 
 import { tr } from "./i18n";
+import { readPicture } from "./paddleClient";
+import { wordsOfLines } from "./paddleOcr";
 let worker: Promise<Worker> | null = null;
 let hebrew: Promise<Worker> | null = null;
 /** Progress for the screen: what the reader is doing, and how far (0-1). */
@@ -186,6 +188,26 @@ export function stretchGrey(px: Uint8ClampedArray) {
 }
 
 export type Words = [string, number][];
+
+/** The label reader's words for a picture (lib/paddleOcr.ts), long side up to 1600. Chinese characters
+ * (its other alphabet) are dropped: on a Hebrew label it guesses them. */
+async function readWithPaddle(photo: Blob): Promise<{ text: string; words: Words }> {
+  const bmp = await createImageBitmap(photo, { imageOrientation: "from-image" });
+  const s = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(bmp.width * s));
+  c.height = Math.max(1, Math.round(bmp.height * s));
+  const g = c.getContext("2d", { willReadFrequently: true })!;
+  g.drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close?.();
+  const lines = await readPicture(g.getImageData(0, 0, c.width, c.height));
+  const kept = lines.filter((l) => !/[\u3000-\u9fff\uac00-\ud7af]/.test(l.text));
+  return { text: kept.map((l) => l.text).join(" "), words: wordsOfLines(kept) };
+}
+/** Both readers: all the label reader's words, and the older reader's surer ones (confidence 70 or more,
+ * three letters or more). On 148 real photos: 59 right first (24 with the older reader alone); on the
+ * 100 catalogue labels 68 (47). */
+const OLD_KEPT = (ws: Words) => ws.filter(([t, c]) => c >= 70 && t.length >= 3);
 const wordsOf = (data: { blocks?: { paragraphs: { lines: { words: { text: string; confidence: number }[] }[] }[] }[] | null }): Words =>
   (data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines.flatMap((l) => l.words.map((w) => [w.text, Math.round(w.confidence)] as [string, number]))));
 const usable = (ws: Words) => ws.filter(([t, c]) => c >= 60 && /\p{L}{3,}/u.test(t)).length;
@@ -216,6 +238,14 @@ export async function readLabelOnDevice(photo: Blob, onProgress: Progress = () =
     }
     return out;
   };
+  // The label reader, alongside (not on the second, enlarged try: it reads small print as it is). It may
+  // take long to download the first time: then this scan goes on without it, and it's ready next time.
+  const paddle: Promise<{ text: string; words: Words } | null> = enlarge ? Promise.resolve(null) : (async () => {
+    const one = await readWithPaddle(label ?? photo);
+    if (!label || usable(one.words) >= 3) return one;
+    const whole = await readWithPaddle(photo);
+    return { text: `${one.text} ${whole.text}`, words: [...one.words, ...whole.words] };
+  })().catch(() => null);
   try {
     const run = async () => {
       let r = await readAll(await readerPictures(label ?? photo, 1200, enlarge));
@@ -225,7 +255,9 @@ export async function readLabelOnDevice(photo: Blob, onProgress: Progress = () =
       }
       return r;
     };
-    const { text, words } = await Promise.race([run(), timeout]);
+    const old = await Promise.race([run(), timeout]);
+    const p = await Promise.race([paddle, new Promise<null>((ok) => setTimeout(() => ok(null), 20_000))]);
+    const { text, words } = p && p.words.length ? { text: `${p.text} ${old.text}`, words: [...p.words, ...OLD_KEPT(old.words)] } : old;
     // Each picture is read twice, so show each word once.
     const seen = new Set<string>();
     const shown = labelWords(text).split(" ").filter((w) => !seen.has(w.toLowerCase()) && seen.add(w.toLowerCase())).join(" ");

@@ -131,8 +131,11 @@ export function Scan() {
         let hebrew = false;
         let heRead: [string, number][] | undefined;
         const sure = (r.readerWords ?? []).filter(([t, c]) => c >= 80 && /\p{L}{3,}/u.test(t)).length;
+        // Also on a near tie: the Hebrew words can tell two wines of one winery apart (Teperberg Vision
+        // Cabernet Sauvignon-Petite Sirah, 96, behind another Vision, 99, on the English words alone).
+        const tie = !!h[1] && h[0].score - h[1].score < 5;
         if (r.hebrewOnly) hebrew = true;
-        else if (r.onDevice && ((h[0]?.score ?? 0) < MATCH || sure < 2)) {
+        else if (r.onDevice && ((h[0]?.score ?? 0) < MATCH || sure < 2 || tie)) {
           try {
             const hw = await readHebrewOnDevice(small, onProgress, label);
             heRead = hw;

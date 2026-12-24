@@ -55,6 +55,9 @@ const GENERIC_SHARE = 0.3; // a generic word's share in precision
 const ADDED_PENALTY = 2; // score points; enough to settle near ties, not to hide a better-read wine
 const MAX_SET = 20000; // ignore words this common when picking candidates (e.g. "red")
 
+/** Short words that join the words of a name: "Château du Bory", "Abadia de Aragon". */
+const JOINING = new Set(["de", "du", "di", "da", "do", "la", "le", "el", "et", "al", "di", "del", "des", "dei", "der", "die", "das", "den", "von", "van", "les", "los", "las", "san", "val", "and", "the", "und", "sur", "aux"]);
+
 export class Matcher {
   readonly entries: WineEntry[];
   private full: string[][];
@@ -106,12 +109,85 @@ export class Matcher {
           if (t.length >= 3 || conf >= minConf) out.push(t);
           continue;
         }
+        // Words run together (the label reader can lose the spaces in small print): "abadiadearagon".
+        const parts = t.length >= 9 ? this.split(t) : null;
+        if (parts) { out.push(...parts.filter((w) => w.length >= 3)); continue; }
         // Not listed: keep it as read when it looks like a misreading of a listed word (the search
         // corrects it itself); drop it when nothing in the list is close (noise such as "fll", "ea").
         if (t.length >= 4 && this.hasNear(t)) out.push(t);
       }
     }
     return [...new Set(out)].join(" ");
+  }
+
+  /** The reader's words with runs cut apart ("ROSSOCLASSICOSUPERIORE" -> ROSSO CLASSICO SUPERIORE), as read otherwise. */
+  unglue(words: [string, number][]): [string, number][] {
+    return words.flatMap(([text, conf]) => {
+      const t = tokens(text);
+      if (t.length !== 1 || t[0].length < 9 || this.wordIndex.has(t[0])) return [[text, conf]];
+      const parts = this.split(t[0]);
+      if (!parts) return [[text, conf]];
+      // Keep the reader's capitals: cut the original at the same lengths when it has no accents to shift them.
+      let at = 0;
+      const same = text.length === t[0].length;
+      return parts.map((p) => [same ? text.slice(at, (at += p.length)) : p, conf] as [string, number]);
+    });
+  }
+
+  /**
+   * A run of words without spaces, cut into listed words (two letters or more), at most one piece of four
+   * letters or more not listed but close to a listed word (misread). Longer pieces preferred; null when
+   * it can't be cut so. "chateaudubory" -> chateau du bory; "chianticassico" -> chianti cassico.
+   */
+  split(t: string): string[] | null {
+    // The best cut; if its misread piece isn't close to any listed word, that piece is ruled out and the
+    // next best cut is tried (a few times at most: each check runs through the whole word list).
+    const banned = new Set<string>();
+    for (let tries = 0; tries < 4; tries++) {
+      const cut = this.bestCut(t, banned);
+      if (!cut) return null;
+      if (cut.odd && !this.hasNear(cut.odd)) { banned.add(cut.odd); continue; }
+      return cut.parts.length >= 2 && cut.parts.length <= 6 ? cut.parts : null;
+    }
+    return null;
+  }
+
+  private bestCut(t: string, banned: Set<string>): { parts: string[]; odd: string } | null {
+    const n = t.length;
+    // best[i][u]: best cut of t[0..i) using u unlisted pieces: score, and where the last piece starts.
+    const best: { score: number; from: number; odd: boolean }[][] = Array.from({ length: n + 1 }, () => []);
+    best[0][0] = { score: 0, from: -1, odd: false };
+    for (let i = 0; i < n; i++)
+      for (let u = 0; u <= 1; u++) {
+        const at = best[i][u];
+        if (!at) continue;
+        for (let j = i + 2; j <= Math.min(n, i + 20); j++) {
+          const w = t.slice(i, j);
+          // Two-letter pieces only as joining words; three-letter ones when common in the list; longer
+          // ones when in at least two wines (single odd words such as "ragon" cut anything up).
+          const count = this.wordIndex.get(w)?.length ?? 0;
+          const listed = w.length === 2 ? JOINING.has(w) : w.length === 3 ? JOINING.has(w) || count >= 20 : count >= 2;
+          if (!listed && (u > 0 || w.length < 4 || banned.has(w))) continue;
+          const odd = !listed;
+          const nu = u + (odd ? 1 : 0);
+          const score = at.score + (listed ? w.length * w.length : w.length) - 1;
+          if (!best[j][nu] || best[j][nu].score < score) best[j][nu] = { score, from: i, odd };
+        }
+      }
+    // Prefer a cut with no misread piece.
+    for (const u of [0, 1]) {
+      if (!best[n][u]) continue;
+      const parts: string[] = [];
+      let odd = "";
+      for (let j = n, k = u; j > 0; ) {
+        const b = best[j][k];
+        parts.unshift(t.slice(b.from, j));
+        if (b.odd) { odd = parts[0]; k--; }
+        j = b.from;
+      }
+      return { parts, odd };
+    }
+    return null;
   }
 
   private hasNear(t: string): boolean {

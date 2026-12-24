@@ -90,12 +90,14 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024, // the world map's country outlines
         // The on-device text reader is big and only needed without Claude: cached when first used.
-        globIgnores: ["ocr/**", "bottle-model/**"],
+        globIgnores: ["ocr/**", "bottle-model/**", "paddle/**"],
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
           // The 100K-wine list: cached after the first load so search works offline.
           { urlPattern: /\/bottle-model\//, handler: "CacheFirst", options: { cacheName: "bottle-model", expiration: { maxEntries: 4 } } },
           { urlPattern: /\/ocr\//, handler: "CacheFirst", options: { cacheName: "text-reader", expiration: { maxEntries: 8 } } },
+          // The label reader (lib/paddleOcr.ts): 28 MB, fetched on the first scan.
+          { urlPattern: /\/paddle\//, handler: "CacheFirst", options: { cacheName: "label-reader", expiration: { maxEntries: 6 } } },
           { urlPattern: /\/data\/wines\.json/, handler: "CacheFirst", options: { cacheName: "wine-data", expiration: { maxEntries: 2 } } },
         ],
       },

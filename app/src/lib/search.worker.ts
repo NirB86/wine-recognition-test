@@ -229,7 +229,7 @@ self.onmessage = async (ev: MessageEvent) => {
             const t = dataset.tables, rc = (dataset as Dataset & { regionCountry?: number[] }).regionCountry ?? [];
             drafter = new Drafter({ wineries: t.winery, grapes: t.grape, regions: t.region.map((name, i) => ({ name, country: t.country[rc[i]] ?? "" })) });
           }
-          result = (drafter?.draft(args.words) ?? null) satisfies Draft | null;
+          result = (drafter?.draft(xw ? xw.unglue(args.words) : args.words) ?? null) satisfies Draft | null;
           break;
         }
         case "barcode": {
