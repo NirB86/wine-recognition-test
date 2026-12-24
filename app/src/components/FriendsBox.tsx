@@ -60,7 +60,7 @@ export function FriendsBox() {
         <label className="row gap-10" style={{ alignItems: "flex-start" }}>
           <input type="checkbox" checked={prefs.shareWines} onChange={(e) => set({ shareWines: e.target.checked })} style={{ marginTop: 4 }} />
           <span className="stack gap-2"><span>{tr("Add wines I create to the shared list")}</span>
-            <span className="small muted">{tr("Wines you add and barcodes you teach help everyone find them. Only the wine's facts, never your name, ratings or notes.")}</span></span>
+            <span className="small muted">{tr("Wines you add, barcodes you teach and the words on labels you confirm help everyone find them. Only the wine's facts, never your name, ratings or notes.")}</span></span>
         </label>
       </div>
 

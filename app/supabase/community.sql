@@ -154,6 +154,37 @@ revoke execute on function public.ask_friend(uuid), public.answer_friend(uuid, b
 grant execute on function public.ask_friend(uuid), public.answer_friend(uuid, boolean), public.remove_friend(uuid),
   public.my_friends(), public.friend_tastings() to authenticated;
 
+-- Words read on labels people confirmed ("Yes, this one"): the next scan of that label, by anyone, finds
+-- the wine however the reader spelled it (app/src/lib/learned.ts). Shared with the wines you share.
+create table if not exists public.label_words (
+  owner      uuid not null default auth.uid() references auth.users on delete cascade,
+  key        text not null check (length(key) <= 80),
+  words      text[] not null check (cardinality(words) <= 40),
+  updated_at timestamptz not null default now(),
+  primary key (owner, key)
+);
+alter table public.label_words enable row level security;
+revoke all on public.label_words from anon;
+grant select, insert, update, delete on public.label_words to authenticated;
+drop policy if exists "own label words" on public.label_words;
+create policy "own label words" on public.label_words for all to authenticated
+  using (owner = (select auth.uid())) with check (owner = (select auth.uid()));
+
+-- Everyone's, without who read what. A private wine's key becomes the id shared_wine_list() gives it;
+-- one that isn't shared is left out (nobody else could find it).
+create or replace function public.label_words_list()
+returns table (key text, words text[], mine boolean)
+language sql stable security definer set search_path = '' as $$
+  select case when l.key like 'x:%' then l.key else 's:' || md5(l.owner::text || '|' || l.key) end,
+         l.words, l.owner = auth.uid()
+  from public.label_words l
+  join public.profiles p on p.user_id = l.owner and p.share_wines
+  where l.key like 'x:%' or exists (select 1 from public.shared_wines s where s.owner = l.owner and s.key = l.key)
+  limit 50000;
+$$;
+revoke execute on function public.label_words_list() from public;
+grant execute on function public.label_words_list() to anon, authenticated;
+
 -- Scan logs shared to improve recognition: written by their owners, read in the dashboard.
 create table if not exists public.scan_reports (
   user_id     uuid not null default auth.uid() references auth.users on delete cascade,

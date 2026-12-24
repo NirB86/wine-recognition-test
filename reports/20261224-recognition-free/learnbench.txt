@@ -1,0 +1,12 @@
+-- all 100 confirmed
+words read only (before)                     seen before: first 34/100, top 5 48, taken as sure 8 | never seen: first 0/0, top 5 0 | sure but wrong 14
++ in your cellar                             seen before: first 46/100, top 5 52, taken as sure 16 | never seen: first 0/0, top 5 0 | sure but wrong 8
++ learned words                              seen before: first 49/100, top 5 54, taken as sure 24 | never seen: first 0/0, top 5 0 | sure but wrong 8
++ label picture                              seen before: first 69/100, top 5 73, taken as sure 18 | never seen: first 0/0, top 5 0 | sure but wrong 8
++ learned words + label picture              seen before: first 70/100, top 5 73, taken as sure 25 | never seen: first 0/0, top 5 0 | sure but wrong 8
+-- every other one confirmed
+words read only (before)                     seen before: first 18/50, top 5 24, taken as sure 6 | never seen: first 16/50, top 5 24 | sure but wrong 14
++ in your cellar                             seen before: first 24/50, top 5 25, taken as sure 9 | never seen: first 16/50, top 5 24 | sure but wrong 12
++ learned words                              seen before: first 25/50, top 5 26, taken as sure 10 | never seen: first 16/50, top 5 24 | sure but wrong 12
++ label picture                              seen before: first 37/50, top 5 38, taken as sure 9 | never seen: first 16/50, top 5 24 | sure but wrong 12
++ learned words + label picture              seen before: first 37/50, top 5 38, taken as sure 10 | never seen: first 16/50, top 5 24 | sure but wrong 12

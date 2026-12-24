@@ -13,6 +13,7 @@ import { handoff } from "../lib/handoff";
 import { logOutcome, logScan } from "../lib/scanLog";
 import { combine, needsReread } from "../lib/reread";
 import { useCollectionKeys, useStatuses } from "../lib/hooks";
+import { photoPrints, rememberLabel, rememberPicture, seenPicture } from "../lib/labelMemory";
 import { search, type ScoredEntry } from "../lib/searchClient";
 import { checkWine, type WineCheck } from "../lib/notWine";
 import { winePicture } from "../lib/bottleCheck";
@@ -89,6 +90,7 @@ export function Scan() {
   const [backBusy, setBackBusy] = useState(false);
   const backRef = useRef<HTMLInputElement>(null);
   const started = useRef(false);
+  const looked = useRef<Blob | null>(null); // the picture read: remembered with the wine you confirm
   const [progress, setProgress] = useState<{ stage: "loading" | "reading"; share: number } | null>(null);
   const [slow, setSlow] = useState(false);
   useEffect(() => {
@@ -111,6 +113,8 @@ export function Scan() {
         await db.photos.update(photoId, { blob: small }); // keep the smaller copy
         const pictureCheck = winePicture(small); // alongside the reading: is there a wine bottle in the photo?
         label = handoff.take(photoId); // the label cut from the camera picture, when it came from there
+        looked.current = label ?? small;
+        const pictureSeen = photoPrints(looked.current).then(seenPicture).catch(() => null); // a label photographed before?
         const onProgress = (stage: "loading" | "reading", share: number) => setProgress({ stage, share });
         let r = await readAnyway(small, (why) => { fellBack = why; setNoClaude(why); }, onProgress, label);
         let h = await search.matchReading(r, inColl);
@@ -143,6 +147,17 @@ export function Scan() {
             h = c.list;
           } catch { /* keep the first reading */ }
         }
+        // The picture looks like a label you confirmed: that wine first when the words agree, and offered when
+        // they don't (a look-alike alone is never taken as sure: lib/labelPrint.ts).
+        const seen = await pictureSeen;
+        if (seen) {
+          const idx = h.findIndex((x) => x.key === seen.key);
+          if (idx >= 0) h = h.map((x, i) => (i === idx ? { ...x, score: Math.min(100, x.score + 12) } : x)).sort((a, b) => b.score - a.score);
+          else {
+            const [e] = await search.get([seen.key]);
+            if (e) h = [...h, { ...e, score: MATCH - 1, recall: 0 }].sort((a, b) => b.score - a.score).slice(0, Math.max(5, h.length));
+          }
+        }
         const readMs = Date.now() - t0;
         setReading(r);
         setVintage(r.vintage ?? null);
@@ -158,8 +173,9 @@ export function Scan() {
         void logScan({
           id: photoId, at, source: label ? "camera" : "photo", reader: r.onDevice ? "phone" : "claude", why: why?.message,
           read: (r.onDevice ? r.wine_name : `${r.producer} ${r.wine_name}`).slice(0, 160), vintage: r.vintage ?? null,
+          words: r.onDevice ? r.readerWords?.slice(0, 120) : undefined,
           suggestions: h.slice(0, 5).map((x) => ({ key: x.key, name: `${x.winery} ${x.name}`, score: Math.round(x.score) })),
-          readMs, totalMs: Date.now() - t0, outcome: "pending", reread, hebrew: hebrew || undefined, firstScore, notWine: !check.wine || undefined, picture: picture == null ? undefined : Math.round(picture * 1000) / 1000,
+          readMs, totalMs: Date.now() - t0, outcome: "pending", reread, seen: seen ? { key: seen.key, like: Math.round(seen.like * 100) / 100 } : undefined, hebrew: hebrew || undefined, firstScore, notWine: !check.wine || undefined, picture: picture == null ? undefined : Math.round(picture * 1000) / 1000,
         });
       } catch (e) {
         setError(e as Error);
@@ -197,6 +213,9 @@ export function Scan() {
       void logOutcome(photoId, { outcome: "picked", rank: rank || undefined, chosen: pick.key });
     }
     await ensureWine(pick);
+    // Learn the label: the next time it is read like this, this wine comes straight up (lib/learned.ts).
+    if (reading?.onDevice && reading.readerWords?.length) await rememberLabel(pick.key, reading.readerWords).catch(() => {});
+    if (looked.current) await rememberPicture(pick.key, looked.current).catch(() => {});
     const w = await db.wines.get(pick.key);
     if (w && !w.labelPhotoId && photoId) await db.wines.update(pick.key, { labelPhotoId: photoId });
     if (vintage !== null) await ensureVintage(pick.key, vintage, { labelPhotoId: photoId });

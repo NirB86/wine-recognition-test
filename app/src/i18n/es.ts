@@ -953,7 +953,7 @@ const d: Record<string, string> = {
   "Wine passport": "Pasaporte de vinos",
   "Wine saved": "Vino guardado",
   "Wines": "Vinos",
-  "Wines you add and barcodes you teach help everyone find them. Only the wine's facts, never your name, ratings or notes.": "Los vinos que añades y los códigos de barras que enseñas ayudan a todos a encontrarlos. Solo los datos del vino, nunca tu nombre, tus puntuaciones ni tus notas.",
+  "Wines you add, barcodes you teach and the words on labels you confirm help everyone find them. Only the wine's facts, never your name, ratings or notes.": "Los vinos que añades, los códigos de barras que enseñas y las palabras de las etiquetas que confirmas ayudan a todos a encontrarlos. Solo los datos del vino, nunca tu nombre, tus puntuaciones ni tus notas.",
   "Wines you rated {stars} or more, cheapest first.": "Vinos que has puntuado con {stars} o más, del más barato al más caro.",
   "With whom": "Con quién",
   "With {people}": "Con {people}",

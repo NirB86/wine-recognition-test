@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { HashRouter, Route, Routes, useLocation } from "react-router-dom";
 import { BottomNav } from "./components/BottomNav";
 import { Welcome } from "./components/Welcome";
-import { db } from "./lib/db";
+import { db, getSetting } from "./lib/db";
 import { search } from "./lib/searchClient";
 import { Collection } from "./screens/Collection";
 import { Find } from "./screens/Find";
@@ -17,8 +17,9 @@ import { Settings } from "./screens/Settings";
 import { SharedWine } from "./screens/SharedWine";
 import { TastingForm } from "./screens/Tasting";
 import { WineCard } from "./screens/WineCard";
-import { tr } from "./lib/i18n";
-import { loadShared } from "./lib/community";
+import { currentLang, tr } from "./lib/i18n";
+import { loadShared, type FriendTasting } from "./lib/community";
+import { printSavedLabels, sendLearned } from "./lib/labelMemory";
 import { FeedbackButton } from "./components/FeedbackButton";
 import { More } from "./screens/More";
 import { InstallTip } from "./components/InstallTip";
@@ -30,7 +31,20 @@ function PrivateSync() {
   useEffect(() => {
     if (priv) search.setPrivate(priv.map((w) => ({ ...w, vintages: [] }))).catch(() => {});
   }, [priv]);
-  useEffect(() => { void loadShared(); }, []); // wines others shared, as last read
+  useEffect(() => {
+    void loadShared(); // wines others shared
+    void sendLearned(); // labels learned from confirmed scans
+    const t = setTimeout(() => void printSavedLabels().catch(() => {}), 5000); // pictures of labels saved before
+    return () => clearTimeout(t);
+  }, []);
+  // What makes a wine likelier in a scan, beyond your own wines: friends' wines, and home (Israel in Hebrew).
+  const prefs = useLiveQuery(async () => {
+    const friends = await getSetting<FriendTasting[]>("friendTastings", []);
+    return { friends: [...new Set(friends.map((f) => f.wine_key))], home: currentLang() === "he" ? "Israel" : null };
+  }, []);
+  useEffect(() => {
+    if (prefs) search.setPrefs(prefs).catch(() => {});
+  }, [prefs]);
   return null;
 }
 

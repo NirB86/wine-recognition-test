@@ -9,6 +9,7 @@ export interface Dataset {
     grapes: number[][]; food: number[][]; abv: (number | null)[]; body: number[]; acidity: number[];
     elaborate: number[]; vintages: number[][];
     origin?: number[]; // 0 X-Wines, 1 Wine Enthusiast, 2 Open Food Facts (scripts/add_sources.py)
+    pop?: number[]; // how well known: round(log2(1 + ratings in X-Wines)), 0-15 (scripts/add_popularity.py)
   };
   barcodes?: Record<string, number>; // Open Food Facts barcode -> wine id
 }
@@ -26,6 +27,7 @@ export function expand(d: Dataset): WineEntry[] {
     };
     const o = c.origin?.[i];
     if (o === 1 || o === 2) out[i].origin = o;
+    if (c.pop?.[i]) out[i].pop = c.pop[i];
   }
   return out;
 }

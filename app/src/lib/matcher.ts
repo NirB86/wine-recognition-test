@@ -22,6 +22,8 @@ export interface WineEntry {
   acidity?: string;
   food?: string[];
   elaborate?: string;
+  /** How well known (0-15, from its number of ratings in X-Wines): settles near ties. */
+  pop?: number;
 }
 
 export interface SearchOptions {

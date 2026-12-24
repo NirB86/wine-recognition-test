@@ -1,5 +1,7 @@
 // Promise wrapper around the search worker.
 import type { Draft } from "./draftWine";
+import type { PrefsArgs } from "./recognize";
+import type { Learned } from "./learned";
 import type { Estimate } from "./estimate";
 import type { WineEntry, SearchOptions } from "./matcher";
 import type { ScoredEntry } from "./search.worker";
@@ -32,6 +34,10 @@ export const datasetReady = call<{ count: number }>("init", {
 
 export const search = {
   setPrivate: (entries: WineEntry[]) => call<boolean>("setPrivate", { entries }),
+  /** What makes a wine likelier in a scan or search: friends' wines, your countries, home (lib/recognize.ts). */
+  setPrefs: (p: PrefsArgs) => call<boolean>("setPrefs", p),
+  /** Words read on labels you and others confirmed (lib/learned.ts). */
+  setLearned: (learned: Learned) => call<boolean>("setLearned", { learned }),
   /** Wines other people shared, and barcode -> wine key (lib/community.ts). */
   setShared: (entries: WineEntry[], barcodes: Record<string, string>) => call<boolean>("setShared", { entries, barcodes }),
   query: (query: string, inCollection: string[], opts?: SearchOptions) =>

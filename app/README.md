@@ -101,7 +101,7 @@ Wines already in X-Wines are skipped, and on a near tie the search prefers X-Win
 
 **Licences.** Open Food Facts allows any use, with credit, and the list built from it stays under ODbL. X-Wines has no formal licence: its page offers it "for wider free use" and requires citing the paper (de Azambuja, Morais & Filipe, BDCC 2023), which the app does in Settings and on each wine. Check that with its authors before commercial use. The 53,769 Wine Enthusiast wines (CC BY-NC-SA 4.0, non-commercial only) were taken out on 24 Dec 2026 (`scripts/drop_source.py "Wine Enthusiast"`) so the list can be used commercially. Wines people had already saved keep their details in their own cellar, still credited on the wine page. `add_sources.py` adds them back only with `--non-commercial-wine-enthusiast <csv>`.
 
-To rebuild: `python ../get_data.py`, then `npm run build-data`, then `python3 scripts/add_sources.py off-wines.tsv`, then `python3 scripts/merge_wineries.py --write`; `python3 scripts/add_sources.py --off-filter off-wines.tsv` streams the Open Food Facts export and keeps the wines.
+To rebuild: `python ../get_data.py`, then `npm run build-data`, then `python3 scripts/add_sources.py off-wines.tsv`, then `python3 scripts/merge_wineries.py --write`, then `python3 scripts/add_popularity.py XWines_Full_21M_ratings.zip` (from the X-Wines Drive folder, 311 MB); `python3 scripts/add_sources.py --off-filter off-wines.tsv` streams the Open Food Facts export and keeps the wines.
 
 ## Code map
 
@@ -119,6 +119,8 @@ To rebuild: `python ../get_data.py`, then `npm run build-data`, then `python3 sc
 | `src/lib/ocr.ts`, `reread.ts`, `bottleFit.ts` | Reading the label on the phone; the bottle frame |
 | `src/lib/notWine.ts`, `bottleCheck.ts` | "Not a wine?": words and picture checks |
 | `src/lib/tellApart.ts` | What to look for when several wines match |
+| `src/lib/recognize.ts` | Matching a scan: words read, near-tie preferences, labels learned |
+| `src/lib/learned.ts`, `labelPrint.ts`, `labelMemory.ts` | Bottles seen before: words and picture fingerprints of confirmed labels |
 | `src/lib/community.ts` | Friends, the shared wine list, shared scan logs |
 | `src/lib/barcode.ts` | Reading barcodes, looking them up, teaching new ones |
 | `src/lib/draftWine.ts` | A private wine drafted from the words read |
@@ -135,6 +137,8 @@ When the app runs inside Claude (the preview artifact) and no Vercel passcode is
 ## Without Claude
 
 The app reads the words on the label itself with a free text reader that runs on the phone (`src/lib/ocr.ts`, Tesseract, about 7 MB downloaded the first time). It reads words, not meaning, and generic label words (Reserva, Classico, Superiore…) count for little, so the producer and the wine's own name decide. On the 100 test labels the right wine comes first 45 times and is in the top 5 61 times. The search box also has a **Paste** button for text copied with the phone's Live Text or Google Lens, which reads better.
+
+**Bottles seen before.** When you confirm a scan, the app keeps the words read and a small picture fingerprint of the label (`src/lib/learned.ts`, `labelPrint.ts`). The next scan of that bottle finds it from either, however badly the words were read: on simulated re-photos of the 100 test labels the right wine came first 70 times instead of 34. The words are shared with everyone when you share your wines (`label_words` in `supabase/community.sql`); the pictures stay on the phone. On near ties the search also prefers your wines, your friends' wines, well-known wines (from the number of ratings in X-Wines) and, in Hebrew, Israeli wines. Details: `reports/20261224-recognition-free/report.md`.
 
 ## Extra features
 

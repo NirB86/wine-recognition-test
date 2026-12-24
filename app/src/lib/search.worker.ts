@@ -6,17 +6,16 @@ import { estimate } from "./estimate";
 import { Matcher, inRegion, type SearchOptions, type WineEntry } from "./matcher";
 import { colourOf, norm } from "./normalize";
 import { hasHebrew, readHebrew, setCountries } from "./hebrewNames";
-import type { LabelReading } from "./types";
 import { suggestFrom, type TasteAnswers } from "./suggest";
 import { Drafter, type Draft } from "./draftWine";
+import type { Learned } from "./learned";
+import { both as bothIn, matchReading as matchIn, prefsFrom, type Prefs, type PrefsArgs } from "./recognize";
 
 import { ISO, tk } from "./i18n";
 
 setCountries(ISO);
-export interface ScoredEntry extends WineEntry {
-  score: number;
-  recall: number;
-}
+import type { ScoredEntry } from "./recognize";
+export type { ScoredEntry };
 
 let xw: Matcher | null = null;
 let priv = new Matcher([]);
@@ -57,13 +56,20 @@ async function load(url: string) {
 }
 
 /** A search typed in Hebrew: as typed (private wines with Hebrew names), and read into the wine list's names. */
-function typed(query: string, opts: SearchOptions, inCollection: Set<string>): ScoredEntry[] {
-  if (!hasHebrew(query)) return both(query, opts, inCollection);
+let learned: Learned = {};
+const find = (key: string) => byKey.get(key) ?? priv.entries.find((e) => e.key === key);
+const ctx = () => ({ xw, priv, learned, find });
+let basePrefs: PrefsArgs = {}; // friends' wines, your countries, home country (App.tsx)
+const both = (query: string, opts: SearchOptions, prefs: Prefs) => bothIn(ctx(), query, opts, prefs);
+
+function typed(query: string, opts: SearchOptions, prefs: Prefs): ScoredEntry[] {
+  const inCollection = prefs.mine;
+  if (!hasHebrew(query)) return both(query, opts, prefs);
   const h = readHebrew(query);
-  const asTyped = both(query, opts, inCollection);
+  const asTyped = both(query, opts, prefs);
   let read: ScoredEntry[] = [];
   const hOpts: SearchOptions = { ...opts, region: h.region, country: h.country ?? opts.country, countryWeight: h.country ? 10 : opts.countryWeight, type: h.type ?? opts.type };
-  if (h.text) read = both(h.text, hOpts, inCollection);
+  if (h.text) read = both(h.text, hOpts, prefs);
   else if (h.region || h.country || h.type) read = inPlace(hOpts, inCollection);
   const best = new Map<string, ScoredEntry>();
   for (const e of [...read, ...asTyped]) if (!best.has(e.key) || best.get(e.key)!.score < e.score) best.set(e.key, e);
@@ -86,53 +92,6 @@ function inPlace(opts: SearchOptions, inCollection: Set<string>): ScoredEntry[] 
     }
   }
   return out.sort((a, b) => b.score - a.score).slice(0, limit);
-}
-
-function both(query: string, opts: SearchOptions, inCollection: Set<string>): ScoredEntry[] {
-  const out: ScoredEntry[] = [];
-  for (const m of [priv, xw]) {
-    if (!m) continue;
-    for (const h of m.search(query, { ...opts, limit: (opts.limit ?? 8) + 4 })) {
-      const e = m.entries[h.index];
-      // Wines already in the collection come first when the fit is about as good.
-      out.push({ ...e, score: Math.min(100, h.score + (inCollection.has(e.key) ? 3 : 0)), recall: h.recall });
-    }
-  }
-  out.sort((a, b) => b.score - a.score);
-  return out.slice(0, opts.limit ?? 8);
-}
-
-function matchReading(r: LabelReading, inCollection: Set<string>) {
-  const opts: SearchOptions = {
-    country: r.country || null, type: r.wine_type === "unknown" ? null : r.wine_type, grapes: r.grapes, limit: 5,
-  };
-  // Words read on the phone: drop the noise (words with nothing like them in either list), then a plain
-  // search, which does best with them (reports/20261222-ocr).
-  if (r.onDevice) {
-    const q = r.readerWords?.length
-      ? [...new Set([priv, xw].flatMap((m) => (m ? m.readerQuery(r.readerWords!).split(" ") : [])).filter(Boolean))].join(" ")
-      : "";
-    // Hebrew words (an Israeli label): grapes, wineries and regions in the wine list's names.
-    const he = readHebrew((r.readerWords ?? []).filter(([t]) => hasHebrew(t)).map(([t]) => t).join(" "), { misread: true });
-    if (he.text || he.region) {
-      const where = he.country ?? (he.region ? "Israel" : null);
-      // The raw Hebrew words only for your own wines: in the wine list they would match the few wines
-      // with Hebrew in their names (any "קברנה סוביניון") rather than the one on the label.
-      const latin = (r.readerWords ?? []).filter(([t]) => !hasHebrew(t));
-      const ownWords = priv.readerQuery(r.readerWords ?? []);
-      const listWords = xw?.readerQuery(latin) ?? "";
-      const q2 = [...new Set([ownWords, listWords, he.text].join(" ").split(" ").filter(Boolean))].join(" ");
-      return both(q2 || r.wine_name, { limit: 5, region: he.region, country: where, countryWeight: where ? 10 : 2 }, inCollection);
-    }
-    return both(q || r.wine_name, { limit: 5 }, inCollection);
-  }
-  let best = both(`${r.producer} ${r.wine_name}`, { ...opts, coverageWeight: 0.7 }, inCollection);
-  if (!best.length || best[0].score < 90) {
-    const text = (r.visible_text ?? []).join(" ").slice(0, 300);
-    const alt = text.trim() ? both(text, { ...opts, coverageWeight: 0.35 }, inCollection) : [];
-    if (alt.length && (!best.length || alt[0].score > best[0].score)) best = alt;
-  }
-  return best;
 }
 
 function similar(key: string, exclude: Set<string>) {
@@ -226,11 +185,20 @@ self.onmessage = async (ev: MessageEvent) => {
     } else {
       if (ready) await ready;
       const coll = new Set<string>(args?.inCollection ?? []);
+      const prefs = prefsFrom({ ...basePrefs, ...args?.prefs }, coll);
       switch (op) {
         case "setShared":
           sharedEntries = args.entries;
           sharedBarcodes = new Map(Object.entries(args.barcodes ?? {}));
           rebuildPriv();
+          result = true;
+          break;
+        case "setLearned":
+          learned = args.learned;
+          result = true;
+          break;
+        case "setPrefs":
+          basePrefs = args;
           result = true;
           break;
         case "setPrivate":
@@ -239,10 +207,10 @@ self.onmessage = async (ev: MessageEvent) => {
           result = true;
           break;
         case "search":
-          result = typed(args.query, args.opts ?? {}, coll);
+          result = typed(args.query, args.opts ?? {}, prefs);
           break;
         case "matchReading":
-          result = matchReading(args.reading, coll);
+          result = matchIn(ctx(), args.reading, prefs);
           break;
         case "get":
           result = (args.keys as string[]).map((k) => byKey.get(k) ?? priv.entries.find((e) => e.key === k) ?? null);

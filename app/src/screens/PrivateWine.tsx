@@ -6,6 +6,8 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BackIcon, CameraIcon } from "../components/Icons";
 import { Photo } from "../components/bits";
 import { db, ensureVintage, now, savePhoto, uid } from "../lib/db";
+import { rememberLabel, rememberPicture } from "../lib/labelMemory";
+import { scanLog } from "../lib/scanLog";
 import { search, type ScoredEntry } from "../lib/searchClient";
 import { WINE_COLOURS, type StoredWine } from "../lib/types";
 import { VintagePicker } from "./Scan";
@@ -106,6 +108,11 @@ export function PrivateWine() {
     };
     await db.wines.put(w);
     if (vintage !== null) await ensureVintage(w.key, vintage, photoId ? { labelPhotoId: photoId } : {});
+    // Added from a scan: learn its label, so the next scan of it finds this wine (lib/learned.ts).
+    const read = photoId ? (await scanLog()).find((e) => e.id === photoId)?.words : undefined;
+    if (read?.length) await rememberLabel(w.key, read).catch(() => {});
+    const pic = photoId && (await db.photos.get(photoId));
+    if (pic) await rememberPicture(w.key, pic.blob).catch(() => {});
     const taught = !editing && (await teachBarcode(w.key));
     // Back to Home, which says it's saved and offers "Taste it now"
     const q = [`done=wine&key=${encodeURIComponent(w.key)}`, vintage !== null ? `v=${vintage}` : "", taught ? "barcode=saved" : ""].filter(Boolean).join("&");

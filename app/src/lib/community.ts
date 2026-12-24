@@ -4,6 +4,8 @@
 //   friendsSee  what friends see of your tastings: nothing, stars, or stars and notes
 //   shareScans  your scan log goes to the app's owner, to improve label reading
 // What comes back is kept on the phone (kv), so friends' ratings show offline too.
+import { myLearned, sendLearned } from "./labelMemory";
+import type { Learned } from "./learned";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { db, getSetting, setSetting } from "./db";
 import type { WineEntry } from "./matcher";
@@ -40,6 +42,8 @@ export async function syncCommunity(sb: SupabaseClient, uid: string | null) {
       const prefs = await getPrefs();
       await pushProfile(sb, uid, prefs);
       await pushSharedWines(sb, uid, prefs.shareWines);
+      // Optional: missing until community.sql has the label_words part, and friends work without it.
+      await pushLabelWords(sb, uid, prefs.shareWines).catch(() => {});
       await refreshFriends(sb);
       if (prefs.shareScans) await pushScans(sb, uid);
     }
@@ -92,12 +96,35 @@ async function pushSharedWines(sb: SupabaseClient, uid: string, on: boolean) {
   await setSetting("sharedPushed", sig);
 }
 
+/** Labels you confirmed (lib/learned.ts): the newest reading of each, shared with your wines. */
+async function pushLabelWords(sb: SupabaseClient, uid: string, on: boolean) {
+  const rows = on ? Object.entries(await myLearned()).filter(([k]) => !k.startsWith("s:")).map(([key, r]) => ({ key, words: r[0].slice(0, 40) })) : [];
+  const sig = JSON.stringify(rows);
+  if ((await getSetting("labelWordsPushed", "")) === sig) return;
+  const keep = new Set(rows.map((r) => r.key));
+  const { data, error } = await sb.from("label_words").select("key").eq("owner", uid);
+  if (error) throw new Error(error.message);
+  const gone = (data ?? []).map((r) => r.key as string).filter((k) => !keep.has(k));
+  if (gone.length) fail(await sb.from("label_words").delete().eq("owner", uid).in("key", gone));
+  if (rows.length) fail(await sb.from("label_words").upsert(rows.map((r) => ({ ...r, owner: uid, updated_at: new Date().toISOString() }))));
+  await setSetting("labelWordsPushed", sig);
+}
+
 async function pullShared(sb: SupabaseClient, force = false) {
   const at = await getSetting<number>("sharedPulledAt", 0);
   if (!force && Date.now() - at < SHARED_EVERY) return;
   const { data, error } = await sb.rpc("shared_wine_list");
   if (error) throw new Error(error.message);
   await setSetting("sharedList", (data ?? []) as SharedRow[]);
+  // Labels others confirmed. Missing until community.sql has the label_words part: the rest still works.
+  const lw = await sb.rpc("label_words_list");
+  if (!lw.error) {
+    const learned: Learned = {};
+    for (const r of (lw.data ?? []) as { key: string; words: string[]; mine: boolean | null }[])
+      if (!r.mine && r.words?.length) (learned[r.key] ??= []).push(r.words);
+    await setSetting("sharedLearned", learned);
+    await sendLearned();
+  }
   await setSetting("sharedPulledAt", Date.now());
   await loadShared();
 }
