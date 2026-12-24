@@ -429,3 +429,11 @@ body.searching .feedback-tab { display: none; }
 /* Home's numbers band: "Favourite" holds a word (a grape or country), not a number */
 .mag-band .fav { color: inherit; min-width: 0; max-width: 34%; text-align: end; }
 .mag-band .fav b { font-size: 17px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Home: the latest wine — a line under the numbers, and a wax seal on its label */
+.latest-line { display: flex; align-items: baseline; gap: 10px; padding: 14px 20px 2px; color: var(--text); font-size: 14px; line-height: 1.4; }
+.latest-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); flex-shrink: 0; transform: translateY(-1px); }
+.new-seal { position: absolute; top: -10px; inset-inline-start: -9px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 38% 32%, #c8464f, #8e1f2a 62%, #6d141e); color: #fbeee0; font: 700 8px/1 var(--sans); letter-spacing: 0.08em; text-transform: uppercase;
+  box-shadow: 0 2px 5px rgba(40, 10, 15, 0.35), inset 0 0 0 2px rgba(255, 255, 255, 0.12); transform: rotate(-12deg); z-index: 2; }
+.new-tag { display: inline-block; margin-inline-end: 6px; padding: 1px 5px; background: var(--gold); color: #fbeee0; font: 700 9px/1.4 var(--sans); letter-spacing: 0.1em; text-transform: uppercase; vertical-align: 2px; }

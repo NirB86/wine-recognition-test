@@ -132,6 +132,11 @@ const typeSearch = async (text) => {
     await page.goto(BASE + '#/');
     // the numbers band: no average; the grape you rated well is your favourite, and opens Find
     await page.locator('.mag-band .fav', { hasText: 'Merlot' }).waitFor();
+    // no bottles yet: the cover is about your wines; the latest one is a line and a seal on its label
+    await page.locator('.mag-cover, .sunset', { hasText: 'Your wines' }).first().waitFor();
+    await page.locator('.latest-line', { hasText: 'Origem Merlot' }).waitFor();
+    await page.locator('.label-card', { hasText: 'Origem Merlot' }).locator('.new-seal').waitFor();
+    if (await page.getByText('The cellar', { exact: true }).count()) throw new Error('"The cellar" still in the header');
     if (await page.locator('.mag-band', { hasText: /average/i }).count()) throw new Error('average still on home');
     await typeSearch('casa valduga origem merlot');
     await page.locator('.list-row', { hasText: 'Origem Merlot' }).first().click();
@@ -327,6 +332,9 @@ const typeSearch = async (text) => {
     await page.getByLabel('Sort the wall').selectOption('price');
     await page.getByRole('group', { name: 'Your cellar in numbers' }).getByText(/2\s*bottles/).waitFor();
     await page.getByLabel('Sort the wall').selectOption('rating');
+    // with bottles in stock, the cover suggests one to open, with the reason
+    await page.getByRole('link', { name: /Next to open: .*Origem Merlot/ }).waitFor();
+    await page.locator('.mag-cover').getByText(/your best in stock/).waitFor();
     await page.screenshot({ path: S + '18-wall-stock.png' });
     // Drink by: this year makes it "drink soon" on the wine page, the wall and the filter.
     const thisYear = String(new Date().getFullYear());
@@ -340,6 +348,7 @@ const typeSearch = async (text) => {
     // The reminder on home: tapping it shows those bottles; "Later" hides it until something else is due.
     const card = page.getByRole('button', { name: /2 bottles to drink soon.*Origem Merlot · this year/ });
     await card.waitFor();
+    await page.locator('.mag-cover').getByText(/drink by/).waitFor(); // due this year now: that's the reason given
     await page.screenshot({ path: S + '18c-drink-reminder.png' });
     await card.click();
     await page.getByRole('button', { name: 'Drink soon', exact: true, pressed: true }).waitFor();

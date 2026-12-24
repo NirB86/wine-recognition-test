@@ -91,7 +91,8 @@ export function LabelThumb({ item, size = 44 }: { item: CollItem; size?: number 
   );
 }
 
-export function LabelCard({ item }: { item: CollItem }) {
+/** isNew: the latest wine you added or tasted, marked with a wax seal. */
+export function LabelCard({ item, isNew }: { item: CollItem; isNew?: boolean }) {
   const { w } = item;
   const h = hash(w.key);
   const [bg, ink] = labelColours(w.key, w.type);
@@ -103,7 +104,7 @@ export function LabelCard({ item }: { item: CollItem }) {
   const note = raw.length > 34 ? `${raw.slice(0, 32).trimEnd()}…` : raw;
   return (
     <Link to={`/wine/${encodeURIComponent(w.key)}${year !== null ? `?v=${year}` : ""}`} className="label-card"
-      aria-label={[`${w.winery} ${w.name}${year ? ` ${vintageLabel(year)}` : ""}`, item.rating !== null ? tr("rated {n}", { n: item.rating }) : item.want ? tr("want to try") : "", item.bottles ? plural(item.bottles, "1 bottle in stock", "{n} bottles in stock") + (item.drinkBy !== null ? `, ${tr("drink by {year}", { year: item.drinkBy })}` : "") : ""].filter(Boolean).join(", ")}>
+      aria-label={[`${w.winery} ${w.name}${year ? ` ${vintageLabel(year)}` : ""}`, isNew ? tr("latest") : "", item.rating !== null ? tr("rated {n}", { n: item.rating }) : item.want ? tr("want to try") : "", item.bottles ? plural(item.bottles, "1 bottle in stock", "{n} bottles in stock") + (item.drinkBy !== null ? `, ${tr("drink by {year}", { year: item.drinkBy })}` : "") : ""].filter(Boolean).join(", ")}>
       <div className="face" style={{ background: bg, color: ink, transform: `rotate(${TILTS[h % TILTS.length]})`, padding: photo ? 0 : 7 }}>
         {photo ? (
           <img src={photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
@@ -114,6 +115,7 @@ export function LabelCard({ item }: { item: CollItem }) {
             {year ? <span className="mono" style={{ fontSize: 10 }}>{vintageLabel(year)}</span> : null}
           </div>
         )}
+        {isNew && <span className="new-seal" aria-hidden="true">{tr("New")}</span>}
         {item.bottles > 0 && <span className="bottles-badge" aria-hidden="true">×{item.bottles}</span>}
         {item.drinkBy !== null && <span className={`drink-tag ${drinkTone(undefined, item.drinkBy) ?? ""}`} aria-hidden="true">{tr("by {year}", { year: item.drinkBy })}</span>}
         {item.rating !== null ? <span className="stamp" aria-hidden="true">{stampText(item.rating)}</span>

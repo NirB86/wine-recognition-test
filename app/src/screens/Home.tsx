@@ -11,16 +11,16 @@ import { SavedBanner } from "../components/SavedBanner";
 import { CellarByCountry, CellarList, HOME_VIEWS, getHomeView, setHomeView, type HomeView } from "../components/CellarViews";
 import { LogoMark, Wordmark } from "../components/Logo";
 import { Sunset } from "../components/Sunset";
-import { MiniFace } from "../components/LabelCard";
-import { ratingWord, vintageLabel, type Tasting } from "../lib/types";
+import { vintageLabel } from "../lib/types";
 import { colourDot } from "../components/bits";
 import { savePhoto } from "../lib/db";
 import { useCollectionKeys, useDataset, useStatuses } from "../lib/hooks";
 import { search, type ScoredEntry } from "../lib/searchClient";
 import { useCollection, type CollItem } from "./Collection";
 import { favourite } from "../lib/favourite";
+import { nextToOpen } from "../lib/nextToOpen";
 import { onStatus, type SyncStatus } from "../lib/sync";
-import { compare, countryName, fmtDate, plural, tk, tr, money } from "../lib/i18n";
+import { compare, countryName, fmtDate, num, plural, tk, tr, money } from "../lib/i18n";
 
 // Remembers the search and filter for this visit. Some frames refuse storage: then it just forgets.
 const memo = {
@@ -117,7 +117,6 @@ export function Home() {
   const active = filters.find((f) => f.id === filter) ?? FILTERS[0];
   const shown = all.filter((i) => active.test(i));
   const inStock = all.reduce((n, i) => n + i.bottles, 0);
-  const tastings = all.reduce((n, i) => n + i.tastings.length, 0);
   const countries = new Set(all.map((i) => i.w.country).filter(Boolean)).size;
 
   if (searching) {
@@ -166,9 +165,11 @@ export function Home() {
     );
   }
 
-  // The cover story: the latest tasting.
-  const lastItem = all.filter((i) => i.tastings.length).sort((a, b) => b.tastings[0].date.localeCompare(a.tastings[0].date) || b.last.localeCompare(a.last))[0];
-  const lastT = lastItem?.tastings[0];
+  // The latest wine you added or tasted: a line under the numbers, and a NEW seal on its label.
+  const addedAt = (i: CollItem) => [i.tastings[0]?.createdAt ?? i.tastings[0]?.date ?? "", i.w.createdAt ?? ""].sort().reverse()[0];
+  const latest = all.length ? all.reduce((a, b) => (addedAt(b) > addedAt(a) ? b : a)) : undefined;
+  // The cover: a bottle you own to open next, or, with none in stock, your wines in a line.
+  const next = nextToOpen(all.map((i) => ({ ...i, key: i.w.key })));
   // In place of an average rating (it sits near ★4 and says little): the grape or country you rate best.
   const fav = favourite(all.map((i) => ({ grapes: i.w.grapes ?? [], country: i.w.country, rating: i.rating })));
   const today = fmtDate(new Date(), { weekday: "short", day: "numeric", month: "short" });
@@ -179,7 +180,7 @@ export function Home() {
       <header className="mag-mast top">
         <span className="row gap-8" style={{ alignItems: "center" }}><LogoMark size={46} /><Wordmark size={44} /></span>
         <div className="row gap-10" style={{ alignItems: "center" }}>
-          <span className="mag-mast-side">{tr("The cellar")}<br />{today}</span>
+          <span className="mag-mast-side">{today}</span>
           <Link to="/settings" aria-label={tr("Settings")} className="row" style={{ color: "var(--text)", width: 36, height: 44, justifyContent: "flex-end" }}>
             <GearIcon />
           </Link>
@@ -187,14 +188,24 @@ export function Home() {
       </header>
       <SavedBanner />
 
-      {lastItem && lastT ? (
-        <Link to={`/wine/${encodeURIComponent(lastItem.w.key)}?v=${lastT.year}`} className="mag-cover" aria-label={tr("Last tasted: {wine}", { wine: `${lastItem.w.winery} ${lastItem.w.name}` })}>
-          <Sunset type={lastItem.w.type} height={236}>
-            <span className="kicker">{tr("Last tasted")}{lastItem.w.region ? ` · ${lastItem.w.region}` : lastItem.w.country ? ` · ${countryName(lastItem.w.country)}` : ""}</span>
-            <h2 className="cover-title"><CoverTitle name={lastItem.w.name} />{lastT.year ? <>, {vintageLabel(lastT.year)}</> : null}</h2>
-            <span className="cover-by">{lastItem.w.winery}</span>
+      {next ? (
+        <Link to={`/wine/${encodeURIComponent(next.item.w.key)}${next.item.lastYear !== null ? `?v=${next.item.lastYear}` : ""}`} className="mag-cover"
+          aria-label={tr("Next to open: {wine}", { wine: `${next.item.w.winery} ${next.item.w.name}` })}>
+          <Sunset type={next.item.w.type} height={236}>
+            <span className="kicker">{tr("Next to open")} · {tr("from your bottles")}</span>
+            <h2 className="cover-title"><CoverTitle name={next.item.w.name} />{next.item.lastYear ? <>, {vintageLabel(next.item.lastYear)}</> : null}</h2>
+            <span className="cover-by">{next.item.w.winery} · {
+              next.why.kind === "soon" ? tr("drink by {year}", { year: next.why.year })
+                : next.why.kind === "past" ? tr("past its window ({year})", { year: next.why.year })
+                  : next.why.kind === "best" ? tr("your best in stock, ★{n}", { n: num(next.why.rating) })
+                    : plural(next.why.bottles, "1 bottle waiting", "{n} bottles waiting")}</span>
           </Sunset>
         </Link>
+      ) : all.length > 0 ? (
+        <Sunset height={200}>
+          <span className="kicker">{tr("Your wines")}</span>
+          <h2 className="cover-title">{plural(all.length, "1 wine", "{n} wines")},<br /><i>{plural(countries, "1 country", "{n} countries")}</i></h2>
+        </Sunset>
       ) : (
         <Sunset height={210}>
           <h2 className="cover-title">{tr("Have you tasted this wine?")}</h2>
@@ -219,14 +230,12 @@ export function Home() {
         document.getElementById("cellar-filters")?.scrollIntoView({ behavior: "smooth", block: "start" });
       }} />}
 
-      {lastItem && lastT && (
-        <Link to={`/wine/${encodeURIComponent(lastItem.w.key)}/taste?v=${lastT.year}&id=${lastT.id}`} className="mag-story">
-          <div style={{ width: 84, flexShrink: 0 }}><MiniFace item={lastItem} /></div>
-          <div className="stack gap-6 grow">
-            <p className="dropcap" dir="auto">{storyText(lastT)}</p>
-            <span className="hand gold" style={{ fontSize: 21, lineHeight: 1 }}>{stars(lastT.rating)} {tr(ratingWord(lastT.rating)).toLowerCase()}</span>
-            <span className="tiny muted">{plural(tastings, "1 tasting in your notebook", "{n} tastings in your notebook")}</span>
-          </div>
+      {latest && (
+        <Link to={`/wine/${encodeURIComponent(latest.w.key)}${latest.lastYear !== null ? `?v=${latest.lastYear}` : ""}`} className="latest-line">
+          <span className="latest-dot" aria-hidden="true" />
+          <span className="grow" dir="auto"><b>{tr("Latest")}:</b> {latest.w.winery} {latest.w.name}{latest.lastYear ? ` ${vintageLabel(latest.lastYear)}` : ""}
+            {latest.rating !== null && <span className="gold"> · {stars(latest.rating)}</span>}
+            <span className="muted"> · {fmtDate(addedAt(latest).slice(0, 10), { day: "numeric", month: "short" })}</span></span>
         </Link>
       )}
 
@@ -286,11 +295,11 @@ export function Home() {
       {all.length > 0 && shown.length === 0 && <p className="pad muted small" style={{ paddingTop: 20 }}>{tr("None here yet.")}</p>}
       {view === "labels" ? (
         <div className="wall" style={{ padding: "22px 24px 8px" }}>
-          {shown.map((i) => <LabelCard key={i.w.key} item={i} />)}
+          {shown.map((i) => <LabelCard key={i.w.key} item={i} isNew={i === latest} />)}
         </div>
       ) : shown.length > 0 && (
         <div style={{ padding: "16px 20px 8px" }}>
-          {view === "list" ? <CellarList items={shown} /> : <CellarByCountry items={shown} />}
+          {view === "list" ? <CellarList items={shown} newKey={latest?.w.key} /> : <CellarByCountry items={shown} newKey={latest?.w.key} />}
         </div>
       )}
 
@@ -356,18 +365,6 @@ function stars(r: number) {
   return "★".repeat(Math.floor(r)) + (r % 1 ? "½" : "");
 }
 
-/** The tasting as a sentence: the note, or the aromas and the moment. */
-function storyText(t: Tasting): string {
-  if (t.notes?.trim()) return t.notes.trim();
-  const bits: string[] = [];
-  if (t.aromas.length) bits.push(t.finish
-    ? tr("{aromas}, with a {finish} finish.", { aromas: t.aromas.slice(0, 3).map((a) => tr(a)).join(", "), finish: tr(t.finish).toLowerCase() })
-    : `${t.aromas.slice(0, 3).map((a) => tr(a)).join(", ")}.`);
-  const moment = [t.occasion, t.place && tr("at {place}", { place: t.place }), t.people && tr("with {people}", { people: t.people })].filter(Boolean).join(" ");
-  if (moment) bits.push(moment.charAt(0).toUpperCase() + moment.slice(1) + ".");
-  const s = bits.join(" ");
-  return s ? s.charAt(0).toUpperCase() + s.slice(1) : tr("No notes yet. Tap to add what you noticed.");
-}
 
 /**
  * "3 bottles to drink soon": bottles you own whose drink-by year is this year or next, or already past.

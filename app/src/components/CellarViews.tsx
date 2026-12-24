@@ -27,7 +27,7 @@ export function setHomeView(v: HomeView) {
 }
 
 /** One wine as a row: small label, name, where from, and the stars, want or bottles. */
-export function WineRow({ item }: { item: CollItem }) {
+export function WineRow({ item, isNew }: { item: CollItem; isNew?: boolean }) {
   const { w } = item;
   const year = item.lastYear;
   const where = [w.region, countryName(w.country)].filter(Boolean).join(", ");
@@ -35,7 +35,7 @@ export function WineRow({ item }: { item: CollItem }) {
     <Link to={`/wine/${encodeURIComponent(w.key)}${year !== null ? `?v=${year}` : ""}`} className="wine-row">
       <LabelThumb item={item} size={40} />
       <div className="stack grow" style={{ minWidth: 0, gap: 2 }}>
-        <span className="wine-row-title" dir="auto">{w.winery} <i>{w.name}</i></span>
+        <span className="wine-row-title" dir="auto">{isNew && <span className="new-tag">{tr("New")}</span>}{w.winery} <i>{w.name}</i></span>
         <span className="tiny muted wine-row-sub">{[where, year !== null ? vintageLabel(year) : "", tr(w.type)].filter(Boolean).join(" · ")}</span>
         {(item.price || item.shop) && <span className="tiny muted wine-row-sub" dir="auto">{[item.price ? money(item.price) : "", item.shop].filter(Boolean).join(" · ")}</span>}
       </div>
@@ -51,12 +51,12 @@ export function WineRow({ item }: { item: CollItem }) {
   );
 }
 
-export function CellarList({ items }: { items: CollItem[] }) {
-  return <div className="wine-rows">{items.map((i) => <WineRow key={i.w.key} item={i} />)}</div>;
+export function CellarList({ items, newKey }: { items: CollItem[]; newKey?: string }) {
+  return <div className="wine-rows">{items.map((i) => <WineRow key={i.w.key} item={i} isNew={i.w.key === newKey} />)}</div>;
 }
 
 /** The list grouped by country, biggest first, each under its flag. */
-export function CellarByCountry({ items }: { items: CollItem[] }) {
+export function CellarByCountry({ items, newKey }: { items: CollItem[]; newKey?: string }) {
   const groups = new Map<string, CollItem[]>();
   for (const i of items) {
     const c = i.w.country || tk("Somewhere else");
@@ -71,7 +71,7 @@ export function CellarByCountry({ items }: { items: CollItem[] }) {
             <Flag t={regionTheme("", country === "Somewhere else" ? "" : country)} w={24} h={16} />
             <span>{country === "Somewhere else" ? tr(country) : countryName(country)}</span><span className="muted tiny" style={{ marginInlineStart: "auto" }}>{plural(list.length, "1 wine", "{n} wines")}</span>
           </h3>
-          <CellarList items={list} />
+          <CellarList items={list} newKey={newKey} />
         </section>
       ))}
     </div>
