@@ -124,8 +124,8 @@ function producers(m: Matcher): Map<string, Producer[]> {
     let p = seen.get(key);
     if (!p) {
       // Its own words: not Hebrew (the name in brackets), not generic ("winery", "bodega"), not a place or grape.
-      const need = [...new Set(tokens(e.winery).filter((t) => !/[\u05d0-\u05ea]/.test(t) && !GENERIC.has(t) && !/\d/.test(t)))];
-      const ok = need.length > 0 && need.every((t) => t.length >= 4) && need.join("").length >= 5 && !need.every((t) => common.has(t));
+      const need = producerWords(e.winery);
+      const ok = distinctive(need) && !need.every((t) => common.has(t));
       p = { need: ok ? need : [], wines: [] };
       seen.set(key, p);
       if (ok) { const l = byWord!.get(need[0]); if (l) l.push(p); else byWord!.set(need[0], [p]); }
@@ -134,6 +134,20 @@ function producers(m: Matcher): Map<string, Producer[]> {
   });
   producerCache.set(m, byWord);
   return byWord;
+}
+
+/** A producer's own words: not Hebrew (the name in brackets), not generic ("winery", "bodega", "château"). */
+function producerWords(winery: string): string[] {
+  return [...new Set(tokens(winery).filter((t) => !/[\u05d0-\u05ea]/.test(t) && !GENERIC.has(t) && !/\d/.test(t)))];
+}
+/** Enough to tell a producer by: one word of five letters or more ("carmel"), none under four ("Château de la Tour" is just "tour"). */
+const distinctive = (need: string[]) => need.length > 0 && need.every((t) => t.length >= 4) && need.some((t) => t.length >= 5);
+
+/** Was this producer's name read in full (its distinctive words, as read with some confidence)? */
+export function producerRead(winery: string, words: [string, number][]): boolean {
+  const need = producerWords(winery);
+  const have = new Set(words.filter(([, c]) => c >= 60).flatMap(([t]) => tokens(t)));
+  return distinctive(need) && need.every((t) => have.has(t));
 }
 
 /** Points for a producer's wines when its whole name was read (tuned: reports/20261224-recognition-free). */

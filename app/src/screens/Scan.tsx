@@ -14,6 +14,7 @@ import { logOutcome, logScan } from "../lib/scanLog";
 import { combine, needsReread } from "../lib/reread";
 import { useCollectionKeys, useStatuses } from "../lib/hooks";
 import { looksHebrew } from "../lib/labelLanguage";
+import { producerRead } from "../lib/recognize";
 import { photoPrints, rememberLabel, rememberPicture, seenPicture } from "../lib/labelMemory";
 import { search, type ScoredEntry } from "../lib/searchClient";
 import { checkWine, type WineCheck } from "../lib/notWine";
@@ -33,6 +34,9 @@ function hintText(h: NonNullable<Hint>): string {
 }
 
 const MATCH = 80; // same threshold as the recognition test
+// Below this, the best match is as likely a guess as right (on the 100 test labels, 17 of 53 wrong first
+// picks scored under it, and 7 of 47 right ones): the screen says it isn't sure.
+const UNSURE = 35;
 
 /** Claude, or when Claude can't be reached or isn't set up, the text reader on the phone. */
 async function readAnyway(photo: Blob, onFallback: (why: AiError) => void, onProgress?: (stage: "loading" | "reading", share: number) => void, label?: Blob): Promise<LabelReading> {
@@ -267,11 +271,14 @@ export function Scan() {
 
   const shown = hits ? [...strong, ...weak] : [];
   const hints = tellApart(shown);
+  // Nothing scored well: say so, lead with what was clearly read (the producer), and call the list guesses.
+  const unsure = !!hits && strong.length === 0 && (hits[0]?.score ?? 0) < UNSURE;
+  const readProducer = unsure && reading?.onDevice && draft?.producer && producerRead(draft.producer, reading.readerWords ?? []) ? draft.producer : undefined;
 
   return (
     <div className="screen">
       <div className="pad top row gap-12" style={{ justifyContent: "space-between" }}>
-        <h1 className="display" style={{ fontSize: 30 }}>{!reading ? tr("Reading the label") : notWine && !showAnyway ? tr("Not a wine?") : tr("Is this it?")}</h1>
+        <h1 className="display" style={{ fontSize: 30 }}>{!reading ? tr("Reading the label") : notWine && !showAnyway ? tr("Not a wine?") : unsure ? tr("Not sure. Is it one of these?") : tr("Is this it?")}</h1>
         <Link to="/" className="icon-btn" aria-label={tr("Close")} style={{ background: "var(--surface)" }}><CloseIcon /></Link>
       </div>
 
@@ -348,6 +355,27 @@ export function Scan() {
 
         {hits && (!notWine || showAnyway) && (
           <>
+            {readProducer && (
+              <div className="card stack gap-8">
+                <span>{tr("We read “{producer}” on the label.", { producer: readProducer })}</span>
+                <span className="small muted">{tr("Its wines that we know come first below. If yours isn't one of them, add it.")}</span>
+                <Link to={privateLink()} className="btn primary" style={{ alignSelf: "flex-start", height: 40 }} onClick={() => {
+                  if (!photoId) return;
+                  outcome.current = "done";
+                  void logOutcome(photoId, { outcome: "private" });
+                }}><PlusIcon /> {tr("Add this wine")}</Link>
+              </div>
+            )}
+            {unsure && !readProducer && (
+              <div className="notice stack gap-8">
+                <span className="small">{tr("The label was hard to read, so these are guesses. A closer photo in good light, or the name typed, works better.")}</span>
+                <div className="row gap-8" style={{ flexWrap: "wrap" }}>
+                  <Link to="/capture" className="btn" style={{ height: 40 }}><CameraIcon s={16} /> {tr("Take another photo")}</Link>
+                  <Link to="/" className="btn" style={{ height: 40 }}>{tr("Type the name instead")}</Link>
+                </div>
+              </div>
+            )}
+            {unsure && shown.length > 0 && <span className="caps">{tr("Guesses")}</span>}
             {strong.length > 0 && <span className="caps">{strong.length === 1 ? tr("Match") : tr("Matches")}</span>}
             {strong.length === 0 && !reading?.onDevice && <div className="notice">{tr("No sure match in the wine list. It may be missing from it, or the photo was hard to read.")}</div>}
             {shown.length > 1 && hints.some(Boolean) && <span className="small muted">{tr("Not sure which? Under each wine: what to look for on the bottle.")}</span>}
