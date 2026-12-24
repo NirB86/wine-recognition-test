@@ -875,6 +875,7 @@ const d: Record<string, string> = {
   "This is not a Cépage (or Vendange) export.": "Ce n'est pas un export Cépage (ou Vendange).",
   "This is your own invite: send it to a friend.": "C'est votre propre invitation : envoyez-la à un ami.",
   "This link doesn't open": "Ce lien ne s'ouvre pas",
+  "This may not be a wine label. If it is, check the guesses below.": "Ce n’est peut-être pas une étiquette de vin. Si c’en est une, vérifiez les suppositions ci-dessous.",
   "This one shows best at {temp}.": "Celui-ci s'exprime le mieux à {temp}.",
   "This one shows best at {temp}. Next time take it out of the fridge a little earlier, or warm the glass in your hands: too cold hides the fruit.": "Celui-ci s'exprime le mieux à {temp}. La prochaine fois, sortez-le du réfrigérateur un peu plus tôt, ou réchauffez le verre dans vos mains : trop froid, il cache le fruit.",
   "This photo couldn't be sent to Claude. Try another, or type the name.": "Cette photo n'a pas pu être envoyée à Claude. Essayez-en une autre, ou tapez le nom.",

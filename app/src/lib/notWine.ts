@@ -45,6 +45,9 @@ const WINE_ABV = /\b(?:[89]|1[0-6])(?:[.,]\d)?\s?%\s?(?:vol|alc)/i;
 
 export interface WineCheck {
   wine: boolean;
+  /** Only the picture doubts it. On 148 real phone photos of wine the picture model said no to 45, so it
+   * never hides the guesses on its own: the screen shows them with a note. */
+  doubt?: true;
   /** A word that says what it is instead ("water"), when one was read. */
   instead?: string;
 }
@@ -68,6 +71,6 @@ export function checkWine(text: string, best: number | undefined, isWine?: boole
   const instead = words.find((w) => NOT_WINE.has(w));
   if (instead) return { wine: false, instead };
   // Nothing in the words either way: the picture decides; without it, weak matches only are as good as none.
-  if (picture != null) return { wine: picture >= WINE_PICTURE };
+  if (picture != null) return picture >= WINE_PICTURE ? { wine: true } : { wine: false, doubt: true };
   return { wine: (best ?? 0) >= 25 };
 }

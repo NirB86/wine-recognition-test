@@ -21,7 +21,7 @@ describe("is it a wine label?", () => {
 
   it("the picture decides when the words say nothing", () => {
     expect(checkWine("MARE ALTA", 93, undefined, 0.3).wine).toBe(true);
-    expect(checkWine("Dove Original Beauty Cream Bar", 43, undefined, 0.001).wine).toBe(false);
+    expect(checkWine("Dove Original Beauty Cream Bar", 43, undefined, 0.001)).toEqual({ wine: false, doubt: true });
     expect(checkWine("Head Shoulders Classic Clean", 38, undefined, null).wine).toBe(true); // no picture check: old rule
   });
 

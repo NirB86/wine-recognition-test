@@ -875,6 +875,7 @@ const d: Record<string, string> = {
   "This is not a Cépage (or Vendange) export.": "זה לא ייצוא של Cépage (או Vendange).",
   "This is your own invite: send it to a friend.": "זו ההזמנה שלכם: שלחו אותה לחברים.",
   "This link doesn't open": "הקישור הזה לא נפתח",
+  "This may not be a wine label. If it is, check the guesses below.": "ייתכן שזו לא תווית של יין. אם כן, בדקו את הניחושים למטה.",
   "This one shows best at {temp}.": "היין הזה במיטבו ב-{temp}.",
   "This one shows best at {temp}. Next time take it out of the fridge a little earlier, or warm the glass in your hands: too cold hides the fruit.": "היין הזה במיטבו ב-{temp}. בפעם הבאה כדאי להוציא אותו מהמקרר קצת קודם, או לחמם את הכוס בידיים: קר מדי מסתיר את הפרי.",
   "This photo couldn't be sent to Claude. Try another, or type the name.": "לא ניתן לשלוח את התמונה ל-Claude. אפשר לנסות אחרת, או להקליד את השם.",

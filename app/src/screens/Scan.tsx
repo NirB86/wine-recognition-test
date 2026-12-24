@@ -272,13 +272,15 @@ export function Scan() {
   const shown = hits ? [...strong, ...weak] : [];
   const hints = tellApart(shown);
   // Nothing scored well: say so, lead with what was clearly read (the producer), and call the list guesses.
+  // A firm "not a wine" (a word like "water", or nothing read) hides the guesses; a doubt from the picture only adds a note.
+  const blocked = !!notWine && !showAnyway && !(notWine.doubt && hits?.length);
   const unsure = !!hits && strong.length === 0 && (hits[0]?.score ?? 0) < UNSURE;
   const readProducer = unsure && reading?.onDevice && draft?.producer && producerRead(draft.producer, reading.readerWords ?? []) ? draft.producer : undefined;
 
   return (
     <div className="screen">
       <div className="pad top row gap-12" style={{ justifyContent: "space-between" }}>
-        <h1 className="display" style={{ fontSize: 30 }}>{!reading ? tr("Reading the label") : notWine && !showAnyway ? tr("Not a wine?") : unsure ? tr("Not sure. Is it one of these?") : tr("Is this it?")}</h1>
+        <h1 className="display" style={{ fontSize: 30 }}>{!reading ? tr("Reading the label") : blocked ? tr("Not a wine?") : unsure ? tr("Not sure. Is it one of these?") : tr("Is this it?")}</h1>
         <Link to="/" className="icon-btn" aria-label={tr("Close")} style={{ background: "var(--surface)" }}><CloseIcon /></Link>
       </div>
 
@@ -338,7 +340,7 @@ export function Scan() {
           </div>
         )}
 
-        {hits && notWine && !showAnyway && (
+        {hits && blocked && (
           <div className="notice stack gap-10">
             <span style={{ fontWeight: 600 }}>{tr("This doesn't look like a wine label.")}</span>
             <span className="small">{notWine.instead
@@ -353,8 +355,9 @@ export function Scan() {
           </div>
         )}
 
-        {hits && (!notWine || showAnyway) && (
+        {hits && !blocked && (
           <>
+            {notWine?.doubt && !showAnyway && <div className="notice small">{tr("This may not be a wine label. If it is, check the guesses below.")}</div>}
             {readProducer && (
               <div className="card stack gap-8">
                 <span>{tr("We read “{producer}” on the label.", { producer: readProducer })}</span>
