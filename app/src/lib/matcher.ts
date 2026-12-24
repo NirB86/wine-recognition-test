@@ -50,6 +50,7 @@ export interface Hit {
 }
 
 const GENERIC_CAP = 0.5; // most a generic word's rarity adds
+export const SHORT_CAP = { value: 3 }; // most a two- or three-letter word's rarity adds
 const GENERIC_SHARE = 0.3; // a generic word's share in precision
 const ADDED_PENALTY = 2; // score points; enough to settle near ties, not to hide a better-read wine
 const MAX_SET = 20000; // ignore words this common when picking candidates (e.g. "red")
@@ -128,7 +129,11 @@ export class Matcher {
 
   /** How much a word counts: rare words most; generic label words (Reserva, Classico…) barely. */
   private weightOf(word: string): number {
-    return 1 + (GENERIC.has(word) ? Math.min(this.rarity(word), GENERIC_CAP) : this.rarity(word));
+    if (GENERIC.has(word)) return 1 + Math.min(this.rarity(word), GENERIC_CAP);
+    // Two or three letters: mostly misread fragments on a phone ("ya", "jar"), which look rare only
+    // because few names hold them. Counted, but never as much as a real name (reports/20261224-recognition-free).
+    if (word.length <= 3) return 1 + Math.min(this.rarity(word), SHORT_CAP.value);
+    return 1 + this.rarity(word);
   }
 
   grapesIn(toks: string[]): Set<string> {
@@ -221,6 +226,12 @@ export class Matcher {
     }
     const precision = (100 * matched) / total;
     return [coverageWeight * recall + (1 - coverageWeight) * precision, recall];
+  }
+
+  /** One wine's word score for a query, as search() gives it before country, colour and grape checks. */
+  scoreOf(query: string, index: number): number {
+    const s = this.score(tokens(query), index, 0.85)[0] - 15 * conflicts(tokens(query), this.full[index]);
+    return Math.round(Math.min(s, 100) * 10) / 10;
   }
 
   /** How fully the query is found in one wine (0-100). */

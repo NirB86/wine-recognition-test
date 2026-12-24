@@ -20,6 +20,7 @@ export interface LabelReading {
   readerWords?: [string, number][];
   /** On-device reading: the English reader found nothing, these are Hebrew words only. */
   hebrewOnly?: boolean;
+  hebrewSeen?: boolean; // Hebrew letters read on the label, though no known name: likely an Israeli wine
 }
 
 export const WINE_COLOURS = [tk("Red"), tk("White"), tk("Rosé"), tk("Orange"), tk("Sparkling"), tk("Dessert"), tk("Fortified")] as const;

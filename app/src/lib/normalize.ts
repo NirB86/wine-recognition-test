@@ -71,6 +71,7 @@ export function ratio(a: string, b: string): number {
 /** How well a query word matches a wine's word (0-100). */
 export function wordSim(q: string, c: string): number {
   if (q === c) return 100;
+  if (q.length <= 2 || c.length <= 2) return 0; // "ya" is not a misreading of "yao": too short to tell
   if (q.length >= 3 && c.startsWith(q)) return 95;
   if (c.length >= 5 && q.startsWith(c) && q.length - c.length <= 1) return 90; // plural / stray letter
   const r = ratio(q, c);

@@ -79,3 +79,31 @@ in the top 5), and no confident wrong pick is added.
   you, or friends, have seen before, and with well-known wines on near ties.
 
 The scripts in `scripts/` were run from a scratch folder; their paths point there.
+
+## Later the same day: clues in order (after a real Carmel "Vino" scan went wrong)
+
+A phone scan read "CARMEL VINO ya jar yao wn 2025" and offered Yao Ming, Jaro and a Pommard. Carmel's
+wines are in the list (its "Vino" isn't), but the stray letters each matched another wine's name as well as
+"carmel" matched Carmel's, and the Hebrew on the label ("לבן חצי יבש") was ignored because it held no
+known name. Matching now takes the clues in order:
+
+1. **The text, producer first.** A producer whose whole name is read lifts its wines by 5 points; the
+   words of the cuvée rank them. Two- and three-letter words weigh at most a little (they are mostly
+   misread fragments), and a two-letter word matches only exactly ("ya" is not "yao").
+2. **The label's language.** Words only one language uses ("vinho", "imbottigliato", "mis en bouteille",
+   "trocken", "bodega") point to its countries (`lib/labelLanguage.ts`); Hebrew letters point to Israel, now
+   even when no known name is among them. A clue worth up to 8 points, not a filter. On the 100 test
+   labels it spoke on 12 and was right on 11 (the 12th, a Brazilian "vinho", still gives Brazil some weight).
+   The Hebrew reader ran on 91 of the English labels and took Hebrew as a clue on 1, which changed nothing.
+3. **The picture**, against labels confirmed before (above). Recognising the logo of a producer nobody has
+   photographed would need a library of logos, which there isn't.
+
+| | right first | top 5 |
+| --- | --- | --- |
+| 100 test labels in the app, before | 48 | 60 |
+| after | 47 | 62 |
+| re-scans of labels seen before, all clues | 70 | 75 |
+
+The Carmel reading now gives Carmel's wines first (`scripts/carmel.ts`). The first, blurrier reading of that
+bottle ("CARMEY ... carman") still doesn't: no producer came through. Two Carmel names carried English typed
+on a Hebrew keyboard ("בשרצקך" for "carmel"); `scripts/fix_hebrew_layout.py` removed those words.

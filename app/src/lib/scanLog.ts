@@ -11,7 +11,9 @@ export interface ScanEntry {
   why?: string; // why the phone read it, or why it failed
   read: string; // what was read, shortened
   seen?: { key: string; like: number }; // the picture looked like a label confirmed before (lib/labelPrint.ts)
-  words?: [string, number][]; // phone reader: every word read and how sure it was (0-100), for learning and review
+  words?: [string, number][];
+  he?: [string, number][]; // Hebrew words read, when the Hebrew reader ran
+  hebrewSeen?: boolean; // Hebrew counted as a sign of an Israeli wine // phone reader: every word read and how sure it was (0-100), for learning and review
   vintage: number | null;
   suggestions: { key: string; name: string; score: number }[];
   readMs?: number; // time to read the label (and match it)

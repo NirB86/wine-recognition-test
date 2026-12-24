@@ -13,6 +13,7 @@ import { handoff } from "../lib/handoff";
 import { logOutcome, logScan } from "../lib/scanLog";
 import { combine, needsReread } from "../lib/reread";
 import { useCollectionKeys, useStatuses } from "../lib/hooks";
+import { looksHebrew } from "../lib/labelLanguage";
 import { photoPrints, rememberLabel, rememberPicture, seenPicture } from "../lib/labelMemory";
 import { search, type ScoredEntry } from "../lib/searchClient";
 import { checkWine, type WineCheck } from "../lib/notWine";
@@ -124,16 +125,22 @@ export function Scan() {
         // or the reader was sure of fewer than two words. Used only when it finds two known names
         // (grape, winery, region...), so English labels are left as they were (reports/20261223-hebrew).
         let hebrew = false;
+        let heRead: [string, number][] | undefined;
         const sure = (r.readerWords ?? []).filter(([t, c]) => c >= 80 && /\p{L}{3,}/u.test(t)).length;
         if (r.hebrewOnly) hebrew = true;
         else if (r.onDevice && ((h[0]?.score ?? 0) < MATCH || sure < 2)) {
           try {
             const hw = await readHebrewOnDevice(small, onProgress, label);
+            heRead = hw;
             const heText = hw.map(([t]) => t).join(" ");
             if (readHebrew(heText, { misread: true }).text.split(" ").filter(Boolean).length >= 2) {
               r = { ...r, wine_name: `${heText} ${r.wine_name}`.trim(), readerWords: [...(r.readerWords ?? []).filter(([, c]) => c >= 85), ...hw] };
               h = await search.matchReading(r, inColl);
               hebrew = true;
+            } else if (looksHebrew(hw)) {
+              // Hebrew on the label, though no name we know ("לבן חצי יבש"): most likely an Israeli wine.
+              r = { ...r, hebrewSeen: true };
+              h = await search.matchReading(r, inColl);
             }
           } catch { /* keep the English reading */ }
         }
@@ -173,7 +180,7 @@ export function Scan() {
         void logScan({
           id: photoId, at, source: label ? "camera" : "photo", reader: r.onDevice ? "phone" : "claude", why: why?.message,
           read: (r.onDevice ? r.wine_name : `${r.producer} ${r.wine_name}`).slice(0, 160), vintage: r.vintage ?? null,
-          words: r.onDevice ? r.readerWords?.slice(0, 120) : undefined,
+          words: r.onDevice ? r.readerWords?.slice(0, 120) : undefined, he: heRead?.slice(0, 40), hebrewSeen: r.hebrewSeen || undefined,
           suggestions: h.slice(0, 5).map((x) => ({ key: x.key, name: `${x.winery} ${x.name}`, score: Math.round(x.score) })),
           readMs, totalMs: Date.now() - t0, outcome: "pending", reread, seen: seen ? { key: seen.key, like: Math.round(seen.like * 100) / 100 } : undefined, hebrew: hebrew || undefined, firstScore, notWine: !check.wine || undefined, picture: picture == null ? undefined : Math.round(picture * 1000) / 1000,
         });

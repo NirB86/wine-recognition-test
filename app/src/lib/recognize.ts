@@ -4,7 +4,8 @@ import type { Matcher, SearchOptions, WineEntry } from "./matcher";
 import { hasHebrew, readHebrew } from "./hebrewNames";
 import type { LabelReading } from "./types";
 import { labelWords, recall, type Learned } from "./learned";
-import { tokens } from "./normalize";
+import { GENERIC, tokens } from "./normalize";
+import { languageHints } from "./labelLanguage";
 
 export interface ScoredEntry extends WineEntry {
   score: number;
@@ -50,14 +51,16 @@ export function nearBonus(e: WineEntry, prefs: Prefs): number {
   return b;
 }
 
-export function both(ctx: Ctx, query: string, opts: SearchOptions, prefs: Prefs): ScoredEntry[] {
+/** Search both lists. `boost`: points for a wine on top of its words (a clue like the label's language);
+ *  with it, more candidates are scored so a wine just outside the first few can move up. */
+export function both(ctx: Ctx, query: string, opts: SearchOptions, prefs: Prefs, boost?: (e: WineEntry) => number): ScoredEntry[] {
   const { xw, priv } = ctx;
   const out: ScoredEntry[] = [];
   for (const m of [priv, xw]) {
     if (!m) continue;
-    for (const h of m.search(query, { ...opts, limit: (opts.limit ?? 8) + 4 })) {
+    for (const h of m.search(query, { ...opts, limit: (opts.limit ?? 8) + (boost ? 25 : 4) })) {
       const e = m.entries[h.index];
-      out.push({ ...e, score: Math.min(100, h.score + nearBonus(e, prefs)), recall: h.recall });
+      out.push({ ...e, score: Math.min(100, h.score + nearBonus(e, prefs) + (boost?.(e) ?? 0)), recall: h.recall });
     }
   }
   out.sort((a, b) => b.score - a.score);
@@ -101,6 +104,67 @@ export function matchReading(ctx: Ctx, r: LabelReading, prefs: Prefs): ScoredEnt
   return [...out.values()].sort((a, b) => b.score - a.score).slice(0, Math.max(5, hits.length));
 }
 
+/** Points for wines from the country the label's language points to (lib/labelLanguage.ts), at full strength. */
+export const LANGUAGE = { points: 8 };
+
+// A producer read in full ("CARMEL"): its wines come up even when stray letters read around it
+// ("ya jar yao") each match some other wine's name as well. The producer is the surest word on a label.
+interface Producer { need: string[]; wines: number[] }
+const producerCache = new WeakMap<Matcher, Map<string, Producer[]>>();
+function producers(m: Matcher): Map<string, Producer[]> {
+  let byWord = producerCache.get(m);
+  if (byWord) return byWord;
+  byWord = new Map();
+  // Not a grape or country name ("Merlot", "Chile"). A region's name is allowed: "Carmel" is both.
+  const common = new Set<string>();
+  for (const e of m.entries) for (const n of [e.country, ...e.grapes]) for (const t of tokens(n)) common.add(t);
+  const seen = new Map<string, Producer>();
+  m.entries.forEach((e, i) => {
+    const key = `${e.winery}|${e.country}`;
+    let p = seen.get(key);
+    if (!p) {
+      // Its own words: not Hebrew (the name in brackets), not generic ("winery", "bodega"), not a place or grape.
+      const need = [...new Set(tokens(e.winery).filter((t) => !/[\u05d0-\u05ea]/.test(t) && !GENERIC.has(t) && !/\d/.test(t)))];
+      const ok = need.length > 0 && need.every((t) => t.length >= 4) && need.join("").length >= 5 && !need.every((t) => common.has(t));
+      p = { need: ok ? need : [], wines: [] };
+      seen.set(key, p);
+      if (ok) { const l = byWord!.get(need[0]); if (l) l.push(p); else byWord!.set(need[0], [p]); }
+    }
+    if (p.need.length) p.wines.push(i);
+  });
+  producerCache.set(m, byWord);
+  return byWord;
+}
+
+/** Points for a producer's wines when its whole name was read (tuned: reports/20261224-recognition-free). */
+export const PRODUCER = { bonus: 5 };
+
+function withProducers(ctx: Ctx, hits: ScoredEntry[], words: [string, number][], prefs: Prefs, lang: Map<string, number>): ScoredEntry[] {
+  const m = ctx.xw;
+  if (!m || !words.length || !PRODUCER.bonus) return hits;
+  const read = [...new Set(words.filter(([, c]) => c >= 60).flatMap(([t]) => tokens(t)))];
+  const have = new Set(read);
+  const byWord = producers(m);
+  const found: Producer[] = [];
+  for (const t of read)
+    for (const p of byWord.get(t) ?? []) if (p.need.every((w) => have.has(w)) && !found.includes(p)) found.push(p);
+  // Several producers read at once: a noisy reading, where a whole name can appear by chance. Leave it.
+  if (!found.length || found.length > 3) return hits;
+  const q = m.readerQuery(words);
+  const out = new Map(hits.map((h) => [h.key, h]));
+  for (const p of found) {
+    // The producer's wines, ranked among themselves by the words read (the cuvée's name), lifted above
+    // wines matched only by stray letters.
+    const scored = p.wines.map((i) => {
+      const e = m.entries[i];
+      const s = m.scoreOf(q, i) + PRODUCER.bonus + nearBonus(e, prefs) + LANGUAGE.points * (lang.get(e.country) ?? 0);
+      return { ...e, score: Math.min(100, s), recall: m.recallOf(q, i) };
+    }).sort((a, b) => b.score - a.score).slice(0, 5);
+    for (const e of scored) if ((out.get(e.key)?.score ?? -1) < e.score) out.set(e.key, e);
+  }
+  return [...out.values()].sort((a, b) => b.score - a.score).slice(0, Math.max(5, hits.length));
+}
+
 function matchWords(ctx: Ctx, r: LabelReading, prefs: Prefs): ScoredEntry[] {
   const { xw, priv } = ctx;
   const opts: SearchOptions = {
@@ -109,6 +173,9 @@ function matchWords(ctx: Ctx, r: LabelReading, prefs: Prefs): ScoredEntry[] {
   // Words read on the phone: drop the noise (words with nothing like them in either list), then a plain
   // search, which does best with them (reports/20261222-ocr).
   if (r.onDevice) {
+    // Clue 1, the text: the words read, and a producer read in full. Clue 2, the label's language.
+    const lang = languageHints(r.readerWords ?? [], r.hebrewSeen);
+    const boost = (e: WineEntry) => LANGUAGE.points * (lang.get(e.country) ?? 0);
     const q = r.readerWords?.length
       ? [...new Set([priv, xw].flatMap((m) => (m ? m.readerQuery(r.readerWords!).split(" ") : [])).filter(Boolean))].join(" ")
       : "";
@@ -122,9 +189,11 @@ function matchWords(ctx: Ctx, r: LabelReading, prefs: Prefs): ScoredEntry[] {
       const ownWords = priv.readerQuery(r.readerWords ?? []);
       const listWords = xw?.readerQuery(latin) ?? "";
       const q2 = [...new Set([ownWords, listWords, he.text].join(" ").split(" ").filter(Boolean))].join(" ");
-      return both(ctx, q2 || r.wine_name, { limit: 5, region: he.region, country: where, countryWeight: where ? 10 : 2 }, prefs);
+      lang.set("Israel", 1);
+      return withProducers(ctx, both(ctx, q2 || r.wine_name, { limit: 5, region: he.region, country: where, countryWeight: where ? 10 : 2 }, prefs, boost),
+        latin, prefs, lang);
     }
-    return both(ctx, q || r.wine_name, { limit: 5 }, prefs);
+    return withProducers(ctx, both(ctx, q || r.wine_name, { limit: 5 }, prefs, boost), r.readerWords ?? [], prefs, lang);
   }
   let best = both(ctx, `${r.producer} ${r.wine_name}`, { ...opts, coverageWeight: 0.7 }, prefs);
   if (!best.length || best[0].score < 90) {
