@@ -27,6 +27,8 @@ const NOISE = new Set(["product", "produce", "prodotto", "imbottigliato", "bottl
   "contains", "sulfites", "solfiti", "sulfitos", "vol", "alc", "ml", "cl", "lt", "estd", "since", "dal", "anno", "annata",
   "vendemmia", "cosecha", "millesime", "vintage", "fine", "wines", "vini", "vins", "vinos"]);
 
+/** Words that say what a wine is, not who made it: never enough on their own to name a producer. */
+const notProducer = (k: string) => GENERIC.has(k) || STOPWORDS.has(k) || NOISE.has(k) || /^\d+$/.test(k) || !!COUNTRY_WORDS[k] || COLOUR.some(([re]) => re.test(k));
 const title = (w: string) => (/^[\p{Lu}\d'’-]+$/u.test(w) && w.length > 2 ? w[0] + w.slice(1).toLowerCase() : w);
 
 export class Drafter {
@@ -42,7 +44,7 @@ export class Drafter {
     for (const g of t.grapes) { const k = norm(g); if (k.length >= 4) this.grapeByKey.set(k, g); }
     for (const w of t.wineries) {
       // Index each winery by its rarest-looking word: its longest distinctive word.
-      const ws = norm(w).split(" ").filter((x) => x.length >= 4 && !GENERIC.has(x) && !STOPWORDS.has(x) && !/^\d+$/.test(x));
+      const ws = norm(w).split(" ").filter((x) => x.length >= 4 && !notProducer(x));
       const key = ws.sort((a, b) => b.length - a.length)[0];
       if (!key) continue;
       const l = this.wineriesByWord.get(key);
@@ -85,13 +87,30 @@ export class Drafter {
     let producer = "", producerWords: string[] = [];
     keys.forEach((k) => {
       for (const w of this.wineriesByWord.get(k) ?? []) {
-        const need = norm(w).split(" ").filter((x) => !STOPWORDS.has(x) && !GENERIC.has(x) && !/^\d+$/.test(x));
-        if (need.every((x) => have.has(x)) && need.join(" ").length > producerWords.join(" ").length) { producer = w; producerWords = need; }
+        const need = norm(w).split(" ").filter((x) => !notProducer(x));
+        if (need.length && need.every((x) => have.has(x)) && need.join(" ").length > producerWords.join(" ").length) { producer = w; producerWords = need; }
       }
     });
     if (producer) {
       out.producer = producer;
       keys.forEach((k, i) => producerWords.includes(k) && used.add(i));
+    } else {
+      // Not in the list: a name printed with the year the house was founded ("Ippolito 1845",
+      // "Since 1902 Rossi") is the producer. Years before 1950 are never a vintage on a bottle for sale.
+      const raw = words.filter(([, c]) => c >= 70).map(([t]) => t.replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu, ""));
+      for (let j = 0; j < raw.length && !out.producer; j++) {
+        const y = Number(raw[j]);
+        if (!/^1[5-9]\d\d$/.test(raw[j]) || y >= 1950) continue;
+        for (const n of [j - 1, j + 1]) {
+          const k = norm(raw[n] ?? "");
+          const at = keys.indexOf(k);
+          if (k.length >= 3 && at >= 0 && !used.has(at) && !notProducer(k)) {
+            out.producer = n < j ? `${title(raw[n])} ${raw[j]}` : `${title(raw[n])}`;
+            used.add(at);
+            break;
+          }
+        }
+      }
     }
 
     // Name: what is left, without boilerplate, at most five words.

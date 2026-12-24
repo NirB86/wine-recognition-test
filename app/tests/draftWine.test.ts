@@ -20,6 +20,14 @@ describe("a private wine drafted from the words read", () => {
     expect(r).toMatchObject({ name: "Casa Nuova", producer: "", region: "Cirò Classico", country: "Italy", grapes: ["Gaglioppo"] });
   });
 
+  it("a producer not in the list: the name beside its founding year; a colour word is never a producer", () => {
+    const e = new Drafter({ wineries: ["Gran Rosso", "Scala"], regions: [{ name: "Cirò", country: "Italy" }], grapes: [] });
+    expect(e.draft(read("LIBER PATER CIRÒ GRAN ROSSO Denominazione di Origine Controllata CLASSICO SUPERIORE IPPOLITO 1845"))).toEqual({
+      name: "Liber Pater", producer: "Ippolito 1845", region: "Cirò", country: "Italy", type: "Red", grapes: [],
+    });
+    expect(e.draft(read("CASA NUOVA Cirò 2019")).producer).toBe("");
+  });
+
   it("ignores words read with low confidence", () => {
     expect(d.draft([["Ee", 30], ["MERLOT", 92], ["xq", 20], ["Galilee", 88], ["Yarden", 91]])).toMatchObject({
       name: "Yarden", region: "Galilee", country: "Israel", grapes: ["Merlot"],

@@ -1,6 +1,5 @@
 // Hebrew: the English text is the key. tests/i18n.test.ts checks every key the app uses is here.
 const d: Record<string, string> = {
-  "(non-commercial use)": "(לשימוש לא מסחרי)",
   "+ Drink by year": "+ לשתות עד שנה",
   "+ Vintage": "+ בציר",
   "+ Want to try": "+ רוצים לטעום",

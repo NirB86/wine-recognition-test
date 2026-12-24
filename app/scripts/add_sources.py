@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Add wines from two more open sources to public/data/wines.json, after X-Wines:
+"""Add wines from more open sources to public/data/wines.json, after X-Wines:
 
-  1. Wine Enthusiast reviews (winemag-data-130k-v2.csv, Kaggle / TidyTuesday 2019, CC BY-NC-SA 4.0:
-     non-commercial use only). Only facts are taken: winery, wine name, grape, region, country,
-     vintages. No scores or review text.
-  2. Open Food Facts wines (ODbL, credit "Open Food Facts"), filtered from the full product export:
+  1. Open Food Facts wines (ODbL, credit "Open Food Facts"), filtered from the full product export:
      python3 app/scripts/add_sources.py --off-filter wines.tsv   (streams the 1.5 GB export)
+  2. Only if asked: Wine Enthusiast reviews (winemag-data-130k-v2.csv, Kaggle / TidyTuesday 2019,
+     CC BY-NC-SA 4.0: NON-COMMERCIAL use only). Left out of the app since 24 Dec 2026 so the list can
+     be used commercially. Only facts are taken: winery, wine name, grape, region, country, vintages.
 
-  python3 app/scripts/add_sources.py winemag-data-130k-v2.csv wines.tsv
+  python3 app/scripts/add_sources.py wines.tsv
+  python3 app/scripts/add_sources.py wines.tsv --non-commercial-wine-enthusiast winemag-data-130k-v2.csv
 
 Wines already in X-Wines are skipped (same winery, and the name's distinctive words already in one
 of its wines). Each added wine gets a fixed id from a hash of its source and name, so keys in
@@ -29,6 +30,10 @@ from pathlib import Path
 OUT = Path(__file__).resolve().parent.parent / "public" / "data" / "wines.json"
 OFF_URL = "https://openfoodfacts-ds.s3.eu-west-3.amazonaws.com/en.openfoodfacts.org.products.csv.gz"
 csv.field_size_limit(10**9)
+
+WE_FLAG = "--non-commercial-wine-enthusiast"
+WE_CSV = sys.argv[sys.argv.index(WE_FLAG) + 1] if WE_FLAG in sys.argv else None
+OFF_TSV = sys.argv[1]
 
 if sys.argv[1:2] == ["--off-filter"]:
     keep = ["code", "product_name", "brands", "categories_tags", "origins", "countries_en"]
@@ -168,9 +173,9 @@ def add(origin, key, name, winery, region, country, wtype, grapes, vintages):
     return i
 
 
-# 1. Wine Enthusiast: one wine per winery + name + grape, with every vintage reviewed.
+# 1. Wine Enthusiast (only with WE_FLAG: non-commercial licence): one wine per winery + name + grape.
 we = collections.OrderedDict()
-for r in csv.DictReader(open(sys.argv[1], encoding="utf-8")):
+for r in (csv.DictReader(open(WE_CSV, encoding="utf-8")) if WE_CSV else []):
     if not r["winery"].strip():
         continue
     k = (norm(r["winery"]), norm(r["designation"]), norm(r["variety"]))
@@ -193,7 +198,7 @@ APPELLATIONS = [rg for rg, c in region_colour.items() if len(rg) >= 4 and sum(c.
 barcodes = {}
 seen = set()
 fallback = 0
-for r in csv.DictReader(open(sys.argv[2], encoding="utf-8"), delimiter="\t"):
+for r in csv.DictReader(open(OFF_TSV, encoding="utf-8"), delimiter="\t"):
     brand = (r["brands"] or "").split(",")[0].strip()
     name = re.sub(r"\s+", " ", r["product_name"] or "").strip()
     if not brand or not name or len(name) > 90:
@@ -233,7 +238,7 @@ for r in csv.DictReader(open(sys.argv[2], encoding="utf-8"), delimiter="\t"):
 data["count"] = len(C["id"])
 data["origins"] = ORIGIN
 data["barcodes"] = barcodes
-data["source"] = "X-Wines Full 100K (de Azambuja, Morais & Filipe, BDCC 2023); Wine Enthusiast reviews (CC BY-NC-SA 4.0); Open Food Facts (ODbL)"
+data["source"] = "X-Wines Full 100K (de Azambuja, Morais & Filipe, BDCC 2023); " + ("Wine Enthusiast reviews (CC BY-NC-SA 4.0); " if WE_CSV else "") + "Open Food Facts (ODbL)"
 OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
 print(f"Open Food Facts wines with colour unknown: {fallback}")
 print(f"{OUT}: {OUT.stat().st_size / 1e6:.1f} MB, {data['count']} wines; added {dict(added)}; {len(barcodes)} barcodes")

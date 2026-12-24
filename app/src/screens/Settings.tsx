@@ -229,8 +229,7 @@ export function Settings() {
         <section className="stack gap-8">
           <span className="eyebrow">{tr("About")}</span>
           <button className="btn link small" style={{ padding: 0, alignSelf: "flex-start" }} onClick={openGuide}>{tr("Show the welcome guide again")}</button>
-          <p className="small muted">{tr("Wine list:")}{" "}{ds.ready ? plural(ds.count, "1 wine", "{n} wines") : "…"}, {tr("from")}{" "}<a href="https://github.com/rogerioxavier/X-Wines" target="_blank" rel="noreferrer">X-Wines</a>,{" "}
-            <a href="https://www.kaggle.com/datasets/zynicide/wine-reviews" target="_blank" rel="noreferrer">Wine Enthusiast reviews</a> {tr("(non-commercial use)")},{" "}
+          <p className="small muted">{tr("Wine list:")}{" "}{ds.ready ? plural(ds.count, "1 wine", "{n} wines") : "…"}, {tr("from")}{" "}<a href="https://github.com/rogerioxavier/X-Wines" target="_blank" rel="noreferrer">X-Wines</a> (de Azambuja et al., 2023),{" "}
             <a href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a> (ODbL).{" "}{tr("Regions and wineries: Wikipedia. Map: © OpenStreetMap contributors.")}</p>
         </section>
       </div>

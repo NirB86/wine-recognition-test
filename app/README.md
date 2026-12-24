@@ -4,7 +4,7 @@ Cépage (French for a grape variety) is a phone web app (PWA) that answers "Have
 
 ## What it does
 
-- **Scan a label:** hold the bottle inside the bottle-shaped frame; it turns green when the label fills it. The phone reads the words itself (free, offline once loaded), checks it is a wine at all, and lists the closest wines. When it isn't sure, each wine shows **what to look for on the bottle** ("Look for “Ardanza”", "No “Gran” on the label"). Or type part of a name, in Latin letters or Hebrew. Both search all 161,137 wines of the wine list (X-Wines, Wine Enthusiast, Open Food Facts) on the phone, plus your private wines.
+- **Scan a label:** hold the bottle inside the bottle-shaped frame; it turns green when the label fills it. The phone reads the words itself (free, offline once loaded), checks it is a wine at all, and lists the closest wines. When it isn't sure, each wine shows **what to look for on the bottle** ("Look for “Ardanza”", "No “Gran” on the label"). Or type part of a name, in Latin letters or Hebrew. Both search all 107,368 wines of the wine list (X-Wines, Open Food Facts) on the phone, plus your private wines.
 - **Friends and sharing** (Settings → Friends and sharing; needs `supabase/community.sql`, run once in the SQL editor):
   - *Shared wine list:* wines you add and barcodes you teach are searchable by everyone (facts only, never who, ratings or notes). On by default; can be turned off.
   - *Friends:* send your invite link; once your friend accepts, each of you sees the other's stars (or stars and notes, or nothing: each person chooses) on the wine's screen, a "% same taste" and "friends loved" in the taste profile. Never place, people or photos.
@@ -90,17 +90,18 @@ npx supabase start   # then run supabase/schema.sql in its database
 SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=<anon key it prints> node tests/sync-e2e.cjs
 ```
 
-`public/data/wines.json` is the wine list in a compact form (25 MB, 3.7 MB compressed); the phone downloads it once and keeps it. It holds 161,137 wines:
+`public/data/wines.json` is the wine list in a compact form (20 MB, under 4 MB compressed); the phone downloads it once and keeps it. It holds 107,368 wines:
 
 | Source | Wines | Licence | What it brings |
 | --- | --- | --- | --- |
 | [X-Wines](https://github.com/rogerioxavier/X-Wines) Full | 100,646 | free (research dataset) | grapes, food, body, acidity, alcohol, vintages |
-| [Wine Enthusiast reviews](https://www.kaggle.com/datasets/zynicide/wine-reviews) | 53,769 | **CC BY-NC-SA 4.0: non-commercial only** | winery, wine, grape, region, reviewed vintages (no scores or review text) |
 | [Open Food Facts](https://world.openfoodfacts.org) | 6,722 | ODbL (credit, share-alike) | supermarket wines with barcodes; colour unknown for about a quarter |
 
-Wines already in X-Wines are skipped, and on a near tie the search prefers X-Wines, which knows more about each wine. If the app ever becomes commercial, the Wine Enthusiast rows must come out (run `build-data` and skip the second step).
+Wines already in X-Wines are skipped, and on a near tie the search prefers X-Wines, which knows more about each wine.
 
-To rebuild: `python ../get_data.py`, then `npm run build-data`, then `python3 scripts/add_sources.py winemag-data-130k-v2.csv off-wines.tsv`. The Wine Enthusiast CSV is on GitHub (`rfordatascience/tidytuesday`, 2019-05-28); `python3 scripts/add_sources.py --off-filter off-wines.tsv` streams the Open Food Facts export and keeps the wines.
+**Licences.** Open Food Facts allows any use, with credit, and the list built from it stays under ODbL. X-Wines has no formal licence: its page offers it "for wider free use" and requires citing the paper (de Azambuja, Morais & Filipe, BDCC 2023), which the app does in Settings and on each wine. Check that with its authors before commercial use. The 53,769 Wine Enthusiast wines (CC BY-NC-SA 4.0, non-commercial only) were taken out on 24 Dec 2026 (`scripts/drop_source.py "Wine Enthusiast"`) so the list can be used commercially. Wines people had already saved keep their details in their own cellar, still credited on the wine page. `add_sources.py` adds them back only with `--non-commercial-wine-enthusiast <csv>`.
+
+To rebuild: `python ../get_data.py`, then `npm run build-data`, then `python3 scripts/add_sources.py off-wines.tsv`, then `python3 scripts/merge_wineries.py --write`; `python3 scripts/add_sources.py --off-filter off-wines.tsv` streams the Open Food Facts export and keeps the wines.
 
 ## Code map
 

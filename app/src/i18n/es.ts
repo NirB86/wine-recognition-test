@@ -1,6 +1,5 @@
 // Spanish: the English text is the key. tests/i18n.test.ts checks every key the app uses is here.
 const d: Record<string, string> = {
-  "(non-commercial use)": "(uso no comercial)",
   "+ Drink by year": "+ Beber hasta (año)",
   "+ Vintage": "+ Añada",
   "+ Want to try": "+ Quiero probarlo",
