@@ -130,6 +130,9 @@ const typeSearch = async (text) => {
 
   await step('same vintage → tasted this vintage', async () => {
     await page.goto(BASE + '#/');
+    // the numbers band: no average; the grape you rated well is your favourite, and opens Find
+    await page.locator('.mag-band .fav', { hasText: 'Merlot' }).waitFor();
+    if (await page.locator('.mag-band', { hasText: /average/i }).count()) throw new Error('average still on home');
     await typeSearch('casa valduga origem merlot');
     await page.locator('.list-row', { hasText: 'Origem Merlot' }).first().click();
     await page.waitForURL(/#\/wine\//);

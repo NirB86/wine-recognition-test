@@ -18,8 +18,9 @@ import { savePhoto } from "../lib/db";
 import { useCollectionKeys, useDataset, useStatuses } from "../lib/hooks";
 import { search, type ScoredEntry } from "../lib/searchClient";
 import { useCollection, type CollItem } from "./Collection";
+import { favourite } from "../lib/favourite";
 import { onStatus, type SyncStatus } from "../lib/sync";
-import { compare, countryName, fmtDate, num, plural, tk, tr, money } from "../lib/i18n";
+import { compare, countryName, fmtDate, plural, tk, tr, money } from "../lib/i18n";
 
 // Remembers the search and filter for this visit. Some frames refuse storage: then it just forgets.
 const memo = {
@@ -168,8 +169,8 @@ export function Home() {
   // The cover story: the latest tasting.
   const lastItem = all.filter((i) => i.tastings.length).sort((a, b) => b.tastings[0].date.localeCompare(a.tastings[0].date) || b.last.localeCompare(a.last))[0];
   const lastT = lastItem?.tastings[0];
-  const rated = all.filter((i) => i.rating !== null);
-  const avg = rated.length ? rated.reduce((n, i) => n + (i.rating ?? 0), 0) / rated.length : null;
+  // In place of an average rating (it sits near ★4 and says little): the grape or country you rate best.
+  const fav = favourite(all.map((i) => ({ grapes: i.w.grapes ?? [], country: i.w.country, rating: i.rating })));
   const today = fmtDate(new Date(), { weekday: "short", day: "numeric", month: "short" });
 
   return (
@@ -205,7 +206,11 @@ export function Home() {
           <div><b>{all.length}</b>{all.length === 1 ? tr("wine") : tr("wines")}</div>
           <div><b>{inStock}</b>{inStock === 1 ? tr("bottle") : tr("bottles")}</div>
           <div><b>{countries}</b>{countries === 1 ? tr("country") : tr("countries")}</div>
-          <div><b>{avg !== null ? `★${num(Math.round(avg * 10) / 10)}` : "—"}</b>{tr("average")}</div>
+          {fav && (
+            <Link className="fav" to={`/find?${fav.kind}=${encodeURIComponent(fav.value)}`} aria-label={tr("Favourite: {what}", { what: fav.kind === "country" ? countryName(fav.value) : fav.value })}>
+              <b dir="auto">{fav.kind === "country" ? countryName(fav.value) : fav.value}</b>{tr("Favourite")}
+            </Link>
+          )}
         </div>
       )}
 

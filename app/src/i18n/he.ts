@@ -242,6 +242,8 @@ const d: Record<string, string> = {
   "Expert": "מקצועי",
   "Expert tasting": "טעימה מקצועית",
   "Extra features": "תכונות נוספות",
+  "Favourite": "המועדף",
+  "Favourite: {what}": "המועדף עליכם: {what}",
   "Feedback": "משוב",
   "Fig": "תאנה",
   "Filled in from the words on the label. Check each field before saving.": "מולא לפי המילים שעל התווית. בדקו כל שדה לפני השמירה.",

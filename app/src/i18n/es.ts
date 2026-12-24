@@ -242,6 +242,8 @@ const d: Record<string, string> = {
   "Expert": "Experto",
   "Expert tasting": "Cata experta",
   "Extra features": "Funciones extra",
+  "Favourite": "Favorito",
+  "Favourite: {what}": "Tu favorito: {what}",
   "Feedback": "Comentarios",
   "Fig": "Higo",
   "Filled in from the words on the label. Check each field before saving.": "Rellenado con las palabras de la etiqueta. Revisa cada campo antes de guardar.",
