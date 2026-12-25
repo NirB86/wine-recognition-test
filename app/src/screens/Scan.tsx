@@ -2,7 +2,7 @@
 // -> fuzzy match in X-Wines -> the user confirms wine and vintage.
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { CameraIcon, CloseIcon, PlusIcon } from "../components/Icons";
+import { CameraIcon, CheckIcon, CloseIcon, PlusIcon } from "../components/Icons";
 import { Photo, Spinner, colourDot } from "../components/bits";
 import { StatusBadge } from "./Home";
 import { AiError, readLabel, shrinkImage } from "../lib/ai";
@@ -22,6 +22,7 @@ import { winePicture } from "../lib/bottleCheck";
 import type { LabelReading } from "../lib/types";
 import { countryName, tk, tr } from "../lib/i18n";
 import { tellApart, type Hint } from "../lib/tellApart";
+import { norm } from "../lib/normalize";
 import type { Draft } from "../lib/draftWine";
 import { teachBarcode } from "../lib/barcode";
 
@@ -37,6 +38,18 @@ const MATCH = 80; // same threshold as the recognition test
 // Below this, the best match is as likely a guess as right (on the 100 test labels, 17 of 53 wrong first
 // picks scored under it, and 7 of 47 right ones): the screen says it isn't sure.
 const UNSURE = 35;
+/** The first three wines are one winery's and within this many points: the winery was read, not the wine. */
+const SAME_WINERY = { gap: 10 };
+/** The first wine is recognised: it scores at least min and leads the next by lead points. On 280 real phone
+ * photos 74 were marked so and 67 were right; 3 of the 7 others were the same wine listed under another name. */
+export const SURE = { min: 35, lead: 15 };
+export const leads = (h: { score: number }[]) => !!h[0] && h[0].score >= SURE.min && h[0].score - (h[1]?.score ?? 0) >= SURE.lead;
+/** A "look for" word of the first wine was read ("Vino" on a Carmel Vino label): the wine is known, not only its winery. */
+const hintRead = (h: Hint, read: string) => {
+  if (h?.kind !== "has") return false;
+  const got = new Set(norm(read).split(" "));
+  return norm(h.words).split(" ").some((w) => w.length >= 3 && got.has(w));
+};
 const BOTTLE_MIN = 25; // a bottle's best wine is offered from this score (the four bottles of a kitchen-table photo: 30-56)
 
 /** Claude, or when Claude can't be reached or isn't set up, the text reader on the phone. */
@@ -202,7 +215,7 @@ export function Scan() {
           ? checkWine(r.wine_name, h[0]?.score, undefined, picture, r.readerWords)
           : r.is_wine === false || !(h[0] && h[0].score >= MATCH) ? checkWine([r.producer, r.wine_name, ...(r.visible_text ?? [])].join(" "), h[0]?.score, r.is_wine, picture) : { wine: true };
         if (!check.wine && !bottles) setNotWine(check);
-        else if (h[0] && h[0].score >= MATCH) setPick(h[0]);
+        else if (h[0] && (h[0].score >= MATCH || (!bottles && check.wine && leads(h)))) setPick(h[0]);
         const why = fellBack as AiError | null;
         void logScan({
           id: photoId, at, source: label ? "camera" : "photo", reader: r.onDevice ? "phone" : "claude", why: why?.message,
@@ -298,12 +311,18 @@ export function Scan() {
   // A firm "not a wine" (a word like "water", or nothing read) hides the guesses; a doubt from the picture only adds a note.
   const blocked = !!notWine && !showAnyway && !(notWine.doubt && hits?.length);
   const unsure = !!hits && strong.length === 0 && (hits[0]?.score ?? 0) < UNSURE;
+  // The winery was read but not which of its wines (the name is often lower on the label, out of the photo):
+  // the first three are all the same winery's and close in score.
+  const oneWinery = !unsure && shown.length >= 3 && shown.slice(0, 3).every((h) => h.winery === shown[0].winery)
+    && shown[0].score - shown[2].score < SAME_WINERY.gap && !hintRead(hints[0], reading?.wine_name ?? "") ? shown[0].winery : undefined;
+  // One wine stands out: mark it as recognised, ready to confirm.
+  const sure = !notWine && !unsure && !oneWinery && !bottles && leads(shown) ? shown[0] : undefined;
   const readProducer = unsure && reading?.onDevice && draft?.producer && producerRead(draft.producer, reading.readerWords ?? []) ? draft.producer : undefined;
 
   return (
     <div className="screen">
       <div className="pad top row gap-12" style={{ justifyContent: "space-between" }}>
-        <h1 className="display" style={{ fontSize: 30 }}>{!reading ? tr("Reading the label") : bottles ? tr("{n} bottles in this photo. Which one?", { n: bottles }) : blocked ? tr("Not a wine?") : unsure ? tr("Not sure. Is it one of these?") : tr("Is this it?")}</h1>
+        <h1 className="display" style={{ fontSize: 30 }}>{!reading ? tr("Reading the label") : bottles ? tr("{n} bottles in this photo. Which one?", { n: bottles }) : blocked ? tr("Not a wine?") : unsure ? tr("Not sure. Is it one of these?") : oneWinery ? tr("Which {winery} wine?", { winery: oneWinery }) : sure ? tr("Recognized") : tr("Is this it?")}</h1>
         <Link to="/" className="icon-btn" aria-label={tr("Close")} style={{ background: "var(--surface)" }}><CloseIcon /></Link>
       </div>
 
@@ -400,10 +419,11 @@ export function Scan() {
                 </div>
               </div>
             )}
+            {oneWinery && <div className="notice small">{tr("We read “{winery}”, but not which of its wines. Check the wine's name or grape on the label (often under the winery's name), or photograph the whole front label.", { winery: oneWinery })}</div>}
             {unsure && shown.length > 0 && <span className="caps">{tr("Guesses")}</span>}
             {strong.length > 0 && <span className="caps">{strong.length === 1 ? tr("Match") : tr("Matches")}</span>}
             {strong.length === 0 && !reading?.onDevice && <div className="notice">{tr("No sure match in the wine list. It may be missing from it, or the photo was hard to read.")}</div>}
-            {shown.length > 1 && hints.some(Boolean) && <span className="small muted">{tr("Not sure which? Under each wine: what to look for on the bottle.")}</span>}
+            {!sure && shown.length > 1 && hints.some(Boolean) && <span className="small muted">{tr("Not sure which? Under each wine: what to look for on the bottle.")}</span>}
             <div className="list">
               {shown.map((h, i) => (
                 <button key={h.key} className="list-row" onClick={() => setPick(h)} aria-pressed={pick?.key === h.key}
@@ -411,10 +431,10 @@ export function Scan() {
                   <div className="bar" style={{ background: colourDot(h.type) }} />
                   <div className="grow stack gap-4">
                     <span style={{ fontWeight: 600 }}>{h.winery} {h.name}</span>
-                    <span className="tiny muted">{[[h.region, countryName(h.country)].filter(Boolean).join(", "), h.type && tr(h.type)].filter(Boolean).join(" · ")}{h.score < MATCH ? ` · ${tr("possible")}` : ""}</span>
+                    <span className="tiny muted">{[[h.region, countryName(h.country)].filter(Boolean).join(", "), h.type && tr(h.type)].filter(Boolean).join(" · ")}{h.score < MATCH && sure?.key !== h.key ? ` · ${tr("possible")}` : ""}</span>
                     {hints[i] && <span className="tiny gold">{hintText(hints[i]!)}</span>}
                   </div>
-                  <StatusBadge s={statuses.get(h.key)} />
+                  {sure?.key === h.key ? <span className="badge sure row gap-4"><CheckIcon s={12} />{tr("Recognized")}</span> : <StatusBadge s={statuses.get(h.key)} />}
                 </button>
               ))}
               <Link to={privateLink()} className="list-row" onClick={() => {
