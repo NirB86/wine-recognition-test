@@ -1,4 +1,4 @@
-winery	name	region	type	grapes
+winery	name	region	type	grapes	country
 Carmel (יקבי כרמל)	Selected Cabernet Sauvignon	Galilee	Red	Cabernet Sauvignon
 Carmel (יקבי כרמל)	Selected Merlot	Galilee	Red	Merlot
 Carmel (יקבי כרמל)	Selected Sauvignon Blanc	Galilee	White	Sauvignon Blanc
@@ -63,3 +63,6 @@ Vitkin-ויתקין	Carignan	Sharon	Red	Carignan/Cariñena
 Tzora Vineyards	Shoresh	Judean Hills	Red	
 Tzora Vineyards	Misty Hills	Judean Hills	Red	
 Clos de Gat	Sycra	Judean Hills	Red	
+Ramat Negev (רמת נגב)	Kadesh Barnea Rosé (קדש ברנע)	Negev	Rosé		
+Carmel (יקבי כרמל)	Vino (וינו)		White		
+Ashbel	Semi Dry White		White		-

@@ -36,10 +36,13 @@ for r in csv.DictReader(open(Path(__file__).with_name("israeli_wines.tsv"), enco
     h = zlib.crc32(f"il|{r['winery']}|{r['name']}".encode()) % 800_000_000 + 10_000_000
     while h in used: h += 1
     used.add(h)
+    # An optional country column: blank is Israel; "-" when the label doesn't say (Ashbel).
+    ctry = (r.get("country") or "").strip()
+    country = israel if not ctry else tid("country", "" if ctry == "-" else ctry)
     reg = tid("region", r["region"])
-    if d["regionCountry"][reg] is None: d["regionCountry"][reg] = israel
+    if r["region"] and d["regionCountry"][reg] is None: d["regionCountry"][reg] = country
     grapes = [g for g in r["grapes"].split(",") if g]
-    for k, v in [("id", h), ("name", r["name"]), ("winery", tid("winery", r["winery"])), ("region", reg), ("country", israel),
+    for k, v in [("id", h), ("name", r["name"]), ("winery", tid("winery", r["winery"])), ("region", reg), ("country", country),
                  ("type", tid("type", r["type"])), ("grapes", [tid("grape", g) for g in grapes]), ("food", []), ("abv", None),
                  ("body", tid("body", "")), ("acidity", tid("acidity", "")),
                  ("elaborate", tid("elaborate", "Varietal/100%" if len(grapes) == 1 else "")), ("vintages", []),
