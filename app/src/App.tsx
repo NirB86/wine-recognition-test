@@ -8,6 +8,7 @@ import { search } from "./lib/searchClient";
 import { Collection } from "./screens/Collection";
 import { Find } from "./screens/Find";
 import { Home } from "./screens/Home";
+import { GlassHome } from "./screens/GlassHome";
 import { MapScreen } from "./screens/Map";
 import { PrivateWine } from "./screens/PrivateWine";
 import { Scan } from "./screens/Scan";
@@ -67,7 +68,7 @@ function Shell() {
     window.addEventListener("cepage:prefs-from-account", f);
     return () => window.removeEventListener("cepage:prefs-from-account", f);
   }, []);
-  const tabs = pathname === "/" || pathname === "/collection" || pathname === "/more" || pathname === "/map";
+  const tabs = pathname === "/" || pathname === "/wines" || pathname === "/collection" || pathname === "/more" || pathname === "/map";
   return (
     <div className="app">
       {import.meta.env.VITE_PREVIEW && (
@@ -78,7 +79,8 @@ function Shell() {
       <ScrollTop />
       <FeedbackButton />
       <Routes key={prefsRev}>
-        <Route path="/" element={<Home />} />
+        <Route path="/" element={<GlassHome />} />
+        <Route path="/wines" element={<Home />} />
         <Route path="/collection" element={<Collection />} />
         <Route path="/map" element={<MapScreen />} />
         <Route path="/more" element={<More />} />
@@ -93,7 +95,7 @@ function Shell() {
         <Route path="/wine/:key" element={<WineCard />} />
         <Route path="/wine/:key/details" element={<WineCard />} />
         <Route path="/wine/:key/taste" element={<TastingForm />} />
-        <Route path="*" element={<Home />} />
+        <Route path="*" element={<GlassHome />} />
       </Routes>
       {tabs && <BottomNav />}
       <Welcome />

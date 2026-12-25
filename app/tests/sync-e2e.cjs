@@ -84,7 +84,7 @@ const count = (page, table) => page.evaluate((t) => new Promise((res) => {
   });
 
   await step('B: private wine is searchable and shows its photo', async () => {
-    await B.goto(BASE + '#/');
+    await B.goto(BASE + '#/wines?search=1');
     await B.fill('#q', 'cuvee sync test');
     await B.locator('.list-row', { hasText: 'Cuvee Sync Test' }).first().click();
     await B.getByText('Private wine (added by you)').waitFor();

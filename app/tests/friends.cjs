@@ -145,8 +145,8 @@ const syncAndWait = async (p, ms = 2500) => { await p.goto(B + '#/settings'); aw
   });
 
   await step('Ana\'s private wine: Ben finds it by name and by barcode, with her note', async () => {
-    await ben.goto(B); await ben.waitForTimeout(1000);
-    await ben.getByRole('button', { name: 'Search: have I tasted it?' }).click();
+    await ben.goto(B + '#/wines'); await ben.waitForTimeout(1000);
+    await ben.getByRole('button', { name: 'Search: have I tasted it?' }).or(ben.getByRole('button', { name: 'Type a name' })).first().click();
     await ben.getByLabel('Search wines: winery, wine or grape').fill('Liber Pater Ippolito');
     await ben.getByText('Liber Pater').first().waitFor({ timeout: 15000 });
     await ben.getByText('Liber Pater').first().click(); await ben.waitForTimeout(1500);

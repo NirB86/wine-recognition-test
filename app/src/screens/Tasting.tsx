@@ -85,7 +85,11 @@ export function TastingForm() {
       setYear(existing.year);
       setHalf(existing.rating % 1 !== 0);
       setOtherOpen(!!existing.aromaOther);
-    } else if (!editId) setT(blank(key, year ?? 0));
+    } else if (!editId) {
+      // From pouring the glass on Home (?r=4): the first question is already answered.
+      const r = Number(params.get("r"));
+      setT({ ...blank(key, year ?? 0), rating: [1.5, 3, 4, 5].includes(r) ? r : 0 });
+    }
   }, [existing, editId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading || !t) return <div className="screen pad top"><Spinner label={tr("Loading…")} /></div>;

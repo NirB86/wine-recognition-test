@@ -437,3 +437,45 @@ body.searching .feedback-tab { display: none; }
   background: radial-gradient(circle at 38% 32%, #c8464f, #8e1f2a 62%, #6d141e); color: #fbeee0; font: 700 8px/1 var(--sans); letter-spacing: 0.08em; text-transform: uppercase;
   box-shadow: 0 2px 5px rgba(40, 10, 15, 0.35), inset 0 0 0 2px rgba(255, 255, 255, 0.12); transform: rotate(-12deg); z-index: 2; }
 .new-tag { display: inline-block; margin-inline-end: 6px; padding: 1px 5px; background: var(--gold); color: #fbeee0; font: 700 9px/1.4 var(--sans); letter-spacing: 0.1em; text-transform: uppercase; vertical-align: 2px; }
+
+/* Home: the glass. One serif size for the wine's name, the sans for the rest (17 / 15 / 13). */
+.glass-home { background: var(--bg); }
+.glass-top { display: flex; justify-content: space-between; align-items: center; padding: calc(10px + env(safe-area-inset-top)) 12px 0 20px; }
+.glass-top .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; color: var(--text); }
+.glass-body { display: flex; flex-direction: column; gap: 12px; padding: 8px 20px 16px; }
+.glass-kicker { font-size: 13px; font-weight: 600; color: var(--gold); letter-spacing: 0; text-transform: none; }
+.glass-name { font-family: var(--serif); font-size: 28px; font-weight: 500; line-height: 1.1; letter-spacing: -0.01em; }
+.glass-sub, .glass-small { font-size: 13px; color: var(--muted); line-height: 1.4; }
+.glass-modes { display: flex; background: var(--surface-2); border-radius: 12px; padding: 4px; }
+.glass-modes button { flex: 1; height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-size: 15px; font-weight: 600; }
+.glass-modes button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(43, 38, 34, .12); }
+.glass-stage { display: flex; justify-content: center; }
+.wine-glass { color: var(--text); width: 200px; height: auto; max-height: 32dvh; outline-offset: 4px; border-radius: 12px; }
+.glass-bubble { animation: glass-rise 2.4s linear infinite; }
+@keyframes glass-rise { from { transform: translateY(0); opacity: .9; } to { transform: translateY(-90px); opacity: 0; } }
+.glass-say { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; min-height: 52px; }
+.glass-hint { font-size: 17px; font-weight: 600; }
+.glass-say .btn.primary { border-radius: 24px; box-shadow: none; height: 48px; padding: 0 22px; font-size: 15px; letter-spacing: 0; text-transform: none; }
+.aroma-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.aroma-pop { padding: 6px 12px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border-2); font-size: 13px; font-weight: 600; animation: aroma-in .45s ease-out; }
+@keyframes aroma-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.glass-guide { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border-2); }
+.glass-guide .btn.link, .btn.link.glass-help { font-size: 13px; letter-spacing: 0; text-transform: none; }
+.btn.link.glass-help { align-self: center; height: 36px; }
+.wine-glass[data-pointer]:focus, .wine-glass[data-pointer]:focus-visible { outline: none; }
+.glass-guide .btn.guide-scan { align-self: flex-start; margin-top: 6px; border-radius: 22px; box-shadow: none; height: 44px; padding: 0 20px; font-size: 15px; letter-spacing: 0; text-transform: none; }
+.shelf { margin-top: 4px; }
+.shelf-row { display: flex; justify-content: space-around; align-items: flex-end; gap: 4px; padding: 0 4px; }
+.bottle { width: 60px; min-height: 96px; border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px;
+  transition: transform .25s; color: var(--muted); }
+.bottle.on { transform: translateY(-10px); color: var(--gold); }
+.bottle.scan { color: var(--gold); }
+.bottle-name { font-size: 13px; font-weight: 600; max-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bottle.nudge svg { animation: nudge 1.2s ease-in-out infinite alternate; }
+@keyframes nudge { from { transform: translateY(0); } to { transform: translateY(-6px); } }
+.shelf-board { height: 10px; border-radius: 3px; background: #b08a5a; box-shadow: 0 3px 0 #8a6a42; }
+.shelf-links { justify-content: center; padding-top: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  .glass-bubble, .aroma-pop, .bottle.nudge svg { animation: none; }
+  .bottle { transition: none; }
+}

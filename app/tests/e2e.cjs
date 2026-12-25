@@ -44,17 +44,36 @@ const typeSearch = async (text) => {
     await guide.getByRole('button', { name: 'Start' }).click();
     await guide.waitFor({ state: 'detached' });
     await page.reload();
-    await page.getByRole('heading', { name: 'My cellar' }).waitFor();
+    await page.getByRole('heading', { name: 'Home', exact: true }).waitFor();
     await page.waitForTimeout(800);
     if (await guide.count()) throw new Error('guide shown again');
   });
 
-  await step('home loads', async () => {
+  await step('home loads: a practice glass that teaches swirl and pour', async () => {
     await page.goto(BASE);
-    await page.getByRole('heading', { name: 'My cellar' }).waitFor();
-    await page.getByText('Have you tasted this wine?').waitFor();
+    await page.getByRole('heading', { name: 'A practice glass' }).waitFor();
+    await page.getByText('Step 1 of 3').waitFor();
     await page.getByRole('button', { name: 'Scan a bottle' }).waitFor();
     await page.screenshot({ path: S + '01-home.png' });
+    // swirl: circles on the glass show smells to look for, and the tip moves on to step 2
+    const g = await page.locator('svg.wine-glass').boundingBox();
+    const cx = g.x + g.width / 2, cy = g.y + g.height * 0.38;
+    await page.mouse.move(cx + 40, cy); await page.mouse.down();
+    for (let a = 0; a < Math.PI * 7; a += 0.3) await page.mouse.move(cx + 40 * Math.cos(a), cy + 30 * Math.sin(a));
+    await page.mouse.up();
+    await page.getByText('Smells often found in this wine. Can you find them?').waitFor();
+    await page.getByText('Step 2 of 3').waitFor();
+    // pour to rate: full glass = loved it; practice saves nothing and leads to step 3, scanning
+    await page.getByRole('button', { name: 'Pour to rate' }).click();
+    await page.mouse.move(cx, g.y + g.height * 0.6); await page.mouse.down(); await page.mouse.move(cx, g.y + g.height * 0.1, { steps: 8 }); await page.mouse.up();
+    await page.getByText('Loved it', { exact: true }).waitFor();
+    await page.getByText('Step 3 of 3').waitFor();
+    await page.getByRole('button', { name: 'Scan a label' }).waitFor();
+    await page.screenshot({ path: S + '01a-home-practice.png' });
+    // the old home is now "My wines"
+    await page.goto(BASE + '#/wines');
+    await page.getByRole('heading', { name: 'My cellar' }).waitFor();
+    await page.getByText('Have you tasted this wine?').waitFor();
   });
 
   await step('More tab, feedback, install help', async () => {
@@ -129,8 +148,24 @@ const typeSearch = async (text) => {
     await page.screenshot({ path: S + '05b-winecard-full.png', fullPage: true });
   });
 
-  await step('same vintage → tasted this vintage', async () => {
+  await step('glass home: your wine on the shelf, pour to rate opens the tasting', async () => {
     await page.goto(BASE + '#/');
+    await page.getByRole('heading', { name: 'Origem Merlot' }).waitFor();
+    await page.getByRole('button', { name: /Pour Casa Valduga Origem Merlot/ }).waitFor();
+    await page.getByText('A Bordeaux glass. A wide bowl lets a red breathe.').waitFor();
+    await page.getByRole('button', { name: 'Pour to rate' }).click();
+    const glass = page.getByRole('slider');
+    await glass.focus();
+    await page.keyboard.press('ArrowDown'); // liked it (4) → it was OK
+    await page.getByRole('button', { name: 'Save: It was OK' }).click();
+    await page.waitForURL(/#\/wine\/[^/]+\/taste\?r=3/);
+    if (await page.getByRole('button', { name: 'It was OK', exact: true }).getAttribute('aria-pressed') !== 'true') throw new Error('rating not carried to the form');
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('heading', { name: 'Origem Merlot' }).waitFor();
+  });
+
+  await step('same vintage → tasted this vintage', async () => {
+    await page.goto(BASE + '#/wines');
     // the numbers band: no average; the grape you rated well is your favourite, and opens Find
     await page.locator('.mag-band .fav', { hasText: 'Merlot' }).waitFor();
     // no bottles yet: the cover is about your wines; the latest one is a line and a seal on its label
@@ -156,7 +191,7 @@ const typeSearch = async (text) => {
   });
 
   await step('scan without Claude reads the words on the phone', async () => {
-    await page.goto(BASE + '#/');
+    await page.goto(BASE + '#/wines');
     await page.setInputFiles('input[type=file]', LABEL);
     await page.getByText('Words read on this device').waitFor({ timeout: 60000 });
     await page.getByText('Read on this device. It finds about half of labels first time').waitFor();
@@ -174,7 +209,7 @@ const typeSearch = async (text) => {
   });
 
   await step('scan reads label, matches, asks vintage', async () => {
-    await page.goto(BASE + '#/');
+    await page.goto(BASE + '#/wines');
     await page.setInputFiles('input[type=file]', LABEL);
     await page.getByText('Origem Merlot').first().waitFor({ timeout: 30000 });
     await page.getByText('Vintage (optional)').waitFor();
@@ -199,7 +234,7 @@ const typeSearch = async (text) => {
   });
 
   await step('want to try + private wine', async () => {
-    await page.goto(BASE + '#/');
+    await page.goto(BASE + '#/wines');
     await typeSearch('Domaine Imaginaire Cuvee Zzyzx');
     await page.getByText(/private wine/).click();
     await page.getByLabel('Producer', { exact: true }).fill('Domaine Imaginaire');
@@ -217,7 +252,7 @@ const typeSearch = async (text) => {
   });
 
   await step('private wine found by typing', async () => {
-    await page.goto(BASE + '#/');
+    await page.goto(BASE + '#/wines');
     await typeSearch('imaginaire zzyzx');
     await page.locator('.list-row', { hasText: 'Zzyzx' }).first().waitFor();
   });
@@ -243,7 +278,7 @@ const typeSearch = async (text) => {
   });
 
   await step('label wall on home', async () => {
-    await page.goto(BASE + '#/');
+    await page.goto(BASE + '#/wines');
     const cancel = page.getByRole('button', { name: 'Cancel' });
     if (await cancel.isVisible()) await cancel.click();
     await page.getByRole('heading', { name: 'My cellar' }).waitFor();
@@ -254,7 +289,7 @@ const typeSearch = async (text) => {
   });
 
   await step('home views: list and by country', async () => {
-    await page.goto(BASE + '#/');
+    await page.goto(BASE + '#/wines');
     await page.getByRole('button', { name: /^All/ }).click();
     await page.getByRole('button', { name: 'List', exact: true }).click();
     await page.locator('.wine-row', { hasText: 'Origem Merlot' }).first().waitFor();
@@ -323,7 +358,7 @@ const typeSearch = async (text) => {
     await page.getByText('Ready to drink').waitFor();
     await page.getByText(/\$89 a bottle · from .?Wine Route/).waitFor();
     await page.screenshot({ path: S + '17-stock.png', fullPage: true });
-    await page.goto(BASE + '#/');
+    await page.goto(BASE + '#/wines');
     await page.getByRole('button', { name: 'In stock' }).click();
     await page.getByRole('link', { name: /2 bottles in stock/ }).waitFor();
     await page.getByText('2 bottles · worth about $178').waitFor();
@@ -345,7 +380,7 @@ const typeSearch = async (text) => {
     await page.getByLabel('Drink by').fill(thisYear);
     await page.locator('.sheet').getByRole('button', { name: 'Save', exact: true }).click();
     await page.getByText('Last year of its window').waitFor();
-    await page.goto(BASE + '#/');
+    await page.goto(BASE + '#/wines');
     // The reminder on home: tapping it shows those bottles; "Later" hides it until something else is due.
     const card = page.getByRole('button', { name: /2 bottles to drink soon.*Origem Merlot · this year/ });
     await card.waitFor();
@@ -549,7 +584,7 @@ const typeSearch = async (text) => {
   });
 
   await step('offline: app and search still work', async () => {
-    await page.goto(BASE);
+    await page.goto(BASE + '#/wines');
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.waitForTimeout(1500);
     await ctx.setOffline(true);

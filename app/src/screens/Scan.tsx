@@ -301,7 +301,7 @@ export function Scan() {
             {!reading && !error && slow && (
               <div className="stack gap-6" style={{ marginTop: 6 }}>
                 <span className="tiny muted">{tr("Taking a while? You don't have to wait.")}</span>
-                <Link to="/" className="btn" style={{ alignSelf: "flex-start", height: 40 }}>{tr("Type the name instead")}</Link>
+                <Link to="/wines?search=1" className="btn" style={{ alignSelf: "flex-start", height: 40 }}>{tr("Type the name instead")}</Link>
               </div>
             )}
             {reading?.onDevice && (
@@ -339,7 +339,7 @@ export function Scan() {
           <div className="notice error stack gap-8">
             <span>{error.message}</span>
             {error instanceof AiError && (error.kind === "setup" || error.kind === "auth") && <Link to="/settings">{tr("Open Settings")}</Link>}
-            <Link to="/">{tr("Type the name instead")}</Link>
+            <Link to="/wines?search=1">{tr("Type the name instead")}</Link>
           </div>
         )}
 
@@ -351,7 +351,7 @@ export function Scan() {
               : tr("No wine words could be read. Photograph the front label of a wine bottle, close up and in good light.")}</span>
             <div className="row gap-8" style={{ flexWrap: "wrap" }}>
               <Link to="/capture" className="btn primary" style={{ height: 40 }}><CameraIcon s={16} /> {tr("Take another photo")}</Link>
-              <Link to="/" className="btn" style={{ height: 40 }}>{tr("Type the name instead")}</Link>
+              <Link to="/wines?search=1" className="btn" style={{ height: 40 }}>{tr("Type the name instead")}</Link>
             </div>
             {hits.length > 0 && <button className="small muted" style={{ background: "none", border: 0, padding: 0, textDecoration: "underline", alignSelf: "flex-start" }}
               onClick={() => setShowAnyway(true)}>{tr("It is a wine: show the closest wines anyway")}</button>}
@@ -377,7 +377,7 @@ export function Scan() {
                 <span className="small">{tr("The label was hard to read, so these are guesses. A closer photo in good light, or the name typed, works better.")}</span>
                 <div className="row gap-8" style={{ flexWrap: "wrap" }}>
                   <Link to="/capture" className="btn" style={{ height: 40 }}><CameraIcon s={16} /> {tr("Take another photo")}</Link>
-                  <Link to="/" className="btn" style={{ height: 40 }}>{tr("Type the name instead")}</Link>
+                  <Link to="/wines?search=1" className="btn" style={{ height: 40 }}>{tr("Type the name instead")}</Link>
                 </div>
               </div>
             )}

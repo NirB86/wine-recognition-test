@@ -363,7 +363,7 @@ export function WineCard() {
                 ? tr("{wine} leaves your cellar, with its tastings ({n}), label photos and notes.", { wine: `${w.winery} ${w.name}`, n: tastings.length })
                 : tr("{wine} leaves your cellar, with its label photos and notes.", { wine: `${w.winery} ${w.name}` })}{" "}{tr("If you're signed in, it's removed from your account too. This can't be undone.")}</p>
             <button className="btn primary" style={{ background: "var(--danger)" }}
-              onClick={async () => { await deleteWine(w.key); nav("/", { replace: true }); }}>{tr("Remove from my cellar")}</button>
+              onClick={async () => { await deleteWine(w.key); nav("/wines", { replace: true }); }}>{tr("Remove from my cellar")}</button>
           </Sheet>
         )}
         {pickVintage && (

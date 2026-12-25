@@ -50,7 +50,8 @@ export function Home() {
   const canPaste = typeof navigator !== "undefined" && !!navigator.clipboard?.readText;
   const fileRef = useRef<HTMLInputElement>(null);
   const qRef = useRef<HTMLInputElement>(null);
-  const [open, setOpen] = useState(false);
+  // From the glass's search button (#/wines?search=1): open with the search view.
+  const [open, setOpen] = useState(() => /[?&]search=1/.test(location.hash));
   const searching = open || !!q;
   const ds = useDataset();
   const inColl = useCollectionKeys();
@@ -78,6 +79,7 @@ export function Home() {
   function closeSearch() {
     setQ("");
     setOpen(false);
+    if (/[?&]search=1/.test(location.hash)) nav(-1); // came from the glass: go back to it
   }
 
   // Hide the tab bar while searching: one less thing for the keyboard to push up.
