@@ -440,8 +440,11 @@ body.searching .feedback-tab { display: none; }
 
 /* Home: the glass. One serif size for the wine's name, the sans for the rest (17 / 15 / 13). */
 .glass-home { background: var(--bg); }
-.glass-top { display: flex; justify-content: space-between; align-items: center; padding: calc(10px + env(safe-area-inset-top)) 12px 0 20px; }
+.glass-top { display: flex; flex-wrap: wrap; row-gap: 8px; justify-content: space-between; align-items: center; padding: calc(10px + env(safe-area-inset-top)) 12px 0 20px; }
+.glass-what { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.shelf-cap { display: block; text-align: center; margin-bottom: 6px; }
 .glass-top .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; color: var(--text); }
+.glass-top .glass-scan { height: 44px; padding: 0 14px; gap: 6px; margin-inline-end: 6px; font-size: 14px; text-decoration: none; }
 .glass-body { display: flex; flex-direction: column; gap: 12px; padding: 8px 20px 16px; }
 .glass-kicker { font-size: 13px; font-weight: 600; color: var(--gold); letter-spacing: 0; text-transform: none; }
 .glass-name { font-family: var(--serif); font-size: 28px; font-weight: 500; line-height: 1.1; letter-spacing: -0.01em; }

@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { WineGlass } from "../components/WineGlass";
 import { SavedBanner } from "../components/SavedBanner";
-import { GearIcon, SearchIcon } from "../components/Icons";
+import { CameraIcon, GearIcon, SearchIcon } from "../components/Icons";
 import { LogoMark, Wordmark } from "../components/Logo";
 import { GLASSES, POUR, glassFor, liquidColour, stepOfRating, type GlassKind } from "../lib/glass";
 import { aromasFor, styleOf } from "../lib/tasting";
@@ -124,6 +124,8 @@ export function GlassHome() {
       <header className="glass-top">
         <span className="row gap-8" style={{ alignItems: "center" }}><LogoMark size={34} /><Wordmark size={28} /></span>
         <div className="row" style={{ alignItems: "center" }}>
+          {/* Scanning is the main thing: always in sight, not only on the shelf under the glass. */}
+          <Link to="/capture" className="btn primary glass-scan" aria-label={tr("Scan a bottle")}><CameraIcon s={18} />{tr("Scan")}</Link>
           <Link to="/wines?search=1" aria-label={tr("Search: have I tasted it?")} className="icon-btn"><SearchIcon /></Link>
           <Link to="/settings" aria-label={tr("Settings")} className="icon-btn"><GearIcon /></Link>
         </div>
@@ -136,6 +138,10 @@ export function GlassHome() {
           <h2 className="glass-name" dir="auto">{tr(wine.name)}</h2>
           <span className="glass-sub" dir="auto">{practice ? tr(wine.sub) : wine.sub}</span>
         </div>
+        {/* What the glass is for, in plain words: not everyone guesses it. */}
+        <p className="glass-what">{practice
+          ? tr("This glass is how you rate a wine in Cépage: swirl it to smell, then pour to say how much you liked it.")
+          : tr("Drinking this wine now? Swirl the glass to smell it, then pour to say how much you liked it. It's saved with your wines.")}</p>
 
         <div className="glass-modes" role="group" aria-label={tr("What your finger does")}>
           {([["swirl", tk("Swirl to smell")], ["pour", tk("Pour to rate")]] as const).map(([m, label]) => (
@@ -177,6 +183,7 @@ export function GlassHome() {
         )}
 
         <div className="shelf">
+          <span className="glass-small shelf-cap">{shelf.length ? tr("Your wines: tap a bottle to pour it into the glass") : tr("Scan a bottle to pour your own wine")}</span>
           <div className="shelf-row">
             {shelf.length ? shelf.map((i) => {
               const p = pourOf(i), on = i === item;

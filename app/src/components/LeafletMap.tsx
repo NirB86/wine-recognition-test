@@ -18,12 +18,20 @@ export interface Pin {
 // X-Wines names → Natural Earth names.
 const NE_NAME: Record<string, string> = { "United States": "United States of America", "Czech Republic": "Czechia", "North Macedonia": "Macedonia" };
 
+import ISRAEL_MAP from "../lib/israelMap.json";
+
 let world: Promise<FeatureCollection<Geometry, { name: string }>> | null = null;
 function loadWorld() {
   world ??= Promise.all([import("world-atlas/countries-50m.json"), import("topojson-client")]).then(([t, topo]) => {
     const topology = (t as { default?: unknown }).default ?? t;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return topo.feature(topology as any, (topology as any).objects.countries) as unknown as FeatureCollection<Geometry, { name: string }>;
+    const fc = topo.feature(topology as any, (topology as any).objects.countries) as unknown as FeatureCollection<Geometry, { name: string }>;
+    // Israel drawn whole, with the Golan Heights, the West Bank and Gaza, as in Natural Earth's own Israel
+    // point-of-view edition (lib/israelMap.json): the default edition cut holes where wineries are.
+    fc.features = fc.features.filter((f) => f.properties.name !== "Palestine").map((f) =>
+      f.properties.name === "Israel" ? { ...f, geometry: ISRAEL_MAP.israel as Geometry }
+        : f.properties.name === "Syria" ? { ...f, geometry: ISRAEL_MAP.syria as Geometry } : f);
+    return fc;
   });
   return world;
 }
