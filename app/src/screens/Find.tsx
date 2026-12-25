@@ -31,7 +31,7 @@ export function Find() {
     if (ready) search.facets().then(setFacets);
   }, [ready]);
   useEffect(() => {
-    setShowAnyway(false);
+    setShowAnyway(params.get("show") === "1"); // the taste wheel's "Try next" shows wines at once
     if (!ready || !any) return setRes(null);
     let alive = true;
     search.criteria({ type: type || undefined, country: country || undefined, grape: grape || undefined }).then((r) => alive && setRes(r));
@@ -42,6 +42,7 @@ export function Find() {
 
   const set = (k: string, v: string) => {
     const p = new URLSearchParams(params);
+    p.delete("show"); // changed by hand: back to "narrow it down" when there are many
     if (v) p.set(k, v);
     else p.delete(k);
     setParams(p, { replace: true });

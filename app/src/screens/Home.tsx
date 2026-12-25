@@ -160,6 +160,7 @@ export function Home() {
             </div>
           )}
           <Link to="/find" className="small">{tr("Don't know the name? Find by colour, country and grape")}</Link>
+          <Link to="/wheel" className="small">{tr("Not sure what you want? Spin the taste wheel")}</Link>
           <button className="btn" style={{ alignSelf: "flex-start", marginTop: 8 }} onClick={() => nav("/capture")}><CameraIcon s={18} />{tr("Scan the label instead")}</button>
           <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
         </div>

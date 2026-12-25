@@ -204,6 +204,7 @@ export function GlassHome() {
           <div className="shelf-board" aria-hidden="true" />
           <div className="row shelf-links" style={{ gap: 20 }}>
             <Link to="/wines?search=1" className="small">{tr("Type a name")}</Link>
+            <Link to="/wheel" className="small">{tr("What do you feel like?")}</Link>
             {shelf.length > 0 && <Link to="/wines" className="small">{tr("All my wines")}</Link>}
           </div>
         </div>

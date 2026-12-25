@@ -164,6 +164,29 @@ const typeSearch = async (text) => {
     await page.getByRole('heading', { name: 'Origem Merlot' }).waitFor();
   });
 
+  await step('taste wheel: spin to a taste, your wine with it, a grape to try', async () => {
+    await page.goto(BASE + '#/');
+    await page.getByRole('link', { name: 'What do you feel like?' }).click();
+    await page.getByRole('heading', { name: 'What do you feel like?' }).waitFor();
+    // fling it: it stops on a family by itself
+    const w = await page.locator('svg.aroma-wheel').boundingBox();
+    const cx = w.x + w.width / 2, cy = w.y + w.height / 2, r = w.width * 0.4;
+    await page.mouse.move(cx - r, cy); await page.mouse.down();
+    for (let a = Math.PI; a > Math.PI / 2; a -= 0.15) await page.mouse.move(cx + r * Math.cos(a), cy - r * Math.sin(a));
+    await page.mouse.up();
+    await page.waitForTimeout(2500);
+    // turn to Dark fruit with the arrows: the Merlot tasted earlier has it
+    for (let k = 0; k < 8 && (await page.locator('.wheel-family').textContent()) !== 'Dark fruit'; k++) {
+      await page.getByRole('button', { name: 'Next taste' }).click();
+      await page.waitForTimeout(400);
+    }
+    await page.locator('.wheel-wine', { hasText: 'Origem Merlot' }).getByText('Merlot often has').waitFor();
+    await page.screenshot({ path: S + '05c-wheel.png' });
+    await page.locator('.wheel-try').click();
+    await page.waitForURL(/#\/find\?grape=/);
+    await page.locator('.tile-title').first().waitFor();
+  });
+
   await step('same vintage → tasted this vintage', async () => {
     await page.goto(BASE + '#/wines');
     // the numbers band: no average; the grape you rated well is your favourite, and opens Find

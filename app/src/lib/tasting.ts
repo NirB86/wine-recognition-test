@@ -93,6 +93,7 @@ const WHITE_GRAPES = new Set(["sauvignon blanc", "chardonnay", "riesling", "chen
 
 /** Aromas to offer: the grapes' typical ones first, then the style's, without repeats. */
 export function aromasFor(style: Style, grapes: string[] = []) {
-  const typical = grapes.flatMap((g) => GRAPE_AROMAS[fold(g)] ?? []);
+  // The wine list writes some grapes as pairs ("Syrah/Shiraz", "Muscat/Moscato"): try each name.
+  const typical = grapes.flatMap((g) => GRAPE_AROMAS[fold(g)] ?? fold(g).split("/").flatMap((p) => GRAPE_AROMAS[p.trim()] ?? []));
   return { typical: [...new Set(typical)], all: [...new Set([...typical, ...AROMAS[style]])] };
 }

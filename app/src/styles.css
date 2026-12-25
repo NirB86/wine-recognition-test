@@ -479,3 +479,19 @@ body.searching .feedback-tab { display: none; }
   .glass-bubble, .aroma-pop, .bottle.nudge svg { animation: none; }
   .bottle { transition: none; }
 }
+
+/* The taste wheel ("What do you feel like?"). */
+.wheel-head { display: flex; gap: 8px; align-items: flex-start; padding: calc(12px + env(safe-area-inset-top)) 20px 4px 12px; }
+.wheel-head .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; flex-shrink: 0; }
+.wheel-wrap { display: flex; flex-direction: column; align-items: center; color: var(--text); padding-top: 6px; }
+.wheel-pointer { margin-bottom: -6px; position: relative; z-index: 1; }
+.aroma-wheel { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; width: min(300px, 72vw); height: auto; outline-offset: 4px; border-radius: 50%; cursor: grab; }
+.aroma-wheel[data-pointer]:focus, .aroma-wheel[data-pointer]:focus-visible { outline: none; }
+.wheel-step { width: 44px; height: 44px; border-radius: 22px; border: 1px solid var(--border); background: var(--surface); font-size: 22px; line-height: 1; color: var(--text); flex-shrink: 0; }
+[dir="rtl"] .wheel-step { transform: scaleX(-1); }
+.wheel-body { display: flex; flex-direction: column; gap: 18px; padding: 16px 20px 32px; }
+.wheel-family { font-family: var(--serif); font-size: 28px; font-weight: 500; line-height: 1.1; }
+.wheel-wine { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border-2); color: var(--text); }
+.wheel-dot { width: 12px; height: 12px; border-radius: 6px; flex-shrink: 0; }
+.wheel-wine-name { font-size: 15px; font-weight: 600; }
+.wheel-try { display: block; padding: 12px 14px; border-radius: 14px; border: 1.5px dashed var(--dashed); color: var(--text); }
