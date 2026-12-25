@@ -310,6 +310,10 @@ export const WINERIES: string[][] = [
   ["Latroun", "לטרון"],
   ["Jezreel", "יזרעאל", "יקב יזרעאל"],
   ["Gilgal", "גלגל"],
+  ["Lewinsohn", "לוינסון"],
+  ["Netofa", "נטופה"],
+  ["Ramat Negev", "רמת נגב"],
+  ["Ashbel", "אשבל"],
 ];
 
 /** Words on Israeli labels that are part of the wine's name in the wine list. */
