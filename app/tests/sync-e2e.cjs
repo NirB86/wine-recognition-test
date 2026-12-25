@@ -12,7 +12,7 @@ const step = async (name, fn) => { try { await fn(); console.log('ok  ', name); 
 
 async function phone(b, name) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, ...(process.env.E2E_PROXY ? { proxy: { server: process.env.E2E_PROXY, bypass: 'localhost,127.0.0.1' }, ignoreHTTPSErrors: true } : {}) });
-  await ctx.addInitScript(() => localStorage.setItem('guideSeen', '1'));
+  await ctx.addInitScript(() => { localStorage.setItem('guideSeen', '1'); if (!localStorage.getItem('tastingsView')) localStorage.setItem('tastingsView', 'list'); });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log(name, 'pageerror:', e.message));
   await page.goto(BASE);

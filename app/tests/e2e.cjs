@@ -24,6 +24,8 @@ const typeSearch = async (text) => {
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, serviceWorkers: 'allow' });
+  // Most steps use the Tastings list; the sky (its default) has its own step.
+  await ctx.addInitScript(() => { if (!localStorage.getItem('tastingsView')) localStorage.setItem('tastingsView', 'list'); });
   page = await ctx.newPage();
   page.on('pageerror', (e) => console.log('pageerror:', e.message));
   page.on('console', (m) => m.type() === 'error' && !/tile|wikipedia|nominatim|ERR_|Failed to load/i.test(m.text()) && console.log('console:', m.text()));
@@ -300,6 +302,20 @@ const typeSearch = async (text) => {
     await page.screenshot({ path: S + '13-collection.png' });
   });
 
+  await step('tastings sky: a star per wine, tap for the moment, back to the list', async () => {
+    await page.goto(BASE + '#/collection');
+    await page.getByRole('button', { name: 'Sky', exact: true }).click();
+    await page.getByRole('heading', { name: 'Your sky' }).waitFor();
+    await page.screenshot({ path: S + '13a-sky.png' });
+    await page.getByRole('button', { name: /Casa Valduga Origem Merlot/ }).first().click();
+    await page.locator('.sky-card').getByRole('link', { name: 'See this wine' }).waitFor();
+    // the choice is remembered: the sky again on the next visit
+    await page.reload();
+    await page.getByRole('heading', { name: 'Your sky' }).waitFor();
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    await page.getByRole('heading', { name: 'Tasting notes' }).waitFor();
+  });
+
   await step('label wall on home', async () => {
     await page.goto(BASE + '#/wines');
     const cancel = page.getByRole('button', { name: 'Cancel' });
@@ -530,7 +546,7 @@ const typeSearch = async (text) => {
     // A fresh copy of the app (another site): paste it in by hand.
     const other = await b.newContext({ viewport: { width: 390, height: 844 } });
     const p2 = await other.newPage();
-    await p2.addInitScript(() => localStorage.setItem('guideSeen', '1'));
+    await p2.addInitScript(() => { localStorage.setItem('guideSeen', '1'); if (!localStorage.getItem('tastingsView')) localStorage.setItem('tastingsView', 'list'); });
     await p2.goto(BASE + '#/settings');
     await p2.evaluate(() => { navigator.clipboard.readText = () => Promise.reject(new Error('blocked')); });
     await p2.getByText("Can't save files? Copy and paste instead").click();

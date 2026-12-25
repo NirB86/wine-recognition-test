@@ -5,6 +5,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { SearchIcon } from "../components/Icons";
 import { Sheet } from "../components/Sheet";
 import { LogoMark } from "../components/Logo";
+import { SkyView } from "../components/SkyView";
 import { stampText } from "../components/LabelCard";
 import { fmtDate } from "../components/bits";
 import { avg, db } from "../lib/db";
@@ -112,14 +113,39 @@ export function Collection() {
   ].filter((x): x is [string, string] => !!x);
   const activeCount = active.length;
   const unfinished = all.filter((i) => i.tastings.some((t) => !t.complete)).length;
+  // Two ways to look at your tastings: the sky (the default) or the list with search and filters.
+  const [view, setViewState] = useState<"sky" | "list">(() => { try { return localStorage.getItem("tastingsView") === "list" ? "list" : "sky"; } catch { return "sky"; } });
+  const setView = (v: "sky" | "list") => { setViewState(v); try { localStorage.setItem("tastingsView", v); } catch { /* not allowed here */ } };
+
+  const switcher = (
+    <div className="glass-modes" role="group" aria-label={tr("View")}>
+      {([["sky", tk("Sky")], ["list", tk("List")]] as const).map(([v, label]) => (
+        <button key={v} aria-pressed={view === v} className={view === v ? "on" : ""} onClick={() => setView(v)}>{tr(label)}</button>
+      ))}
+    </div>
+  );
+  const head = (
+    <div className="pad top stack gap-12">
+      <div className="masthead" style={{ minHeight: 44 }}><span className="row gap-8"><LogoMark size={26} /><span className="eyebrow">{tr("Cépage · Notes")}</span></span></div>
+      <h1 className="display" style={{ fontSize: 38, lineHeight: 1.05 }}>{tr("Tasting notes")}</h1>
+      <span className="mono small muted">{[plural(all.length, "1 wine", "{n} wines"), plural(countries.length, "1 country", "{n} countries"), plural(regions.size, "1 region", "{n} regions")].join(" · ")}</span>
+      {switcher}
+    </div>
+  );
+  // The sky fills the screen: just the switch above it; its title and the explanation are inside it.
+  if (view === "sky") {
+    return (
+      <div className="screen with-nav">
+        <h1 className="sr-only">{tr("Tasting notes")}</h1>
+        <div className="pad top" style={{ paddingTop: "calc(12px + env(safe-area-inset-top))" }}>{switcher}</div>
+        {items && <SkyView items={all} />}
+      </div>
+    );
+  }
 
   return (
     <div className="screen with-nav">
-      <div className="pad top stack gap-12">
-        <div className="masthead" style={{ minHeight: 44 }}><span className="row gap-8"><LogoMark size={26} /><span className="eyebrow">{tr("Cépage · Notes")}</span></span></div>
-        <h1 className="display" style={{ fontSize: 38, lineHeight: 1.05 }}>{tr("Tasting notes")}</h1>
-        <span className="mono small muted">{[plural(all.length, "1 wine", "{n} wines"), plural(countries.length, "1 country", "{n} countries"), plural(regions.size, "1 region", "{n} regions")].join(" · ")}</span>
-      </div>
+      {head}
       <div className="pad" style={{ paddingTop: 16 }}>
         <label htmlFor="cq" className="sr-only">{tr("Search your collection")}</label>
         <div className="field" style={{ height: 46 }}>
