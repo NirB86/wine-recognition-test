@@ -5,7 +5,7 @@ import { hasHebrew, readHebrew } from "./hebrewNames";
 import type { LabelReading } from "./types";
 import { labelWords, recall, type Learned } from "./learned";
 import { GENERIC, tokens } from "./normalize";
-import { languageHints } from "./labelLanguage";
+import { languageHints, looksHebrew } from "./labelLanguage";
 
 export interface ScoredEntry extends WineEntry {
   score: number;
@@ -83,7 +83,80 @@ function placeWords(m: Matcher | null): Set<string> {
   return s;
 }
 
+/** A foreign wine is offered for a label with Hebrew on it only when it matches at least this well. */
+export const HEBREW_LABEL = { foreignMin: 80, nameOnlyMin: 40 };
+
 export function matchReading(ctx: Ctx, r: LabelReading, prefs: Prefs): ScoredEntry[] {
+  const hits = matchSeen(ctx, r, prefs);
+  if (!r.onDevice) return hits;
+  if (r.hebrewSeen || r.hebrewOnly || looksHebrew(r.readerWords ?? [])) return israeliFirst(ctx, r, prefs, hits, HEBREW_LABEL.foreignMin);
+  // A name alone can be a word on a foreign label too ("Cuvée Alexander"): foreign wines that match fairly well stay.
+  return israeliNameRead(ctx, r) ? israeliFirst(ctx, r, prefs, hits, HEBREW_LABEL.nameOnlyMin) : hits;
+}
+
+/** An Israeli winery's name read in full and with confidence ("CARMEL", "BARKAN"): an Israeli label, Hebrew read or not. */
+function israeliNameRead(ctx: Ctx, r: LabelReading): boolean {
+  if (!ctx.xw || !r.readerWords?.length) return false;
+  const read = new Set(r.readerWords.filter(([, c]) => c >= 80).flatMap(([t]) => tokens(t)));
+  return israeliWineries(ctx.xw).some((w) => read.has(w.name));
+}
+
+/**
+ * Hebrew on the label: an Israeli wine (or one of yours). Wines from elsewhere stay only when they match
+ * well; the rest of the list is filled with Israeli wines matching any of the words read, or left short.
+ * Before, an unknown Israeli label brought Italian and Spanish wines sharing a stray word.
+ */
+function israeliFirst(ctx: Ctx, r: LabelReading, prefs: Prefs, hits: ScoredEntry[], foreignMin: number): ScoredEntry[] {
+  const local = (e: ScoredEntry) => e.country === "Israel" || e.source === "private" || prefs.mine.has(e.key) || (!e.country && hasHebrew(e.name));
+  const kept = hits.filter((e) => local(e) || e.score >= foreignMin);
+  const words = r.readerWords ?? [];
+  const latin = words.filter(([t]) => !hasHebrew(t));
+  const he = readHebrew(words.filter(([t]) => hasHebrew(t)).map(([t]) => t).join(" "), { misread: true });
+  const q = [...new Set([ctx.xw?.readerQuery(latin) ?? "", ctx.priv.readerQuery(words), he.text].join(" ").split(" ").filter(Boolean))].join(" ");
+  const more = q ? both(ctx, q, { limit: 5, country: "Israel", countryWeight: 10, region: he.region }, prefs).filter(local) : [];
+  const out = new Map<string, ScoredEntry>();
+  for (const e of [...kept, ...more]) if ((out.get(e.key)?.score ?? -1) < e.score) out.set(e.key, e);
+  // An Israeli winery's name read with one letter wrong ("CARMEY", "BARKAM"): its wines, ranked by the words read.
+  const m = ctx.xw;
+  if (m && q) {
+    const read = [...new Set(latin.filter(([, c]) => c >= 60).flatMap(([t]) => tokens(t)))].filter((t) => t.length >= 5);
+    const near = israeliWineries(m).filter((w) => read.some((t) => t !== w.name && t[0] === w.name[0] && oneOff(t, w.name)));
+    if (near.length && near.length <= 2)
+      for (const w of near)
+        for (const i of w.wines) {
+          const e = m.entries[i];
+          const score = Math.min(100, m.scoreOf(`${q} ${w.name}`, i) + PRODUCER.bonus + nearBonus(e, prefs));
+          if ((out.get(e.key)?.score ?? -1) < score) out.set(e.key, { ...e, score, recall: m.recallOf(q, i) });
+        }
+  }
+  return [...out.values()].sort((a, b) => b.score - a.score).slice(0, 5);
+}
+
+/** Israeli wineries named by one word of five letters or more ("carmel", "barkan", "dalton"), with their wines. */
+const israeliCache = new WeakMap<Matcher, { name: string; wines: number[] }[]>();
+function israeliWineries(m: Matcher): { name: string; wines: number[] }[] {
+  let l = israeliCache.get(m);
+  if (l) return l;
+  const by = new Map<string, number[]>();
+  m.entries.forEach((e, i) => {
+    if (e.country !== "Israel") return;
+    const need = producerWords(e.winery);
+    if (need.length !== 1 || need[0].length < 5) return;
+    const w = by.get(need[0]); if (w) w.push(i); else by.set(need[0], [i]);
+  });
+  l = [...by].map(([name, wines]) => ({ name, wines }));
+  israeliCache.set(m, l);
+  return l;
+}
+/** Two words one letter apart: one changed, added or left out. */
+export function oneOff(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; while (i < a.length && a[i] === b[i]) i++;
+  let j = 0; while (j < a.length - i && j < b.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+  return Math.max(a.length, b.length) - i - j <= 1;
+}
+
+function matchSeen(ctx: Ctx, r: LabelReading, prefs: Prefs): ScoredEntry[] {
   const hits = matchWords(ctx, r, prefs);
   if (!r.onDevice || !ctx.learned || !ctx.find || !r.readerWords?.length) return hits;
   // A label read like this before, and confirmed: that wine, scored by how much of it was read again.
