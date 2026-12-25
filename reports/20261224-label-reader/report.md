@@ -89,6 +89,28 @@ In the browser, with everything:
 Median scan 3.3 → 3.6 s on real photos. A small step: most far-away photos now read words, but
 often not enough of them.
 
+## Then: the misses where the words were read
+
+Of the misses where some of the right wine's words were read, many were the same wine listed twice:
+an Open Food Facts copy next to the X-Wines wine ("Jean Biecher Riesling 2013" and "Jean Biecher
+Riesling"); the app picked the other copy. `scripts/merge_off_twins.py` merges 101 such pairs
+(same producer, same name once years, the producer's name, places and filler are left out, same
+type; ambiguous ones are left alone). The barcode moves to the wine kept; `moved` in the list keeps
+the old ids, so links still open the wine and each phone moves wines saved under an old id once
+(`src/lib/moved.ts`, with tastings, bottles, photos and taught barcodes).
+
+Counted with the moved ids, the real photos give 59 right first and 87 in the top 5, both before and
+after the merge: the app already landed on the right wine's other copy. What changes is what people
+see: one entry per wine instead of two near-identical ones.
+
+Tried and not kept: cutting words run together from 7 or 8 letters instead of 9 (no gain), and
+dropping Open Food Facts wines whose "producer" is only place or grape words (too many real
+châteaux named after places).
+
+The rest of these misses are mostly not fixable from the words read: store brands as the producer
+(Tesco, Carrefour, Marque Repère), several wines of one producer with the distinguishing word not
+read, and entries with almost no name ("Wein", "Rioja").
+
 ## What's left
 
 Of the 63 real photos where the right wine isn't in the top 5:

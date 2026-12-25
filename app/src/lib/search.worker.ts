@@ -53,6 +53,11 @@ async function load(url: string) {
       else byGrape.set(k, [i]);
     }
   });
+  // A wine merged into another: its old key still opens it (links, friends' shared wines).
+  for (const [old, id] of Object.entries(d.moved ?? {})) {
+    const e = byKey.get(`x:${id}`);
+    if (e) byKey.set(`x:${old}`, e);
+  }
 }
 
 /** A search typed in Hebrew: as typed (private wines with Hebrew names), and read into the wine list's names. */
@@ -232,6 +237,9 @@ self.onmessage = async (ev: MessageEvent) => {
           result = (drafter?.draft(xw ? xw.unglue(args.words) : args.words) ?? null) satisfies Draft | null;
           break;
         }
+        case "moved":
+          result = Object.entries(dataset?.moved ?? {}).map(([old, id]) => [`x:${old}`, `x:${id}`]);
+          break;
         case "barcode": {
           const c = String(args.code), bare = c.replace(/^0+/, "");
           const key = sharedBarcodes.get(c) ?? sharedBarcodes.get(bare) ?? barcodes.get(c) ?? barcodes.get(bare);

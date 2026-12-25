@@ -101,7 +101,7 @@ Wines already in X-Wines are skipped, and on a near tie the search prefers X-Win
 
 **Licences.** Open Food Facts allows any use, with credit, and the list built from it stays under ODbL. X-Wines has no formal licence: its page offers it "for wider free use" and requires citing the paper (de Azambuja, Morais & Filipe, BDCC 2023), which the app does in Settings and on each wine. Check that with its authors before commercial use. The 53,769 Wine Enthusiast wines (CC BY-NC-SA 4.0, non-commercial only) were taken out on 24 Dec 2026 (`scripts/drop_source.py "Wine Enthusiast"`) so the list can be used commercially. Wines people had already saved keep their details in their own cellar, still credited on the wine page. `add_sources.py` adds them back only with `--non-commercial-wine-enthusiast <csv>`.
 
-To rebuild: `python ../get_data.py`, then `npm run build-data`, then `python3 scripts/add_sources.py off-wines.tsv`, then `python3 scripts/merge_wineries.py --write`, then `python3 scripts/fix_hebrew_layout.py`, then `python3 scripts/add_popularity.py XWines_Full_21M_ratings.zip` (from the X-Wines Drive folder, 311 MB); `python3 scripts/add_sources.py --off-filter off-wines.tsv` streams the Open Food Facts export and keeps the wines.
+To rebuild: `python ../get_data.py`, then `npm run build-data`, then `python3 scripts/add_sources.py off-wines.tsv`, then `python3 scripts/merge_wineries.py --write`, then `python3 scripts/fix_hebrew_layout.py`, then `python3 scripts/merge_off_twins.py --write`, then `python3 scripts/add_popularity.py XWines_Full_21M_ratings.zip` (from the X-Wines Drive folder, 311 MB); `python3 scripts/add_sources.py --off-filter off-wines.tsv` streams the Open Food Facts export and keeps the wines.
 
 ## Code map
 
@@ -147,6 +147,8 @@ Price, shop and drinking window on bottles, and merging two copies of a wine, ar
 ## Wine list clean-up
 
 `python3 scripts/merge_wineries.py` (add `--write` to save) merges spellings of the same winery within a country: "Yatir" and "Yatir Winery", "Galil Mountain" and "Galil Mountain Winery (יקב הרי גליל)". When one spelling carries a Hebrew name, it is kept, so Hebrew search finds all of that winery's wines. "Domaine", "Château" and "Tenuta" count as part of the name, because they can mark different estates. Run it after rebuilding the list.
+
+`python3 scripts/merge_off_twins.py --write` merges an Open Food Facts wine into its X-Wines twin (same producer, same wine once years, the producer's name, places and filler like "AOC" are left out, same type): "Jean Biecher Riesling 2013" and "Jean Biecher Riesling". 101 such pairs. The barcode moves to the wine kept, and `moved` in the list keeps the old id: links still open the wine, and each phone moves wines saved under an old id once (`src/lib/moved.ts`, with their tastings, bottles, photos and taught barcodes).
 
 ## Feedback from friends
 

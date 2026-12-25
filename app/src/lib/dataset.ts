@@ -12,6 +12,7 @@ export interface Dataset {
     pop?: number[]; // how well known: round(log2(1 + ratings in X-Wines)), 0-15 (scripts/add_popularity.py)
   };
   barcodes?: Record<string, number>; // Open Food Facts barcode -> wine id
+  moved?: Record<string, number>; // wine id merged into another (scripts/merge_off_twins.py) -> that wine's id
 }
 
 export function expand(d: Dataset): WineEntry[] {

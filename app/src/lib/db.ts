@@ -129,6 +129,11 @@ export async function mergeWine(fromKey: string, to: WineEntry | StoredWine) {
   }
   for (const t of ts) await db.tastings.update(t.id, { wineKey: target.key, updatedAt: now() });
   if (from?.labelPhotoId && !target.labelPhotoId) await db.wines.update(target.key, { labelPhotoId: from.labelPhotoId });
+  // Barcodes taught on the duplicate find the target from now on.
+  if (from?.barcodes?.length) {
+    const mine = (await db.wines.get(target.key))?.barcodes ?? [];
+    await db.wines.update(target.key, { barcodes: [...new Set([...mine, ...from.barcodes])] });
+  }
   // Remove the duplicate itself (its tastings and photos now belong to the target).
   await db.transaction("rw", [db.wines, db.vintages, db.kv], async () => {
     const at = now();

@@ -14,8 +14,9 @@ let page;
 const typeSearch = async (text) => {
   if (!(await page.locator('#q').isVisible())) {
     // a new user (no wines) has the big "Type a name" button instead of the bottom bar
+    // Whichever of the two is on screen: picking the first in the page could pick a hidden one and wait forever.
     const open = page.getByRole('button', { name: 'Search: have I tasted it?' }).or(page.getByRole('button', { name: 'Type a name' }));
-    await open.first().click();
+    await open.locator('visible=true').first().click();
   }
   await page.fill('#q', text);
 };

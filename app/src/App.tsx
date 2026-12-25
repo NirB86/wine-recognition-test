@@ -20,6 +20,7 @@ import { WineCard } from "./screens/WineCard";
 import { currentLang, tr } from "./lib/i18n";
 import { loadShared, type FriendTasting } from "./lib/community";
 import { printSavedLabels, sendLearned } from "./lib/labelMemory";
+import { moveRenamedWines } from "./lib/moved";
 import { FeedbackButton } from "./components/FeedbackButton";
 import { More } from "./screens/More";
 import { InstallTip } from "./components/InstallTip";
@@ -34,6 +35,7 @@ function PrivateSync() {
   useEffect(() => {
     void loadShared(); // wines others shared
     void sendLearned(); // labels learned from confirmed scans
+    void moveRenamedWines().catch(() => {}); // wines merged in the wine list
     const t = setTimeout(() => void printSavedLabels().catch(() => {}), 5000); // pictures of labels saved before
     return () => clearTimeout(t);
   }, []);
