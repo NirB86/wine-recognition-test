@@ -129,6 +129,13 @@ function israeliFirst(ctx: Ctx, r: LabelReading, prefs: Prefs, hits: ScoredEntry
           if ((out.get(e.key)?.score ?? -1) < score) out.set(e.key, { ...e, score, recall: m.recallOf(q, i) });
         }
   }
+  // Its own name read in full ("VINO" for Carmel Vino), not only the winery's ("Carmel Ridge Red").
+  const have = new Set(words.filter(([, c]) => c >= 60).flatMap(([t]) => tokens(t)));
+  for (const [k, e] of out) {
+    const w = producerWords(e.winery);
+    const own = tokens(e.name).filter((t) => !/[\u05d0-\u05ea]/.test(t) && !w.includes(t));
+    if (own.length && own.every((t) => have.has(t))) out.set(k, { ...e, score: Math.min(100, e.score + PRODUCER.nameRead) });
+  }
   return [...out.values()].sort((a, b) => b.score - a.score).slice(0, 5);
 }
 
@@ -156,8 +163,42 @@ export function oneOff(a: string, b: string): boolean {
   return Math.max(a.length, b.length) - i - j <= 1;
 }
 
+/** The wines of each winery (by name and country), for the cuvée-number step. */
+const wineryCache = new WeakMap<Matcher, Map<string, number[]>>();
+function wineriesOf(m: Matcher): Map<string, number[]> {
+  let by = wineryCache.get(m);
+  if (by) return by;
+  by = new Map();
+  m.entries.forEach((e, i) => { const k = `${e.winery}|${e.country}`; const l = by!.get(k); if (l) l.push(i); else by!.set(k, [i]); });
+  wineryCache.set(m, by);
+  return by;
+}
+
+/**
+ * A cuvée number read ("#8", "No. 5", "N°3"): among the wineries at the top of the list, the wine with that
+ * number in its name ("Dadá Art 8" for a Finca Las Moras label with "#8") goes above that winery's others.
+ */
+function withNumber(ctx: Ctx, r: LabelReading, hits: ScoredEntry[]): ScoredEntry[] {
+  const m = ctx.xw;
+  if (!m || !hits.length || !r.readerWords?.length) return hits;
+  const nums = new Set(r.readerWords.filter(([, c]) => c >= 80).map(([t]) => /^(?:#|n[o°º]\.?)\s*(\d{1,2})$/i.exec(t.trim())?.[1]).filter((x): x is string => !!x));
+  if (!nums.size) return hits;
+  const by = wineriesOf(m);
+  const out = new Map(hits.map((h) => [h.key, h]));
+  const tops = new Map<string, number>();
+  for (const h of hits) if (h.score >= hits[0].score - 10 && h.source !== "private") { const k = `${h.winery}|${h.country}`; if (!tops.has(k)) tops.set(k, h.score); }
+  for (const [k, top] of [...tops].slice(0, 3))
+    for (const i of by.get(k) ?? []) {
+      const e = m.entries[i];
+      if (!tokens(e.name).some((t) => nums.has(t))) continue;
+      const score = Math.min(100, top + PRODUCER.number);
+      if ((out.get(e.key)?.score ?? -1) < score) out.set(e.key, { ...e, score, recall: out.get(e.key)?.recall ?? 50 });
+    }
+  return [...out.values()].sort((a, b) => b.score - a.score).slice(0, Math.max(5, hits.length));
+}
+
 function matchSeen(ctx: Ctx, r: LabelReading, prefs: Prefs): ScoredEntry[] {
-  const hits = matchWords(ctx, r, prefs);
+  const hits = r.onDevice ? withNumber(ctx, r, matchWords(ctx, r, prefs)) : matchWords(ctx, r, prefs);
   if (!r.onDevice || !ctx.learned || !ctx.find || !r.readerWords?.length) return hits;
   // A label read like this before, and confirmed: that wine, scored by how much of it was read again.
   // Distinctive: used by fewer than about 700 wines' names (a word it doesn't know at all counts too),
@@ -224,7 +265,7 @@ export function producerRead(winery: string, words: [string, number][]): boolean
 }
 
 /** Points for a producer's wines when its whole name was read (tuned: reports/20261224-recognition-free). */
-export const PRODUCER = { bonus: 5 };
+export const PRODUCER = { bonus: 5, number: 5, nameRead: 2 };
 
 function withProducers(ctx: Ctx, hits: ScoredEntry[], words: [string, number][], prefs: Prefs, lang: Map<string, number>): ScoredEntry[] {
   const m = ctx.xw;
@@ -244,7 +285,10 @@ function withProducers(ctx: Ctx, hits: ScoredEntry[], words: [string, number][],
     // wines matched only by stray letters.
     const scored = p.wines.map((i) => {
       const e = m.entries[i];
-      const s = m.scoreOf(q, i) + PRODUCER.bonus + nearBonus(e, prefs) + LANGUAGE.points * (lang.get(e.country) ?? 0);
+      // Its own name read in full ("VINO" for Carmel Vino), not only the producer's ("Carmel Ridge Red").
+      const own = tokens(e.name).filter((t) => !/[\u05d0-\u05ea]/.test(t) && !p.need.includes(t));
+      const full = own.length > 0 && own.every((t) => have.has(t)) ? PRODUCER.nameRead : 0;
+      const s = m.scoreOf(q, i) + PRODUCER.bonus + nearBonus(e, prefs) + LANGUAGE.points * (lang.get(e.country) ?? 0) + full;
       return { ...e, score: Math.min(100, s), recall: m.recallOf(q, i) };
     }).sort((a, b) => b.score - a.score).slice(0, 5);
     for (const e of scored) if ((out.get(e.key)?.score ?? -1) < e.score) out.set(e.key, e);

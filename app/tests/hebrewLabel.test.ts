@@ -25,3 +25,16 @@ describe("labels with Hebrew", () => {
     expect(hits[0].key).toBe("b");
   });
 });
+
+describe("cuvée number", () => {
+  it("lifts the winery's wine with the number read (#8)", () => {
+    const xw = new Matcher([
+      w("a", "Bodega Finca Las Moras", "Alma Mora Pinot Gris", "Argentina"),
+      w("b", "Bodega Finca Las Moras", "Dadá Art 8", "Argentina"),
+      w("c", "Bodega Finca Las Moras", "Dadá Art 2", "Argentina"),
+    ], []);
+    const ctx = { xw, priv: new Matcher([], []) } as never;
+    const r = { onDevice: true, wine_name: "", readerWords: [["FINCA", 92], ["LAS", 92], ["MORAS", 92], ["Alma", 70], ["#8", 99]] } as never;
+    expect(matchReading(ctx, r, prefsFrom({}, new Set()))[0].key).toBe("b");
+  });
+});

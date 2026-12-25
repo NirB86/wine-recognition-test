@@ -230,7 +230,8 @@ export const wordsOfLines = (lines: Line[]): [string, number][] =>
  * afar): the box around the lines read, with a margin, in the picture's pixels. Null when the text
  * already fills a good part of it.
  */
-export function textArea(lines: Line[], width: number, height: number, maxShare = 0.3): { x: number; y: number; w: number; h: number } | null {
+export const AREA = { maxShare: 0.3 };
+export function textArea(lines: Line[], width: number, height: number, maxShare = AREA.maxShare): { x: number; y: number; w: number; h: number } | null {
   if (!lines.length) return null;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const l of lines) for (const [x, y] of l.box) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
@@ -268,6 +269,9 @@ const usableWords = (lines: Line[]) => wordsOfLines(lines).filter(([t]) => /\p{L
  * the picture turned a quarter each way (lettering running up the label, a bottle lying down). On the 148 real photos: right first
  * 59 -> 63, in the top 5 87 -> 92; the 100 catalogue labels unchanged.
  */
+/** Turned reads of a label with enough words: only lines read at least this surely. */
+export const TURNED = { on: true, minScore: 0.9 };
+
 export async function readLabel(p: Pixels, run: RunModel, chars: string[]): Promise<Line[]> {
   const found = { tall: 0 };
   let lines = await readLines(p, run, chars, found);
@@ -281,6 +285,16 @@ export async function readLabel(p: Pixels, run: RunModel, chars: string[]): Prom
       if (usableWords(got) > usableWords(best)) best = got;
     }
     if (usableWords(best) > usableWords(lines)) lines = [...lines, ...best];
+  } else if (TURNED.on && found.tall > 0) {
+    // Enough words read, but some lettering runs up or down (a name printed sideways, "DADÁ"): read the
+    // picture turned too, and keep only the lines read surely, with a word not read already.
+    const have = new Set(wordsOfLines(lines).map(([t]) => t.toLowerCase()));
+    for (const dir of [1, -1] as const) {
+      const got = (await readLines(turn(p, dir), run, chars)).filter((l) => l.score >= TURNED.minScore &&
+        l.text.split(/\s+/).some((t) => /\p{L}{4,}/u.test(t) && !have.has(t.toLowerCase())));
+      lines = [...lines, ...got];
+      for (const [t] of wordsOfLines(got)) have.add(t.toLowerCase());
+    }
   }
   return lines;
 }

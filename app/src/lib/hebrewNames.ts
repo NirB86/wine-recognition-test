@@ -282,6 +282,7 @@ export const WINERIES: string[][] = [
   ["Tabor", "תבור"],
   ["Or Haganuz", "אור הגנוז"],
   ["Jerusalem Wineries", "יקבי ירושלים"],
+  ["Sasslove", "ססלוב"],
   ["Psagot", "פסגות"],
   ["Shiloh", "שילה"],
   ["Tzora", "צרעה"],
