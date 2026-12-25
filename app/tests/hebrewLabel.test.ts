@@ -38,3 +38,16 @@ describe("cuvée number", () => {
     expect(matchReading(ctx, r, prefsFrom({}, new Set()))[0].key).toBe("b");
   });
 });
+
+import { checkWine } from "../src/lib/notWine";
+describe("not a wine", () => {
+  it("no guesses for a photo of feet: picture doubts it, no real words", () => {
+    expect(checkWine("rm XI Pe we pas", 32, undefined, 0.001, [["rm", 60], ["XI", 70], ["Pe", 90], ["pas", 88]])).toEqual({ wine: false });
+  });
+  it("a doubted photo with real words still shows guesses, with a note", () => {
+    expect(checkWine("FINCA LAS MORAS Chocolat", 40, undefined, 0.001, [["FINCA", 92], ["MORAS", 92], ["Chocolat", 96]])).toEqual({ wine: false, doubt: true });
+  });
+  it("a label saying wine is a wine whatever the picture says", () => {
+    expect(checkWine("Cabernet Sauvignon", 40, undefined, 0.001, [["Cabernet", 60]]).wine).toBe(true);
+  });
+});

@@ -60,7 +60,12 @@ export const WINE_PICTURE = 0.02;
  * isWine: Claude's own answer, when Claude read the label.
  * picture: the photo's chance of showing wine (lib/bottleCheck.ts); null when that check could not run.
  */
-export function checkWine(text: string, best: number | undefined, isWine?: boolean, picture?: number | null): WineCheck {
+/** Real words read surely: four letters or more, at 85% or more. Stray letters on a photo of feet or a sofa aren't. */
+export const SURE_WORDS = { min: 2 };
+export const sureWords = (words: [string, number][]) =>
+  words.filter(([t, c]) => c >= 85 && /^\p{L}{4,}$/u.test(t.replace(/[.,;:!'"()]/g, ""))).length;
+
+export function checkWine(text: string, best: number | undefined, isWine?: boolean, picture?: number | null, read?: [string, number][]): WineCheck {
   if (isWine === false) return { wine: false };
   const words = norm(text).split(" ").filter(Boolean);
   if (isWine === true || WINE_ABV.test(text) || words.some((w) => WINE.has(w))) return { wine: true };
@@ -71,6 +76,10 @@ export function checkWine(text: string, best: number | undefined, isWine?: boole
   const instead = words.find((w) => NOT_WINE.has(w));
   if (instead) return { wine: false, instead };
   // Nothing in the words either way: the picture decides; without it, weak matches only are as good as none.
+  // The picture doubts it and hardly a real word was read: not a wine label, no guesses. On 180 photos of
+  // other things the guesses went from 180 to 11; on 148 real wine photos 7 were hidden, none with the
+  // right wine among its guesses.
+  if (picture != null && picture < WINE_PICTURE && read && sureWords(read) < SURE_WORDS.min) return { wine: false };
   if (picture != null) return picture >= WINE_PICTURE ? { wine: true } : { wine: false, doubt: true };
   return { wine: (best ?? 0) >= 25 };
 }

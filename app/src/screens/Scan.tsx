@@ -199,7 +199,7 @@ export function Scan() {
         // Water, beer, juice: no wine guesses (they would always find some wine sharing a word).
         const picture = await pictureCheck;
         const check = r.onDevice
-          ? checkWine(r.wine_name, h[0]?.score, undefined, picture)
+          ? checkWine(r.wine_name, h[0]?.score, undefined, picture, r.readerWords)
           : r.is_wine === false || !(h[0] && h[0].score >= MATCH) ? checkWine([r.producer, r.wine_name, ...(r.visible_text ?? [])].join(" "), h[0]?.score, r.is_wine, picture) : { wine: true };
         if (!check.wine && !bottles) setNotWine(check);
         else if (h[0] && h[0].score >= MATCH) setPick(h[0]);
