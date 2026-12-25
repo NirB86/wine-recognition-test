@@ -67,6 +67,9 @@ const ctx = () => ({ xw, priv, learned, find });
 let basePrefs: PrefsArgs = {}; // friends' wines, your countries, home country (App.tsx)
 const both = (query: string, opts: SearchOptions, prefs: Prefs) => bothIn(ctx(), query, opts, prefs);
 
+// Words in a Hebrew search that name no wine: "wine", "winery", kosher, sizes.
+const FILLER_HE = new Set(["יין", "יינות", "יקב", "יקבי", "כשר", "מל", "של", "בקבוק"]);
+
 function typed(query: string, opts: SearchOptions, prefs: Prefs): ScoredEntry[] {
   const inCollection = prefs.mine;
   if (!hasHebrew(query)) return both(query, opts, prefs);
@@ -76,8 +79,13 @@ function typed(query: string, opts: SearchOptions, prefs: Prefs): ScoredEntry[] 
   const hOpts: SearchOptions = { ...opts, region: h.region, country: h.country ?? opts.country, countryWeight: h.country ? 10 : opts.countryWeight, type: h.type ?? opts.type };
   if (h.text) read = both(h.text, hOpts, prefs);
   else if (h.region || h.country || h.type) read = inPlace(hOpts, inCollection);
+  // A word it doesn't know ("שבא" in "שבא קברנה") is most likely the wine's own name: a wine whose
+  // Hebrew name holds every typed word then comes before wines found by the known words alone.
+  const unknown = norm(query).split(" ").some((w) => hasHebrew(w) && w.length >= 2 && !FILLER_HE.has(w) && (() => { const r = readHebrew(`${w} `); return !r.text && !r.region && !r.country && !r.type; })());
+  const top = Math.max(0, ...read.map((e) => e.score));
+  const typedFirst = unknown ? asTyped.filter((e) => e.recall >= 99).map((e) => ({ ...e, score: Math.max(e.score, top + 1) })) : [];
   const best = new Map<string, ScoredEntry>();
-  for (const e of [...read, ...asTyped]) if (!best.has(e.key) || best.get(e.key)!.score < e.score) best.set(e.key, e);
+  for (const e of [...read, ...asTyped, ...typedFirst]) if (!best.has(e.key) || best.get(e.key)!.score < e.score) best.set(e.key, e);
   return [...best.values()].sort((a, b) => b.score - a.score).slice(0, opts.limit ?? 8);
 }
 

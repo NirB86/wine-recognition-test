@@ -9,7 +9,7 @@ export interface WineEntry {
   source: "xwines" | "private";
   xid?: number;
   /** Where a catalogue wine comes from: 1 Wine Enthusiast, 2 Open Food Facts; X-Wines when absent. */
-  origin?: 1 | 2 | 3 | 4; // 3: shared by people using the app (community.sql); 4: Israeli list (scripts/add_israeli.py)
+  origin?: 1 | 2 | 3 | 4 | 5; // 3: shared by people using the app (community.sql); 4: Israeli list (scripts/add_israeli.py); 5: Israeli supermarkets (scripts/add_supermarket.ts)
   name: string;
   winery: string;
   country: string;

@@ -252,7 +252,7 @@ const REGIONS: string[][] = [
 ];
 
 /** Israeli wineries (and the brands people know them by), as the wine list writes them. */
-const WINERIES: string[][] = [
+export const WINERIES: string[][] = [
   ["Yarden", "ירדן"],
   ["Gamla", "גמלא"],
   ["Hermon", "חרמון", "הר חרמון"],
