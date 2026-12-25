@@ -951,6 +951,7 @@ const d: Record<string, string> = {
   "White pepper": "Poivre blanc",
   "Wide white-wine glass": "Verre à vin blanc large",
   "Wild boar ragù": "Ragù de sanglier",
+  "Wine facts: Cépage's list of Israeli wines. Map: Natural Earth; places © OpenStreetMap contributors.": "Infos sur le vin : liste des vins israéliens de Cépage. Carte : Natural Earth ; lieux © contributeurs d'OpenStreetMap.",
   "Wine facts: Open Food Facts (ODbL). Map: Natural Earth; places © OpenStreetMap contributors.": "Données du vin : Open Food Facts (ODbL). Carte : Natural Earth ; lieux © contributeurs d'OpenStreetMap.",
   "Wine facts: Wine Enthusiast reviews dataset (CC BY-NC-SA 4.0). Map: Natural Earth; places © OpenStreetMap contributors.": "Données du vin : critiques de Wine Enthusiast (CC BY-NC-SA 4.0). Carte : Natural Earth ; lieux © contributeurs d'OpenStreetMap.",
   "Wine facts: X-Wines dataset (de Azambuja et al., 2023). Map: Natural Earth; places © OpenStreetMap contributors.": "Données des vins : jeu de données X-Wines (de Azambuja et al., 2023). Carte : Natural Earth ; lieux © contributeurs d'OpenStreetMap.",

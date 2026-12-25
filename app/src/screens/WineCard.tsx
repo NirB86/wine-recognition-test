@@ -374,6 +374,7 @@ export function WineCard() {
         {w.source === "xwines" && <p className="tiny muted">{
           w.origin === 1 ? tr("Wine facts: Wine Enthusiast reviews dataset (CC BY-NC-SA 4.0). Map: Natural Earth; places © OpenStreetMap contributors.")
             : w.origin === 2 ? tr("Wine facts: Open Food Facts (ODbL). Map: Natural Earth; places © OpenStreetMap contributors.")
+            : w.origin === 4 ? tr("Wine facts: Cépage's list of Israeli wines. Map: Natural Earth; places © OpenStreetMap contributors.")
               : tr("Wine facts: X-Wines dataset (de Azambuja et al., 2023). Map: Natural Earth; places © OpenStreetMap contributors.")}</p>}
       </div>
       <div className="wine-actions">

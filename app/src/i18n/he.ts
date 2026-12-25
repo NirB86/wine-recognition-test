@@ -951,6 +951,7 @@ const d: Record<string, string> = {
   "White pepper": "פלפל לבן",
   "Wide white-wine glass": "כוס רחבה ליין לבן",
   "Wild boar ragù": "ראגו חזיר בר",
+  "Wine facts: Cépage's list of Israeli wines. Map: Natural Earth; places © OpenStreetMap contributors.": "פרטי היין: רשימת היינות הישראליים של Cépage. מפה: Natural Earth; מקומות © תורמי OpenStreetMap.",
   "Wine facts: Open Food Facts (ODbL). Map: Natural Earth; places © OpenStreetMap contributors.": "נתוני היין: Open Food Facts ‏(ODbL). מפה: Natural Earth; מקומות © תורמי OpenStreetMap.",
   "Wine facts: Wine Enthusiast reviews dataset (CC BY-NC-SA 4.0). Map: Natural Earth; places © OpenStreetMap contributors.": "נתוני היין: מאגר הביקורות של Wine Enthusiast ‏(CC BY-NC-SA 4.0). מפה: Natural Earth; מקומות © תורמי OpenStreetMap.",
   "Wine facts: X-Wines dataset (de Azambuja et al., 2023). Map: Natural Earth; places © OpenStreetMap contributors.": "נתוני היינות: מאגר X-Wines (de Azambuja et al., 2023). מפה: Natural Earth; מקומות © תורמי OpenStreetMap.",

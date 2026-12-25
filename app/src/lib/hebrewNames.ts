@@ -308,6 +308,8 @@ const WINERIES: string[][] = [
   ["Sea Horse", "סוסון ים"],
   ["Mond", "מונד"],
   ["Latroun", "לטרון"],
+  ["Jezreel", "יזרעאל", "יקב יזרעאל"],
+  ["Gilgal", "גלגל"],
 ];
 
 /** Words on Israeli labels that are part of the wine's name in the wine list. */
@@ -331,6 +333,32 @@ const LABEL_WORDS: string[][] = [
   ["Noble", "נובל"],
   ["Yasmin", "יסמין"],
   ["El Rom", "אל רום"],
+  ["Selected", "סלקטד"],
+  ["Kayoumi", "קיומי"],
+  ["Mediterranean", "מדיטרניאן"],
+  ["Limited Edition", "לימיטד אדישן"],
+  ["Impression", "אימפרשן"],
+  ["Essence", "אסנס"],
+  ["Legacy", "לגסי"],
+  ["Har Tavor", "הר תבור"],
+  ["Malkiya", "מלכיה"],
+  ["Rehasim", "רחשים"],
+  ["Fusion", "פיוז'ן", "פיוזן", "פיוז׳ן"],
+  ["Unfiltered", "אנפילטרד"],
+  ["Indigo", "אינדיגו"],
+  ["Yiron", "יראון"],
+  ["Forest", "יער יתיר"],
+  ["Mount Amasa", "הר עמשא"],
+  ["Classico", "קלאסיקו"],
+  ["Black Tulip", "בלאק טוליפ"],
+  ["White Tulip", "וייט טוליפ"],
+  ["Legend", "לג'נד", "לגנד"],
+  ["Mosaic", "מוזאיק", "פסיפס"],
+  ["Secret Reserve", "סיקרט רזרב"],
+  ["Israeli Journey", "מסע ישראלי"],
+  ["Shoresh", "שורש"],
+  ["Misty Hills", "מיסטי הילס"],
+  ["Sycra", "סיקרה"],
 ];
 
 const TYPES: string[][] = [

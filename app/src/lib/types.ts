@@ -31,7 +31,7 @@ export interface StoredWine {
   key: string;
   source: "xwines" | "private";
   xid?: number;
-  origin?: 1 | 2 | 3; // as WineEntry.origin
+  origin?: 1 | 2 | 3 | 4; // as WineEntry.origin
   name: string;
   winery: string;
   country: string;

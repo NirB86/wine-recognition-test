@@ -111,6 +111,17 @@ The rest of these misses are mostly not fixable from the words read: store brand
 (Tesco, Carrefour, Marque Repère), several wines of one producer with the distinguishing word not
 read, and entries with almost no name ("Wein", "Rioja").
 
+## Then: Israeli wines
+
+The list had 246 Israeli wines; Carmel, the largest winery, had five. Open Food Facts has almost none
+(19 Israeli wine rows in the whole export, mostly without names), and Wikipedia refused this
+session's requests. So `scripts/israeli_wines.tsv` adds 61 well-known lines by hand (Carmel Selected,
+Private Collection, Appellation; Teperberg Impression, Essence, Legacy; Tabor Adama, Har Tavor;
+Segal's Rehasim; Black Tulip; Jezreel Argaman…), as their own source (origin 4, removable), with
+their Hebrew line names. On 18 typed label readings of such wines (Latin and Hebrew, clean words,
+not photos): 18 right first, against 2 before. Real photos, catalogue labels and the 32 Hebrew labels
+are unchanged (59, 74, 31 right first).
+
 ## What's left
 
 Of the 63 real photos where the right wine isn't in the top 5:
