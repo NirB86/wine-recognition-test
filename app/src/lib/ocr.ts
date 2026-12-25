@@ -281,3 +281,62 @@ export async function readLabelOnDevice(photo: Blob, onProgress: Progress = () =
     pass = { i: 0, of: 1 };
   }
 }
+
+/**
+ * Several bottles in one photo: the words stand in separate columns, one per bottle. Each column is cut
+ * from the photo (at full size) and read on its own by the label reader. Empty when the words make one
+ * column, or the label reader can't load.
+ */
+export async function readBottles(photo: Blob): Promise<LabelReading[]> {
+  const bmp = await createImageBitmap(photo, { imageOrientation: "from-image" });
+  try {
+    const s = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(bmp.width * s));
+    c.height = Math.max(1, Math.round(bmp.height * s));
+    const g = c.getContext("2d", { willReadFrequently: true })!;
+    g.drawImage(bmp, 0, 0, c.width, c.height);
+    const lines = (await readPicture(g.getImageData(0, 0, c.width, c.height))).filter((l) => /\p{L}{2,}/u.test(l.text) && !/[\u3000-\u9fff\uac00-\ud7af]/.test(l.text));
+    const cols = bottleColumns(lines.map((l) => l.box), c.width);
+    if (cols.length < 2) return [];
+    const out: LabelReading[] = [];
+    for (const col of cols) {
+      // The column's words, with room around them, from the full-size photo, at least 900 pixels tall.
+      const padX = 0.04 * c.width, padY = 0.06 * c.height;
+      const x0 = Math.max(0, col.x0 - padX) / s, x1 = Math.min(c.width, col.x1 + padX) / s;
+      const y0 = Math.max(0, col.y0 - padY) / s, y1 = Math.min(c.height, col.y1 + padY) / s;
+      const up = Math.max(1, 900 / (y1 - y0));
+      const k = Math.min(up, 1600 / Math.max(x1 - x0, y1 - y0));
+      const cc = document.createElement("canvas");
+      cc.width = Math.max(1, Math.round((x1 - x0) * k));
+      cc.height = Math.max(1, Math.round((y1 - y0) * k));
+      const gg = cc.getContext("2d", { willReadFrequently: true })!;
+      gg.drawImage(bmp, x0, y0, x1 - x0, y1 - y0, 0, 0, cc.width, cc.height);
+      const got = (await readPicture(gg.getImageData(0, 0, cc.width, cc.height))).filter((l) => !/[\u3000-\u9fff\uac00-\ud7af]/.test(l.text));
+      const text = got.map((l) => l.text).join(" ");
+      const shown = labelWords(text);
+      if (!shown) continue;
+      out.push({ producer: "", wine_name: shown, vintage: yearIn(text), country: "", region: "", wine_type: "unknown", grapes: [],
+        visible_text: [shown], confidence: "low", onDevice: true, readerWords: wordsOfLines(got) });
+    }
+    return out;
+  } finally {
+    bmp.close?.();
+  }
+}
+
+/** Columns of words across the picture, split where no word stands for 3% of its width; each with at least
+ * two lines of real words. Two to six columns, or none. */
+export function bottleColumns(boxes: [number, number][][], width: number): { x0: number; x1: number; y0: number; y1: number }[] {
+  const spans = boxes.map((b) => ({ x0: Math.min(...b.map((p) => p[0])), x1: Math.max(...b.map((p) => p[0])), y0: Math.min(...b.map((p) => p[1])), y1: Math.max(...b.map((p) => p[1])) }))
+    .filter((b) => b.x1 - b.x0 < 0.4 * width) // a line across the whole photo is not on one bottle
+    .sort((a, b) => a.x0 - b.x0);
+  const cols: { x0: number; x1: number; y0: number; y1: number; n: number }[] = [];
+  for (const b of spans) {
+    const last = cols[cols.length - 1];
+    if (last && b.x0 <= last.x1 + 0.03 * width) Object.assign(last, { x1: Math.max(last.x1, b.x1), y0: Math.min(last.y0, b.y0), y1: Math.max(last.y1, b.y1), n: last.n + 1 });
+    else cols.push({ ...b, n: 1 });
+  }
+  const kept = cols.filter((c) => c.n >= 2);
+  return kept.length >= 2 && kept.length <= 6 ? kept.map(({ x0, x1, y0, y1 }) => ({ x0, x1, y0, y1 })) : [];
+}

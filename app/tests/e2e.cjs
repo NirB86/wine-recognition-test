@@ -16,6 +16,9 @@ const typeSearch = async (text) => {
     // a new user (no wines) has the big "Type a name" button instead of the bottom bar
     // Whichever of the two is on screen: picking the first in the page could pick a hidden one and wait forever.
     const open = page.getByRole('button', { name: 'Search: have I tasted it?' }).or(page.getByRole('button', { name: 'Type a name' }));
+    // The screen may still be drawing after a tab change: wait for whichever button appears.
+    await open.locator('visible=true').first().waitFor({ state: 'visible', timeout: 15000 });
+    await page.waitForTimeout(200);
     await open.locator('visible=true').first().click();
   }
   await page.fill('#q', text);
@@ -218,8 +221,8 @@ const typeSearch = async (text) => {
   await step('scan without Claude reads the words on the phone', async () => {
     await page.goto(BASE + '#/wines');
     await page.setInputFiles('input[type=file]', LABEL);
-    await page.getByText('Words read on this device').waitFor({ timeout: 60000 });
-    await page.getByText('Read on this device. It finds about half of labels first time').waitFor();
+    await page.getByText('Read on this device. It finds about half of labels first time').waitFor({ timeout: 60000 });
+    if (await page.getByText('Words read on this device').count()) throw new Error('raw words still shown');
     await page.getByText('Origem Merlot').first().waitFor();
     await page.screenshot({ path: S + '08-scan-nopass.png' });
   });

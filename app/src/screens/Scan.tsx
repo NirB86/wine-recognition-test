@@ -7,7 +7,7 @@ import { Photo, Spinner, colourDot } from "../components/bits";
 import { StatusBadge } from "./Home";
 import { AiError, readLabel, shrinkImage } from "../lib/ai";
 import { db, ensureVintage, ensureWine } from "../lib/db";
-import { readHebrewOnDevice, readLabelOnDevice } from "../lib/ocr";
+import { readBottles, readHebrewOnDevice, readLabelOnDevice } from "../lib/ocr";
 import { readHebrew } from "../lib/hebrewNames";
 import { handoff } from "../lib/handoff";
 import { logOutcome, logScan } from "../lib/scanLog";
@@ -37,6 +37,7 @@ const MATCH = 80; // same threshold as the recognition test
 // Below this, the best match is as likely a guess as right (on the 100 test labels, 17 of 53 wrong first
 // picks scored under it, and 7 of 47 right ones): the screen says it isn't sure.
 const UNSURE = 35;
+const BOTTLE_MIN = 25; // a bottle's best wine is offered from this score (the four bottles of a kitchen-table photo: 30-56)
 
 /** Claude, or when Claude can't be reached or isn't set up, the text reader on the phone. */
 async function readAnyway(photo: Blob, onFallback: (why: AiError) => void, onProgress?: (stage: "loading" | "reading", share: number) => void, label?: Blob): Promise<LabelReading> {
@@ -89,6 +90,7 @@ export function Scan() {
   const [error, setError] = useState<AiError | Error | null>(null);
   const [noClaude, setNoClaude] = useState<AiError | null>(null);
   const [pick, setPick] = useState<ScoredEntry | null>(null);
+  const [bottles, setBottles] = useState(0); // several bottles found in the photo: one wine offered for each
   const [notWine, setNotWine] = useState<WineCheck | null>(null);
   const [showAnyway, setShowAnyway] = useState(false);
   const [vintage, setVintage] = useState<number | null>(null);
@@ -114,6 +116,7 @@ export function Scan() {
       try {
         const p = await db.photos.get(photoId);
         if (!p) throw new Error(tr("Photo not found."));
+        const original = p.blob;
         const small = await shrinkImage(p.blob);
         await db.photos.update(photoId, { blob: small }); // keep the smaller copy
         const pictureCheck = winePicture(small); // alongside the reading: is there a wine bottle in the photo?
@@ -161,6 +164,22 @@ export function Scan() {
             h = c.list;
           } catch { /* keep the first reading */ }
         }
+        // Still no sure match from a photo (not the bottle camera, which frames one bottle): perhaps several
+        // bottles stand in it. Read each column of words on its own and offer the best wine of each.
+        let bottles = 0;
+        if (r.onDevice && !label && (h[0]?.score ?? 0) < MATCH) {
+          try {
+            const parts = await readBottles(original);
+            if (parts.length >= 2) {
+              const picks: ScoredEntry[] = [];
+              for (const part of parts) {
+                const [top] = await search.matchReading(part, inColl);
+                if (top && top.score >= BOTTLE_MIN && !picks.some((x) => x.key === top.key)) picks.push(top);
+              }
+              if (picks.length >= 2) { h = picks; bottles = parts.length; }
+            }
+          } catch { /* keep the reading of the whole photo */ }
+        }
         // The picture looks like a label you confirmed: that wine first when the words agree, and offered when
         // they don't (a look-alike alone is never taken as sure: lib/labelPrint.ts).
         const seen = await pictureSeen;
@@ -176,12 +195,13 @@ export function Scan() {
         setReading(r);
         setVintage(r.vintage ?? null);
         setHits(h);
+        setBottles(bottles);
         // Water, beer, juice: no wine guesses (they would always find some wine sharing a word).
         const picture = await pictureCheck;
         const check = r.onDevice
           ? checkWine(r.wine_name, h[0]?.score, undefined, picture)
           : r.is_wine === false || !(h[0] && h[0].score >= MATCH) ? checkWine([r.producer, r.wine_name, ...(r.visible_text ?? [])].join(" "), h[0]?.score, r.is_wine, picture) : { wine: true };
-        if (!check.wine) setNotWine(check);
+        if (!check.wine && !bottles) setNotWine(check);
         else if (h[0] && h[0].score >= MATCH) setPick(h[0]);
         const why = fellBack as AiError | null;
         void logScan({
@@ -283,7 +303,7 @@ export function Scan() {
   return (
     <div className="screen">
       <div className="pad top row gap-12" style={{ justifyContent: "space-between" }}>
-        <h1 className="display" style={{ fontSize: 30 }}>{!reading ? tr("Reading the label") : blocked ? tr("Not a wine?") : unsure ? tr("Not sure. Is it one of these?") : tr("Is this it?")}</h1>
+        <h1 className="display" style={{ fontSize: 30 }}>{!reading ? tr("Reading the label") : bottles ? tr("{n} bottles in this photo. Which one?", { n: bottles }) : blocked ? tr("Not a wine?") : unsure ? tr("Not sure. Is it one of these?") : tr("Is this it?")}</h1>
         <Link to="/" className="icon-btn" aria-label={tr("Close")} style={{ background: "var(--surface)" }}><CloseIcon /></Link>
       </div>
 
@@ -306,9 +326,8 @@ export function Scan() {
             )}
             {reading?.onDevice && (
               <>
-                <span className="caps">{tr("Words read on this device")}</span>
-                <span className="small" style={{ overflowWrap: "anywhere" }}>{reading.wine_name.slice(0, 140)}</span>
-                {reading.vintage && <span className="small muted">{reading.vintage}</span>}
+                {/* The raw words read are mostly noise on a real photo: not shown, only the vintage when read. */}
+                {reading.vintage && <><span className="caps">{tr("Vintage")}</span><span className="small">{reading.vintage}</span></>}
               </>
             )}
             {reading && !reading.onDevice && (
