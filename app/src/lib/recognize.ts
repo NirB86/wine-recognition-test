@@ -229,6 +229,35 @@ export const LANGUAGE = { points: 8 };
 // ("ya jar yao") each match some other wine's name as well. The producer is the surest word on a label.
 interface Producer { need: string[]; wines: number[] }
 const producerCache = new WeakMap<Matcher, Map<string, Producer[]>>();
+// A producer read in full, but by words that also name a place or sit on many labels ("Jerez", "Produit
+// de France"), or by a name many producers share: a label word, not the producer.
+const nameUse = new WeakMap<Matcher, Map<string, number>>();
+function wordsInNames(m: Matcher): Map<string, number> {
+  let use = nameUse.get(m);
+  if (use) return use;
+  use = new Map();
+  for (const e of m.entries) for (const t of new Set(tokens(`${e.name} ${e.region ?? ""}`))) use.set(t, (use.get(t) ?? 0) + 1);
+  nameUse.set(m, use);
+  return use;
+}
+/** Producers read: the ones a label word alone can't explain, the most specific first, at most three. */
+export const PRODUCER_PICK = { shared: 4, inNames: 40, keep: 3 };
+function pickProducers(m: Matcher, byWord: Map<string, Producer[]>, found: Producer[]): Producer[] {
+  const names = wordsInNames(m);
+  // How many producers carry all of this one's words ("Real Tesoro": one; "Vineyards": dozens).
+  const sharing = (p: Producer) => {
+    let n = 0;
+    for (const l of byWord.values()) for (const o of l) if (p.need.every((t) => o.need.includes(t))) n++;
+    return n;
+  };
+  const named = found
+    .filter((p, k) => found.indexOf(p) === k)
+    .map((p) => ({ p, n: sharing(p) }))
+    .filter(({ p, n }) => n <= PRODUCER_PICK.shared * p.need.length && !p.need.every((t) => (names.get(t) ?? 0) - p.wines.length >= PRODUCER_PICK.inNames));
+  // "Latour" inside "Louis Latour", "Valle" inside "Valle Colchagua": the longer name read says more.
+  const longest = named.filter(({ p }) => !named.some(({ p: o }) => o !== p && o.need.length > p.need.length && p.need.every((t) => o.need.includes(t))));
+  return longest.sort((a, b) => b.p.need.length - a.p.need.length || a.n - b.n).slice(0, PRODUCER_PICK.keep).map(({ p }) => p);
+}
 function producers(m: Matcher): Map<string, Producer[]> {
   let byWord = producerCache.get(m);
   if (byWord) return byWord;
@@ -243,7 +272,7 @@ function producers(m: Matcher): Map<string, Producer[]> {
     if (!p) {
       // Its own words: not Hebrew (the name in brackets), not generic ("winery", "bodega"), not a place or grape.
       const need = producerWords(e.winery);
-      const ok = distinctive(need) && !need.every((t) => common.has(t));
+      const ok = distinctive(need) && !need.every((t) => common.has(t)) && !(e.origin && LABEL_PHRASE.test(e.winery));
       p = { need: ok ? need : [], wines: [] };
       seen.set(key, p);
       if (ok) { const l = byWord!.get(need[0]); if (l) l.push(p); else byWord!.set(need[0], [p]); }
@@ -253,6 +282,10 @@ function producers(m: Matcher): Map<string, Producer[]> {
   producerCache.set(m, byWord);
   return byWord;
 }
+
+/** Label text typed as the winery in some added wines (only those: real ones are "Vinícola Hermann", "The Wine Society") ("Grand vin de Bordeaux", "Vin rouge",
+ * "Appellation Bordeaux Contrôlé"): words on every label, never a producer read. */
+const LABEL_PHRASE = /^(grand )?vin\b|^vino?\b|^vinho\b|appell?ation|contr[oô]l[ée]e?|\bproduit\b|^(red|white|rosé) wine$/i;
 
 /** A producer's own words: not Hebrew (the name in brackets), not generic ("winery", "bodega", "château"). */
 function producerWords(winery: string): string[] {
@@ -269,7 +302,7 @@ export function producerRead(winery: string, words: [string, number][]): boolean
 }
 
 /** Points for a producer's wines when its whole name was read (tuned: reports/20261224-recognition-free). */
-export const PRODUCER = { bonus: 5, number: 5, nameRead: 2 };
+export const PRODUCER = { bonus: 8, number: 5, nameRead: 2 };
 
 function withProducers(ctx: Ctx, hits: ScoredEntry[], words: [string, number][], prefs: Prefs, lang: Map<string, number>): ScoredEntry[] {
   const m = ctx.xw;
@@ -280,11 +313,13 @@ function withProducers(ctx: Ctx, hits: ScoredEntry[], words: [string, number][],
   const found: Producer[] = [];
   for (const t of read)
     for (const p of byWord.get(t) ?? []) if (p.need.every((w) => have.has(w)) && !found.includes(p)) found.push(p);
-  // Several producers read at once: a noisy reading, where a whole name can appear by chance. Leave it.
-  if (!found.length || found.length > 3) return hits;
+  // Several producers read at once: a noisy reading, where a whole name can appear by chance. Keep the
+  // specific ones (before, more than three meant none, and "Vineyards", "Valle" hid "EMILIANA").
+  const picked = found.length <= 3 ? found : pickProducers(m, byWord, found);
+  if (!picked.length) return hits;
   const q = m.readerQuery(words);
   const out = new Map(hits.map((h) => [h.key, h]));
-  for (const p of found) {
+  for (const p of picked) {
     // The producer's wines, ranked among themselves by the words read (the cuvée's name), lifted above
     // wines matched only by stray letters.
     const scored = p.wines.map((i) => {

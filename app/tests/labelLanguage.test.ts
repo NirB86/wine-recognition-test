@@ -44,3 +44,23 @@ describe("the producer read in full comes first", () => {
     expect(h[0].key).toBe("x:2");
   });
 });
+
+describe("label words that are also winery names don't hide the producer", () => {
+  const e = (key: string, winery: string, name: string, country: string): WineEntry =>
+    ({ key, source: "xwines", winery, name, country, region: "", type: "Red", grapes: [], vintages: [] });
+  const list = [
+    e("x:1", "Emiliana", "Coyam", "Chile"),
+    e("x:2", "Emiliana", "Novas Gran Reserva Carmenere", "Chile"),
+    e("x:3", "Invino", "Organic Valle Estate", "Italy"),
+    e("x:4", "Feudo Antico", "Pecorino Organic", "Italy"),
+    // small wineries named by words printed on many labels
+    ...["Vineyards", "Valle", "Estate Organic", "Chile Vineyards", "Organic Estate"].map((w, i) => e(`x:${5 + i}`, w, `Tinto ${i}`, "Chile")),
+    ...Array.from({ length: 30 }, (_, i) => e(`x:${20 + i}`, `Grape ${i} Vineyards`, `Cuvee ${i}`, "United States")),
+    ...Array.from({ length: 400 }, (_, i) => e(`x:${100 + i}`, `Producer ${i}`, `Cuvee ${i}`, "France")),
+  ];
+  const ctx = { xw: new Matcher(list), priv: new Matcher([]) };
+  it("EMILIANA among Vineyards, Valle, Estate: Emiliana's Coyam first", () => {
+    const h = matchReading(ctx, { onDevice: true, readerWords: w("COYAM ORGANIC WINE ORGANICO Estate Valle Colchagua CHILE EMILIANA ORGANIC VINEYARDS"), wine_name: "" } as never, prefsFrom({}, new Set()));
+    expect(h[0].key).toBe("x:1");
+  });
+});
