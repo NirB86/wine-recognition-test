@@ -45,11 +45,11 @@ export const STEADY = {
 /** Remembers the sharpest recent look; says whether this one is as good. */
 export function focusJudge() {
   let best = 0, bestAt = 0, blurSince = 0;
-  return (s: number, now = Date.now()): { sharp: boolean; tooClose: boolean } => {
+  return (s: number, now = Date.now()): { sharp: boolean; tooClose: boolean; value: number } => {
     if (now - bestAt > STEADY.memoryMs) best *= 0.8; // let an old peak fade
     if (s >= best) { best = s; bestAt = now; }
     const sharp = s >= STEADY.floor && s >= best * STEADY.peak;
     if (sharp) blurSince = 0; else blurSince ||= now;
-    return { sharp, tooClose: !!blurSince && now - blurSince > STEADY.blurryMs };
+    return { sharp, tooClose: !!blurSince && now - blurSince > STEADY.blurryMs, value: s };
   };
 }

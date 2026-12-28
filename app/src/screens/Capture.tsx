@@ -11,7 +11,7 @@ import { tk, tr } from "../lib/i18n";
 import { coarse, focusJudge, motion, sharpness, STEADY } from "../lib/steady";
 import { barcodeInPhoto, findByBarcode, pendingBarcode, readBarcode, rememberBarcode } from "../lib/barcode";
 
-const HOLD_MS = 700; // how long the bottle must stay in place, still and in focus, before the photo is taken
+const HOLD_MS = 900; // how long the bottle must fit the outline; then the sharpest look of that time is taken
 const SHARP_W = 160, SHARP_H = 120; // the label, small, to judge focus and stillness
 
 // The most common bottle: a 750 ml Bordeaux, 300 mm tall and 75 mm across, with a 30 mm neck and short,
@@ -37,7 +37,7 @@ export function Capture() {
   const [green, setGreen] = useState(false);
   const [hint, setHint] = useState<string>(tk("Fit the bottle in the outline, label in the brackets"));
   const [hold, setHold] = useState(0); // 0-1, how far through holding still
-  const shootRef = useRef<() => void>(() => {});
+  const shootRef = useRef<(frame?: HTMLCanvasElement) => void>(() => {});
   const trackRef = useRef<MediaStreamTrack | null>(null);
   const [params] = useSearchParams();
   // Label: the bottle camera. Barcode: the code on the back label, read as soon as it's in view.
@@ -108,7 +108,11 @@ export function Capture() {
     const sctx = sc.getContext("2d", { willReadFrequently: true })!;
     const judge = focusJudge();
     let last: Uint8Array | null = null;
-    let streak = 0, held = 0; // held: ms of good looks; a soft or shaky look takes some back, not all
+    let streak = 0, held = 0; // held: ms the bottle has fitted the outline
+    // The sharpest look while the bottle fits, kept at full size: the photo is that look, so a
+    // hand's shake or a moment of refocusing costs nothing (no waiting for a perfect instant).
+    const best = document.createElement("canvas");
+    let bestScore = 0;
     const opened = Date.now(); // after a while without green, say the button works anyway
     const t = setInterval(() => {
       const v = videoRef.current;
@@ -126,16 +130,24 @@ export function Capture() {
       streak = fit.ok ? streak + 1 : Math.min(streak, 0) - 1;
       const on = streak >= 2; // two checks in a row, so a passing flicker doesn't count
       setGreen(on);
-      const ready = on && moved < STEADY.still && focus.sharp;
+      if (!on) { held = 0; bestScore = 0; setHold(0); }
+      else {
+        held += 150;
+        // A look's worth: its sharpness, less if the phone was moving (motion smears the label).
+        const score = focus.sharp ? focus.value * (moved < STEADY.still ? 1 : 0.6) : 0;
+        if (score > bestScore) {
+          bestScore = score;
+          best.width = v.videoWidth;
+          best.height = v.videoHeight;
+          best.getContext("2d")!.drawImage(v, 0, 0);
+        }
+        setHold(Math.min(1, held / HOLD_MS));
+        if (held >= HOLD_MS && bestScore > 0) shootRef.current(best);
+      }
       setHint(!on ? (Date.now() - opened > 5000 ? tk("Close enough? Tap the button to take it") : fit.hint)
-        : focus.tooClose ? tk("Blurry: move the phone a little farther from the bottle")
-          : !focus.sharp ? tk("Focusing… tap the label to focus")
+        : focus.tooClose && !bestScore ? tk("Blurry: move the phone a little farther from the bottle")
+          : !bestScore ? tk("Focusing… tap the label to focus")
             : tk("Hold still…"));
-      if (!on) held = 0;
-      else held = ready ? held + 150 : Math.max(0, held - 75);
-      const p = Math.min(1, held / HOLD_MS);
-      setHold(p);
-      if (p >= 1 && ready) shootRef.current(); // the photo is taken on a still, sharp look
     }, 150);
     return () => clearInterval(t);
   }, [state, box.x, box.y, box.s, busy, mode]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -182,9 +194,11 @@ export function Capture() {
     } catch { /* not supported after all */ }
   }
 
-  async function shoot() {
+  /** frame: a kept look of the video at full size (the sharpest); by default the live picture. */
+  async function shoot(frame?: HTMLCanvasElement) {
     const v = videoRef.current;
     if (!v || !v.videoWidth || busy) return;
+    const src: CanvasImageSource = frame ?? v;
     setBusy(true);
     setFlash(true);
     // The video is shown with object-fit: cover; map the bottle's outline (with a margin) back to video pixels.
@@ -196,7 +210,7 @@ export function Capture() {
     const c = document.createElement("canvas");
     c.width = Math.round(sw);
     c.height = Math.round(sh);
-    c.getContext("2d")!.drawImage(v, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    c.getContext("2d")!.drawImage(src, sx, sy, sw, sh, 0, 0, c.width, c.height);
     const blob = await new Promise<Blob | null>((res) => c.toBlob(res, "image/jpeg", 0.9));
     if (!blob) return setBusy(false);
     // The label on its own, at the camera's full sharpness: the body's width (labels wrap round), from a
@@ -206,7 +220,7 @@ export function Capture() {
     const lc = document.createElement("canvas");
     lc.width = Math.round(Math.min(lw, v.videoWidth - Math.max(0, lx)));
     lc.height = Math.round(Math.min(lh, v.videoHeight - Math.max(0, ly)));
-    lc.getContext("2d")!.drawImage(v, Math.max(0, lx), Math.max(0, ly), lc.width, lc.height, 0, 0, lc.width, lc.height);
+    lc.getContext("2d")!.drawImage(src, Math.max(0, lx), Math.max(0, ly), lc.width, lc.height, 0, 0, lc.width, lc.height);
     const label = await new Promise<Blob | null>((res) => lc.toBlob(res, "image/jpeg", 0.92));
     navigator.vibrate?.(30);
     await done(blob, label ?? undefined);
@@ -307,7 +321,7 @@ export function Capture() {
           <span>{tr("Photos")}</span>
         </button>
         <button className={`capture-shutter ${green ? "green" : ""}`} aria-label={tr("Take the photo")} disabled={state !== "live" || busy || mode === "barcode"}
-          style={mode === "barcode" ? { visibility: "hidden" } : undefined} onClick={shoot}>
+          style={mode === "barcode" ? { visibility: "hidden" } : undefined} onClick={() => shoot()}>
           <svg viewBox="0 0 80 80" width="80" height="80" aria-hidden="true">
             <circle cx="40" cy="40" r="36" fill="none" stroke="rgba(244,238,227,0.9)" strokeWidth="4" />
             {hold > 0 && <circle cx="40" cy="40" r="36" fill="none" stroke="#3FD47A" strokeWidth="5" strokeLinecap="round"

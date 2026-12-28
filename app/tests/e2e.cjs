@@ -405,7 +405,7 @@ const typeSearch = async (text) => {
     await page.getByText(/\$89 a bottle · from .?Wine Route/).waitFor();
     await page.screenshot({ path: S + '17-stock.png', fullPage: true });
     await page.goto(BASE + '#/wines');
-    await page.getByRole('button', { name: 'In stock' }).click();
+    await page.getByRole('button', { name: 'In my cellar' }).click();
     await page.getByRole('link', { name: /2 bottles in stock/ }).waitFor();
     await page.getByText('2 bottles · worth about $178').waitFor();
     await page.getByRole('button', { name: 'List', exact: true }).click();
@@ -464,10 +464,12 @@ const typeSearch = async (text) => {
     await page.getByRole('button', { name: '+ ½ star' }).click();
     await page.getByRole('button', { name: 'Earthy and spicy' }).click();
     await page.getByLabel('Notes').fill('second bottle, still lovely');
-    const box = page.getByRole('checkbox', { name: /Opened a bottle from my cellar/ });
-    if (!(await box.isChecked())) throw new Error('opened box should start ticked');
     await page.screenshot({ path: S + '19-tasting-quick.png', fullPage: true });
     await page.getByRole('button', { name: 'Save tasting' }).click();
+    // Bottles in the cellar: saving asks whether this was one of them.
+    await page.getByRole('dialog', { name: 'Is it still in your cellar?' }).waitFor();
+    await page.screenshot({ path: S + '19b-cellar-ask.png' });
+    await page.getByRole('button', { name: /^Yes, I opened one: 1 left$/ }).click();
     await page.getByRole('link', { name: /Serving tip and wines like it/ }).click();
     await page.waitForURL(/#\/wine\/[^/?]+(\?.*)?$/);
     await page.getByText('1 bottle', { exact: true }).waitFor();

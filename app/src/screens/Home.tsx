@@ -322,7 +322,9 @@ export function Home() {
 
 const FILTERS: { id: string; label: string; test: (i: CollItem) => boolean }[] = [
   { id: "All", label: tk("All"), test: () => true },
-  { id: "stock", label: tk("In stock"), test: (i) => i.bottles > 0 },
+  // Your cellar (bottles you have) and your tastings (wines you rated) are two different lists.
+  { id: "stock", label: tk("In my cellar"), test: (i) => i.bottles > 0 },
+  { id: "tasted", label: tk("Tasted"), test: (i) => i.tastings.length > 0 },
   // This year or next is the last of its window, or it's already past.
   { id: "soon", label: tk("Drink soon"), test: (i) => i.drinkBy !== null && i.drinkBy <= new Date().getFullYear() + 1 },
   { id: "want", label: tk("Want to try"), test: (i) => i.want },

@@ -74,9 +74,16 @@ export function TastingForm() {
   const [expert, setExpert] = useState<boolean | null>(null); // null: from Settings and the tasting
   const [expertDefault, setExpertDefault] = useState(false);
   useEffect(() => { getSetting("expertTasting", false).then(setExpertDefault); }, []);
-  const [opened, setOpened] = useState(true);
-  const vintageId = year !== null ? `${key}|${year}` : "";
-  const stock = useLiveQuery(async () => (vintageId ? (await db.vintages.get(vintageId))?.bottles ?? 0 : 0), [vintageId]) ?? 0;
+  // Saving a new tasting of a wine with bottles in the cellar asks whether one was opened.
+  const [askCellar, setAskCellar] = useState<boolean | null>(null); // the save's "complete", while asking
+  // The bottles to ask about: this vintage's, or (no vintage picked, or none of it) the vintage you keep most of.
+  const cellar = useLiveQuery(async () => {
+    const vs = (await db.vintages.where("wineKey").equals(key).toArray()).filter((v) => (v.bottles ?? 0) > 0);
+    const same = vs.find((v) => v.year === year);
+    const v = same ?? vs.sort((a, b) => (b.bottles ?? 0) - (a.bottles ?? 0))[0];
+    return v ? { year: v.year, n: v.bottles ?? 0 } : null;
+  }, [key, year]) ?? null;
+  const stock = cellar?.n ?? 0;
 
   useEffect(() => {
     if (t) return;
@@ -111,17 +118,20 @@ export function TastingForm() {
   };
   const theme = regionTheme(w.region, w.country);
 
-  async function save(complete: boolean) {
+  async function save(complete: boolean, opened?: boolean) {
     if (!t || !w) return;
     if (!t.rating) {
       setError(tr("Answer the first question: how much did you enjoy it?"));
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
-    const year = pickedYear ?? 0; // not picked: "not sure / no vintage"
+    if (!editId && stock > 0 && opened === undefined) return setAskCellar(complete);
+    setAskCellar(null);
+    // Not picked: the cellar's vintage if that bottle was opened, else "not sure / no vintage".
+    const year = pickedYear ?? (opened && cellar ? cellar.year : 0);
     await ensureWine(w);
     await ensureVintage(w.key, year, { want: false });
-    if (!editId && stock > 0 && opened) await changeBottles(w, year, -1); // opened one from the cellar
+    if (!editId && cellar && opened) await changeBottles(w, cellar.year, -1); // opened one from the cellar
     await db.tastings.put({ ...t, year, complete: complete || t.complete, updatedAt: now() });
     navigator.storage?.persist?.().catch(() => {}); // ask the browser not to evict the collection
     // Done: back to Home, which says it's saved and links to the wine's serving tip and suggestions.
@@ -322,10 +332,15 @@ export function TastingForm() {
       </section>
 
       <div className="stack gap-10">
-        {!editId && stock > 0 && (
-          <label className="row gap-10 small" style={{ minHeight: 44 }}>
-            <input type="checkbox" checked={opened} onChange={(e) => setOpened(e.target.checked)} style={{ width: 22, height: 22 }} />{tr("Opened a bottle from my cellar ({left} left, will be {after})", { left: stock, after: stock - 1 })}
-          </label>
+        {askCellar !== null && (
+          <Sheet title={tr("Is it still in your cellar?")} onClose={() => setAskCellar(null)}>
+            <p className="small">{tr("You have {n} of {wine} in your cellar. Was the bottle you tasted one of them?", { n: stock, wine: `${w.winery} ${w.name}` })}</p>
+            <div className="stack gap-8">
+              <button className="btn primary" onClick={() => save(askCellar, true)}>
+                {stock === 1 ? tr("Yes, I opened it: none left") : tr("Yes, I opened one: {n} left", { n: stock - 1 })}</button>
+              <button className="btn" onClick={() => save(askCellar, false)}>{tr("No, I still have {n}", { n: stock })}</button>
+            </div>
+          </Sheet>
         )}
         <button className="btn primary" style={{ borderRadius: 0 }} onClick={() => save(true)}>{tr("Save tasting")}</button>
         <button className="btn link" onClick={() => save(false)}>{tr("Save now, finish later")}</button>

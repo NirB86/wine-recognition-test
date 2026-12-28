@@ -106,7 +106,7 @@ export function Collection() {
       ...(hasHebrew(q) ? [...i.w.grapes.flatMap(hebrewFor), ...hebrewFor(i.w.region), ...hebrewFor(i.w.winery)] : []),
       ...i.tastings.flatMap((t) => [t.place, t.people, t.food, t.occasion, t.notes, t.aromas.join(" "), t.aromas.map((a) => tr(a)).join(" "), t.aromaOther])].join(" ")).includes(qn))
     .sort((a, b) => sort === "rating" ? (b.rating ?? -1) - (a.rating ?? -1) : sort === "name" ? compare(`${a.w.winery} ${a.w.name}`, `${b.w.winery} ${b.w.name}`) : b.last.localeCompare(a.last));
-  const STATUS_NAMES: Record<string, string> = { tasted: tk("Tasted"), want: tk("Want to try"), stock: tk("In stock"), unfinished: tk("To finish") };
+  const STATUS_NAMES: Record<string, string> = { tasted: tk("Tasted"), want: tk("Want to try"), stock: tk("In my cellar"), unfinished: tk("To finish") };
   const active: [string, string][] = [
     colour !== "All" ? ["colour", tr(colour)] : null, country ? ["country", countryName(country)] : null, grape ? ["grape", grape] : null,
     status ? ["status", tr(STATUS_NAMES[status] ?? status)] : null, region ? ["region", region.split("|")[0] || region.split("|")[1]] : null,
@@ -176,7 +176,7 @@ export function Collection() {
           {[
             { k: "country", label: tk("Country"), opts: countries.map((c) => [c, countryName(c)]) },
             { k: "grape", label: tk("Grape"), opts: grapes.map((g) => [g, g]) },
-            { k: "status", label: tk("Show"), opts: [["tasted", tk("Tasted")], ["want", tk("Want to try")], ["stock", tk("In stock")], ["unfinished", tk("To finish")]] },
+            { k: "status", label: tk("Show"), opts: [["tasted", tk("Tasted")], ["want", tk("Want to try")], ["stock", tk("In my cellar")], ["unfinished", tk("To finish")]] },
             { k: "sort", label: tk("Sort"), opts: [["recent", tk("Recent")], ["rating", tk("Rating")], ["name", tk("Name")]] },
           ].map(({ k, label, opts }) => (
             <label key={k} className="stack gap-6">
