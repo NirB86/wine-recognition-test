@@ -8,6 +8,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { CameraIcon, GearIcon, PlusIcon, SearchIcon } from "../components/Icons";
 import { LabelCard } from "../components/LabelCard";
 import { SavedBanner } from "../components/SavedBanner";
+import { UnsavedScan } from "../components/UnsavedScan";
 import { CellarByCountry, CellarList, HOME_VIEWS, getHomeView, setHomeView, type HomeView } from "../components/CellarViews";
 import { LogoMark, Wordmark } from "../components/Logo";
 import { Sunset } from "../components/Sunset";
@@ -190,6 +191,7 @@ export function Home() {
         </div>
       </header>
       <SavedBanner />
+      <UnsavedScan />
 
       {next ? (
         <Link to={`/wine/${encodeURIComponent(next.item.w.key)}${next.item.lastYear !== null ? `?v=${next.item.lastYear}` : ""}`} className="mag-cover"

@@ -3,6 +3,19 @@
 // X-Wines food matches and the vintage), with common sommelier rules for each grape. No Claude needed.
 
 import { tk, tr } from "./i18n";
+import { notesOf, type Notes } from "./grapeNotes";
+
+/**
+ * Port and other fortified wines by style. Ruby and vintage port are served cool, tawny and white port
+ * chilled, fino and manzanilla sherry cold; one "16–18 °C" for every port was too warm for most of them.
+ */
+function fortifiedTemp(name: string): { c: string; tip: string } {
+  const n = name.toLowerCase();
+  if (/white port|porto branco|lágrima|fino|manzanilla/.test(n)) return { c: "6–8 °C", tip: tr("Well chilled, like a white: 3 hours in the fridge.") };
+  if (/tawny|colheita|טוני|amontillado/.test(n)) return { c: "10–14 °C", tip: tr("Chilled: about 1–2 hours in the fridge.") };
+  if (/vintage|lbv|late bottled|ruby|oloroso/.test(n)) return { c: "14–16 °C", tip: tr("Cool, below room temperature: 30–45 minutes in the fridge.") };
+  return { c: "10–14 °C", tip: tr("Chilled: about 1–2 hours in the fridge. A rich vintage-style port can be a little warmer.") };
+}
 
 export interface ServeInput {
   type: string; // Red, White, Rosé, Sparkling, Dessert, Dessert/Port, Fortified
@@ -18,6 +31,8 @@ export interface ServeInput {
 
 export interface Serving {
   temp: { c: string; tip: string };
+  /** What to expect: aromas, taste and the feel on the tongue (lib/grapeNotes.ts). */
+  notes: Notes;
   glass: string;
   decant: string | null;
   /** Decanting in two or three words, for one-line summaries. */
@@ -67,6 +82,15 @@ const G: Record<string, Grape> = {
   "petit verdot": { tannin: 3, age: [4, 15], dishes: [tk("Grilled steak"), tk("Lamb"), tk("Hard cheeses")] },
   mourvedre: { tannin: 3, age: [4, 15], dishes: [tk("Lamb stew"), tk("Game"), tk("Grilled meats")] },
   "mourvèdre": { tannin: 3, age: [4, 15], dishes: [tk("Lamb stew"), tk("Game"), tk("Grilled meats")] },
+  "carignan/cariñena": { tannin: 2, age: [2, 10], dishes: [tk("Lamb stew"), tk("Grilled meats"), tk("Charcuterie")] },
+  carignan: { tannin: 2, age: [2, 10], dishes: [tk("Lamb stew"), tk("Grilled meats"), tk("Charcuterie")] },
+  "petite sirah": { tannin: 3, age: [3, 15], dishes: [tk("Barbecue and grilled sausages"), tk("Beef stew"), tk("Smoked meats")] },
+  marselan: { tannin: 2, age: [2, 8], dishes: [tk("Grilled meats"), tk("Roast lamb with herbs"), tk("Charcuterie")] },
+  argaman: { tannin: 2, age: [1, 6], dishes: [tk("Grilled meats"), tk("Pasta with meat sauce"), tk("Pizza")] },
+  dolcetto: { tannin: 2, age: [1, 5], dishes: [tk("Pizza and tomato pasta"), tk("Salami"), tk("Mushroom dishes")] },
+  cinsault: { tannin: 1, age: [1, 5], dishes: [tk("Charcuterie"), tk("Grilled vegetables"), tk("Roast chicken")] },
+  "nero d'avola": { tannin: 2, age: [2, 8], dishes: [tk("Pizza"), tk("Pasta with meat sauce"), tk("Grilled lamb")] },
+  aglianico: { tannin: 3, age: [5, 20], dishes: [tk("Braised beef"), tk("Game"), tk("Aged cheeses")] },
   "ancellotta": { tannin: 2, age: [1, 5], dishes: [tk("Pasta with meat sauce"), tk("Pizza")] },
 
   chardonnay: { tannin: 0, age: [1, 6], dishes: [tk("Roast chicken"), tk("Lobster or crab with butter"), tk("Creamy pasta"), tk("Salmon")] },
@@ -89,6 +113,14 @@ const G: Record<string, Grape> = {
   "muscat/moscato bianco": { tannin: 0, age: [0, 3], dishes: [tk("Fruit desserts"), tk("Fresh fruit"), tk("Light cakes")] },
   "arinto de bucelas": { tannin: 0, age: [0, 4], dishes: [tk("Grilled sardines"), tk("Seafood"), tk("Salads")] },
   loureiro: { tannin: 0, age: [0, 2], dishes: [tk("Shellfish"), tk("Light fish"), tk("Salads")] },
+  colombard: { tannin: 0, age: [0, 2], dishes: [tk("Light fish"), tk("Salads"), tk("Seafood")] },
+  "french colombard": { tannin: 0, age: [0, 2], dishes: [tk("Light fish"), tk("Salads"), tk("Seafood")] },
+  "emerald riesling": { tannin: 0, age: [0, 2], dishes: [tk("Salads"), tk("Light fish"), tk("Sushi")] },
+  roussanne: { tannin: 0, age: [1, 6], dishes: [tk("Roast chicken"), tk("White fish with butter sauce"), tk("Mushroom dishes")] },
+  marsanne: { tannin: 0, age: [1, 6], dishes: [tk("Roast chicken"), tk("White fish with butter sauce"), tk("Creamy pasta")] },
+  "grenache blanc": { tannin: 0, age: [0, 4], dishes: [tk("Grilled fish"), tk("Seafood"), tk("Mediterranean mezze")] },
+  verdelho: { tannin: 0, age: [0, 4], dishes: [tk("Seafood"), tk("Mildly spicy food"), tk("Salads")] },
+  "muscat of alexandria": { tannin: 0, age: [0, 3], dishes: [tk("Fruit desserts"), tk("Fresh fruit"), tk("Light cakes")] },
   torrontés: { tannin: 0, age: [0, 2], dishes: [tk("Mildly spicy food"), tk("Empanadas"), tk("Ceviche")] },
 };
 
@@ -128,7 +160,7 @@ export function serving(w: ServeInput, now = new Date().getFullYear()): Serving 
   const temp =
     kind === "sparkling" ? { c: "6–8 °C", tip: tr("Well chilled: 3 hours in the fridge, or 20 minutes in an ice bucket with water.") }
       : kind === "sweet" ? { c: "6–10 °C", tip: tr("Chilled, like a white: 2–3 hours in the fridge.") }
-        : kind === "fortified" ? { c: port ? "16–18 °C" : "12–16 °C", tip: port ? tr("Just below room temperature.") : tr("Lightly cool.") }
+        : kind === "fortified" ? fortifiedTemp(`${w.name ?? ""} ${w.type}`)
           : kind === "rose" ? { c: "8–10 °C", tip: tr("2 hours in the fridge; take it out a few minutes before pouring.") }
             : kind === "white" ? (knownBody >= 3
               ? { c: "10–13 °C", tip: tr("Out of the fridge 15 minutes before pouring: too cold hides its richness.") }
@@ -199,6 +231,7 @@ export function serving(w: ServeInput, now = new Date().getFullYear()): Serving 
             : tr("Keeps 3–5 days, corked, in the fridge.");
 
   return {
+    notes: notesOf(kind, w.grapes, tannin, w.body ? body : kind === "fortified" ? 3 : kind === "red" || kind === "sweet" ? 2 : 1, w.acidity ?? "", w.name ?? "", w.type),
     window: w.year ? { from: w.year + from, to: w.year + to } : null, temp, glass, decant, decantShort, decantCard, open, drink, food: food.slice(0, 8), avoid: avoid.slice(0, 5), leftovers };
 }
 

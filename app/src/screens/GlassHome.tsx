@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { WineGlass } from "../components/WineGlass";
 import { SavedBanner } from "../components/SavedBanner";
+import { UnsavedScan } from "../components/UnsavedScan";
 import { CameraIcon, GearIcon, SearchIcon } from "../components/Icons";
 import { LogoMark, Wordmark } from "../components/Logo";
 import { GLASSES, POUR, glassFor, liquidColour, stepOfRating, type GlassKind } from "../lib/glass";
@@ -45,7 +46,7 @@ function pourOf(i: CollItem): Pour {
   const { typical, all } = aromasFor(styleOf(i.w.type, i.w.grapes), i.w.grapes);
   const facts = [i.w.winery, i.lastYear !== null ? vintageLabel(i.lastYear) : "", i.bottles ? plural(i.bottles, "1 bottle", "{n} bottles") : ""];
   return {
-    key: i.w.key, name: i.w.name || i.w.winery, sub: facts.filter(Boolean).join(" · "), short: (i.w.name || i.w.winery).split(/\s+/)[0],
+    key: i.w.key, name: i.w.name || i.w.winery, sub: facts.filter(Boolean).join(" · "), short: (i.w.name || i.w.winery).split(/\s+/).slice(0, 2).join(" "),
     type: i.w.type, grapes: i.w.grapes ?? [], rating: i.rating, year: i.lastYear,
     aromas: (own.length >= 2 ? own : typical.length ? typical : all).slice(0, 4), ownAromas: own.length >= 2,
   };
@@ -131,6 +132,7 @@ export function GlassHome() {
         </div>
       </header>
       <SavedBanner />
+      <UnsavedScan />
 
       <div className="glass-body">
         <div className="stack gap-2">
@@ -150,6 +152,10 @@ export function GlassHome() {
           ))}
         </div>
 
+        <div className="glass-kind" aria-live="polite">
+          <b>{tr(glass.name)}</b><span>{tr(glass.why)}</span>
+          {!practice && <span className="glass-small">{tr("The glass changes with the bottle you pick below.")}</span>}
+        </div>
         <div className="glass-stage">
           <WineGlass kind={kind} colour={liquidColour(wine.type, wine.grapes)} fill={fill} mode={mode}
             label={mode === "pour" ? tr("Pour to rate: drag up or down. The fuller the glass, the more you liked it.") : tr("Swirl the wine: draw circles on the glass")}
@@ -171,7 +177,6 @@ export function GlassHome() {
           {mode === "pour" && poured && step !== null && (practice
             ? <span className="glass-small">{tr("That's how you rate a wine. Now try it with a bottle of your own.")}</span>
             : <button className="btn primary" onClick={save}>{tr("Save: {answer}", { answer: tr(POUR[step].label) })}</button>)}
-          {mode === "swirl" && shown === 0 && !guideStep && <span className="glass-small">{tr(glass.name)}. {tr(glass.why)}</span>}
         </div>
 
         {guideStep && <Guide step={guideStep} practice={practice} n={STEPS.indexOf(guideStep) + 1} glass={`${tr(glass.name)}. ${tr(glass.why)}`}
@@ -184,6 +189,7 @@ export function GlassHome() {
 
         <div className="shelf">
           <span className="glass-small shelf-cap">{shelf.length ? tr("Your wines: tap a bottle to pour it into the glass") : tr("Scan a bottle to pour your own wine")}</span>
+          {shelf.length > 1 && <span className="shelf-now" dir="auto">{tr("In the glass now: {wine}", { wine: `${item.w.winery} ${item.w.name}`.trim() })}</span>}
           <div className="shelf-row">
             {shelf.length ? shelf.map((i) => {
               const p = pourOf(i), on = i === item;
@@ -192,6 +198,7 @@ export function GlassHome() {
                   onClick={() => pick(i.w.key)}>
                   <Bottle kind={glassFor(i.w.type, i.w.grapes)} colour={liquidColour(i.w.type, i.w.grapes)} />
                   <span className="bottle-name" dir="auto">{p.short}</span>
+                  {on && <span className="bottle-mark" aria-hidden="true" />}
                 </button>
               );
             }) : (

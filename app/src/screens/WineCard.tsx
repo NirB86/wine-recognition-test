@@ -22,6 +22,7 @@ import { AiError, shrinkImage, wineSummary } from "../lib/ai";
 import { avg, db, deleteWine, ensureVintage, ensureWine, now, savePhoto } from "../lib/db";
 import { regionPosition, type LatLng } from "../lib/geo";
 import { useCollectionKeys, useTastings, useWine, type AnyWine } from "../lib/hooks";
+import { clearUnsaved, readUnsaved } from "../lib/unsaved";
 import { regionTheme } from "../lib/regions";
 import { search, type WineEntry } from "../lib/searchClient";
 import { ratingWord, vintageLabel } from "../lib/types";
@@ -133,6 +134,12 @@ export function WineCard() {
   const tastings = useTastings(key);
   const vintages = useLiveQuery(() => db.vintages.where("wineKey").equals(key).toArray(), [key]) ?? [];
   const inColl = useCollectionKeys();
+  const kept = inColl.includes(key);
+  useEffect(() => { if (kept) clearUnsaved(key); }, [kept, key]);
+  // Opened from a scan and not kept yet: ask before leaving, so it isn't lost.
+  const [askSave, setAskSave] = useState(false);
+  const fromScan = params.get("scan") === "1";
+  const leave = () => (history.length > 1 ? nav(-1) : nav("/"));
   const [region, setRegion] = useState<WikiStory | null | undefined>();
   const [winery, setWinery] = useState<WikiStory | null>(null);
   const [pos, setPos] = useState<LatLng | null>(null);
@@ -233,7 +240,7 @@ export function WineCard() {
     <div className="screen">
       <div style={{ position: "relative" }}>
         <RegionHero theme={theme} height={230} />
-        <button onClick={() => (history.length > 1 ? nav(-1) : nav("/"))} className="icon-btn" aria-label={tr("Back")}
+        <button onClick={() => (fromScan && !kept && readUnsaved()?.key === key ? setAskSave(true) : leave())} className="icon-btn" aria-label={tr("Back")}
           style={{ position: "absolute", top: "calc(16px + env(safe-area-inset-top))", insetInlineEnd: 16 }}><BackIcon /></button>
         <button onClick={() => labelRef.current?.click()} aria-label={labelId ? tr("Replace label photo") : tr("Add a label photo")}
           style={{ position: "absolute", insetInlineEnd: 20, bottom: -36, width: 72, height: 96, borderRadius: 6, padding: 0, overflow: "hidden",
@@ -378,6 +385,19 @@ export function WineCard() {
             : w.origin === 5 ? tr("Wine facts: Israeli supermarkets' price lists, published by law. Map: Natural Earth; places © OpenStreetMap contributors.")
               : tr("Wine facts: X-Wines dataset (de Azambuja et al., 2023). Map: Natural Earth; places © OpenStreetMap contributors.")}</p>}
       </div>
+      {askSave && w && (
+        <Sheet title={tr("Save this wine?")} onClose={() => setAskSave(false)}>
+          <p className="small">{tr("You scanned {wine} but haven't saved it. Keep it, so you can find it again?", { wine: `${w.winery} ${w.name}` })}</p>
+          <div className="stack gap-8">
+            <button className="btn primary" onClick={async () => { await ensureWine(w); await ensureVintage(w.key, picked ?? 0, { want: true }); clearUnsaved(key); leave(); }}>
+              <BookmarkIcon filled />{tr("Save to Want to try")}</button>
+            <button className="btn" onClick={async () => { await ensureWine(w); const v = await ensureVintage(w.key, year ?? picked ?? 0); await ensureVintage(w.key, v.year, { bottles: (v.bottles ?? 0) + 1 }); clearUnsaved(key); leave(); }}>
+              {tr("I have a bottle: add it to my cellar")}</button>
+            <Link className="btn" to={`/wine/${encodeURIComponent(key)}/taste${vq}`} onClick={() => clearUnsaved(key)}>{tr("I'm drinking it now: rate it")}</Link>
+            <button className="btn link" onClick={() => { clearUnsaved(key); leave(); }}>{tr("No thanks")}</button>
+          </div>
+        </Sheet>
+      )}
       <div className="wine-actions">
         {tastings.length === 0 && !stored && ( // in the cellar, its box has "Want to try" per vintage
           <button className="btn" style={{ flex: 1, ...(want ? { borderColor: "var(--gold)", color: "var(--gold)" } : {}) }} onClick={toggleWant} aria-pressed={want}>

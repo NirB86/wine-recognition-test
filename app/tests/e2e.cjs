@@ -157,7 +157,8 @@ const typeSearch = async (text) => {
     await page.goto(BASE + '#/');
     await page.getByRole('heading', { name: 'Origem Merlot' }).waitFor();
     await page.getByRole('button', { name: /Pour Casa Valduga Origem Merlot/ }).waitFor();
-    await page.getByText('A Bordeaux glass. A wide bowl lets a red breathe.').waitFor();
+    await page.locator('.glass-kind').getByText('A Bordeaux glass').waitFor();
+    await page.locator('.glass-kind').getByText('A wide bowl lets a red breathe.').waitFor();
     await page.getByRole('button', { name: 'Pour to rate' }).click();
     const glass = page.getByRole('slider');
     await glass.focus();
@@ -240,6 +241,9 @@ const typeSearch = async (text) => {
     await page.goto(BASE + '#/wines');
     await page.setInputFiles('input[type=file]', LABEL);
     await page.getByText('Origem Merlot').first().waitFor({ timeout: 30000 });
+    // A certain match opens by itself after a moment; stay on the list to pick the vintage.
+    const stay = page.getByRole('button', { name: 'Not this one: show other matches' });
+    if (await stay.isVisible().catch(() => false)) { console.log('     certain match: auto-open offered'); await stay.click(); }
     await page.getByText('Vintage (optional)').waitFor();
     await page.screenshot({ path: S + '10-scan.png', fullPage: true });
     await page.getByRole('button', { name: '2019' }).first().click();

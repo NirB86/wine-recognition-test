@@ -22,6 +22,7 @@ import { winePicture } from "../lib/bottleCheck";
 import type { LabelReading } from "../lib/types";
 import { countryName, tk, tr } from "../lib/i18n";
 import { tellApart, type Hint } from "../lib/tellApart";
+import { markUnsaved } from "../lib/unsaved";
 import { norm } from "../lib/normalize";
 import type { Draft } from "../lib/draftWine";
 import { teachBarcode } from "../lib/barcode";
@@ -43,6 +44,9 @@ const SAME_WINERY = { gap: 10 };
 /** The first wine is recognised: it scores at least min and leads the next by lead points. On 280 real phone
  * photos 74 were marked so and 67 were right; 3 of the 7 others were the same wine listed under another name. */
 export const SURE = { min: 35, lead: 15 };
+/** Certain: opened straight away. On 280 real phone photos 21 scored so (95+, 15 ahead), all 21 right. */
+export const CERTAIN = { min: 95, lead: 15, waitMs: 1600 };
+export const certainOf = (h: { score: number }[]) => !!h[0] && h[0].score >= CERTAIN.min && h[0].score - (h[1]?.score ?? 0) >= CERTAIN.lead;
 export const leads = (h: { score: number }[]) => !!h[0] && h[0].score >= SURE.min && h[0].score - (h[1]?.score ?? 0) >= SURE.lead;
 /** A "look for" word of the first wine was read ("Vino" on a Carmel Vino label): the wine is known, not only its winery. */
 const hintRead = (h: Hint, read: string) => {
@@ -215,7 +219,7 @@ export function Scan() {
           ? checkWine(r.wine_name, h[0]?.score, undefined, picture, r.readerWords)
           : r.is_wine === false || !(h[0] && h[0].score >= MATCH) ? checkWine([r.producer, r.wine_name, ...(r.visible_text ?? [])].join(" "), h[0]?.score, r.is_wine, picture) : { wine: true };
         if (!check.wine && !bottles) setNotWine(check);
-        else if (h[0] && (h[0].score >= MATCH || (!bottles && check.wine && leads(h)))) setPick(h[0]);
+        else if (h[0] && !bottles && check.wine && (h[0].score >= MATCH || h[0].score >= UNSURE)) setPick(h[0]);
         const why = fellBack as AiError | null;
         void logScan({
           id: photoId, at, source: label ? "camera" : "photo", reader: r.onDevice ? "phone" : "claude", why: why?.message,
@@ -267,7 +271,8 @@ export function Scan() {
     if (w && !w.labelPhotoId && photoId) await db.wines.update(pick.key, { labelPhotoId: photoId });
     if (vintage !== null) await ensureVintage(pick.key, vintage, { labelPhotoId: photoId });
     const taught = await teachBarcode(pick.key);
-    const q = [vintage !== null ? `v=${vintage}` : "", taught ? "barcode=saved" : ""].filter(Boolean).join("&");
+    markUnsaved(pick.key, `${pick.winery} ${pick.name}`);
+    const q = [vintage !== null ? `v=${vintage}` : "", taught ? "barcode=saved" : "", "scan=1"].filter(Boolean).join("&");
     nav(`/wine/${encodeURIComponent(pick.key)}${q ? `?${q}` : ""}`, { replace: true });
   }
 
@@ -317,7 +322,20 @@ export function Scan() {
     && shown[0].score - shown[2].score < SAME_WINERY.gap && !hintRead(hints[0], reading?.wine_name ?? "") ? shown[0].winery : undefined;
   // One wine stands out: mark it as recognised, ready to confirm.
   const sure = !notWine && !unsure && !oneWinery && !bottles && leads(shown) ? shown[0] : undefined;
+  // Recommended: the app's pick when nothing is certain, first on the list, bold and already selected.
+  const recommended = !notWine && !unsure && !bottles && !sure && !oneWinery ? shown[0] : undefined;
+  // Certain: open it after a moment, unless "Not this one" is tapped.
+  const certain = sure && certainOf(shown) ? sure : undefined;
   const readProducer = unsure && reading?.onDevice && draft?.producer && producerRead(draft.producer, reading.readerWords ?? []) ? draft.producer : undefined;
+
+  const [stay, setStay] = useState(false);
+  const confirmRef = useRef(confirm);
+  confirmRef.current = confirm;
+  useEffect(() => {
+    if (!certain || stay || pick?.key !== certain.key) return;
+    const t = setTimeout(() => void confirmRef.current(), CERTAIN.waitMs);
+    return () => clearTimeout(t);
+  }, [certain, stay, pick]);
 
   return (
     <div className="screen">
@@ -396,7 +414,16 @@ export function Scan() {
           </div>
         )}
 
-        {hits && !blocked && (
+        {certain && !stay && (
+          <div className="card stack gap-12" role="status">
+            <span className="caps">{tr("Recognized")}</span>
+            <span style={{ fontWeight: 700, fontSize: 20 }}>{certain.winery} {certain.name}</span>
+            <span className="small muted">{[[certain.region, countryName(certain.country)].filter(Boolean).join(", "), certain.type && tr(certain.type)].filter(Boolean).join(" · ")}</span>
+            <div className="row gap-8"><div className="spinner" /><span className="small">{tr("Opening the wine…")}</span></div>
+            <button className="btn" style={{ alignSelf: "flex-start", height: 40 }} onClick={() => setStay(true)}>{tr("Not this one: show other matches")}</button>
+          </div>
+        )}
+        {hits && !blocked && (!certain || stay) && (
           <>
             {notWine?.doubt && !showAnyway && <div className="notice small">{tr("This may not be a wine label. If it is, check the guesses below.")}</div>}
             {readProducer && (
@@ -430,11 +457,12 @@ export function Scan() {
                   style={pick?.key === h.key ? { background: "var(--gold-bg)" } : undefined}>
                   <div className="bar" style={{ background: colourDot(h.type) }} />
                   <div className="grow stack gap-4">
-                    <span style={{ fontWeight: 600 }}>{h.winery} {h.name}</span>
+                    <span style={{ fontWeight: recommended?.key === h.key || sure?.key === h.key ? 800 : 500 }}>{h.winery} {h.name}</span>
                     <span className="tiny muted">{[[h.region, countryName(h.country)].filter(Boolean).join(", "), h.type && tr(h.type)].filter(Boolean).join(" · ")}{h.score < MATCH && sure?.key !== h.key ? ` · ${tr("possible")}` : ""}</span>
                     {hints[i] && <span className="tiny gold">{hintText(hints[i]!)}</span>}
                   </div>
-                  {sure?.key === h.key ? <span className="badge sure row gap-4"><CheckIcon s={12} />{tr("Recognized")}</span> : <StatusBadge s={statuses.get(h.key)} />}
+                  {sure?.key === h.key ? <span className="badge sure row gap-4"><CheckIcon s={12} />{tr("Recognized")}</span>
+                    : recommended?.key === h.key ? <span className="badge recommended">{tr("Recommended")}</span> : <StatusBadge s={statuses.get(h.key)} />}
                 </button>
               ))}
               <Link to={privateLink()} className="list-row" onClick={() => {
@@ -449,7 +477,7 @@ export function Scan() {
           </>
         )}
 
-        {pick && (
+        {pick && (!certain || stay) && (
           <div className="card stack gap-12">
             <VintagePicker value={vintage} onChange={setVintage} years={[...(reading?.vintage ? [reading.vintage] : []), ...pick.vintages]}
               label={reading?.vintage ? tr("Vintage: {year} read on the label, please check", { year: reading.vintage }) : tr("Vintage (optional)")} />
@@ -460,7 +488,7 @@ export function Scan() {
           </div>
         )}
 
-        {pick && (
+        {pick && (!certain || stay) && (
           <button className="btn primary" onClick={confirm}>
             {tr("Yes, this one")}
           </button>

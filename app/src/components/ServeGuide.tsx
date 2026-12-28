@@ -16,6 +16,13 @@ export function ServeGuide({ wine, bare = false }: { wine: ServeInput; bare?: bo
         <div><span className="caps">{tr("Decant")}</span><span className="small">{s.decant ?? tr("No need: pour straight from the bottle.")}</span></div>
       </div>
 
+      <div className="stack gap-8">
+        <span className="caps">{tr("What to expect")}</span>
+        <div className="row gap-6" style={{ flexWrap: "wrap" }}>{s.notes.aromas.map((x) => <span key={x} className="aroma">{x}</span>)}</div>
+        <span className="small"><b>{tr("Taste.")}{" "}</b>{s.notes.taste}</span>
+        <span className="small"><b>{tr("On the tongue.")}{" "}</b>{s.notes.feel}</span>
+      </div>
+
       <div className="serve-when">
         <span className="serve-dot" style={{ background: DOT[s.drink.verdict] }} aria-hidden="true" />
         <span className="small"><b>{tr("When to drink.")}{" "}</b>{s.drink.text}</span>

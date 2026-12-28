@@ -8,9 +8,11 @@ import { bottleFit, FIT_H, FIT_W, toGrey } from "../lib/bottleFit";
 import { savePhoto } from "../lib/db";
 import { handoff } from "../lib/handoff";
 import { tk, tr } from "../lib/i18n";
+import { focusJudge, motion, sharpness, STEADY } from "../lib/steady";
 import { barcodeInPhoto, findByBarcode, pendingBarcode, readBarcode, rememberBarcode } from "../lib/barcode";
 
-const HOLD_MS = 600; // how long the bottle must stay in place before the photo is taken
+const HOLD_MS = 1000; // how long the bottle must stay in place, still and in focus, before the photo is taken
+const SHARP_W = 160, SHARP_H = 120; // the label, small, to judge focus and stillness
 
 // The most common bottle: a 750 ml Bordeaux, 300 mm tall and 75 mm across, with a 30 mm neck and short,
 // high shoulders. Drawn in a 200 × 520 box (1 mm = 1.73 units): collar, neck, shoulders, body.
@@ -36,6 +38,7 @@ export function Capture() {
   const [hint, setHint] = useState<string>(tk("Fit the bottle in the outline, label in the brackets"));
   const [hold, setHold] = useState(0); // 0-1, how far through holding still
   const shootRef = useRef<() => void>(() => {});
+  const trackRef = useRef<MediaStreamTrack | null>(null);
   const [params] = useSearchParams();
   // Label: the bottle camera. Barcode: the code on the back label, read as soon as it's in view.
   const [mode, setMode] = useState<"label" | "barcode">(params.get("mode") === "barcode" ? "barcode" : "label");
@@ -63,8 +66,13 @@ export function Capture() {
         const v = videoRef.current!;
         v.srcObject = stream;
         await v.play().catch(() => {});
-        const caps = (stream.getVideoTracks()[0].getCapabilities?.() ?? {}) as { torch?: boolean };
+        const track = stream.getVideoTracks()[0];
+        trackRef.current = track;
+        const caps = (track.getCapabilities?.() ?? {}) as { torch?: boolean; focusMode?: string[] };
         if (caps.torch) setTorch(false);
+        // Keep focusing as the bottle moves (where the browser lets a page ask: Chrome on Android).
+        if (caps.focusMode?.includes("continuous"))
+          await track.applyConstraints({ advanced: [{ focusMode: "continuous" } as MediaTrackConstraintSet] }).catch(() => {});
         setState("live");
       } catch {
         if (alive) setState("failed");
@@ -94,6 +102,12 @@ export function Capture() {
     c.width = FIT_W;
     c.height = FIT_H;
     const ctx = c.getContext("2d", { willReadFrequently: true })!;
+    const sc = document.createElement("canvas");
+    sc.width = SHARP_W;
+    sc.height = SHARP_H;
+    const sctx = sc.getContext("2d", { willReadFrequently: true })!;
+    const judge = focusJudge();
+    let last: Uint8Array | null = null;
     let streak = 0, since = 0;
     const opened = Date.now(); // after a while without green, say the button works anyway
     const t = setInterval(() => {
@@ -102,11 +116,21 @@ export function Capture() {
       const { k, ox, oy } = cover(v);
       ctx.drawImage(v, (box.x - ox) / k, (box.y - oy) / k, (VB.w * box.s) / k, (VB.h * box.s) / k, 0, 0, FIT_W, FIT_H);
       const fit = bottleFit(toGrey(ctx.getImageData(0, 0, FIT_W, FIT_H).data));
+      // The label itself, sharper than the fit check, to see whether it is in focus and held still.
+      sctx.drawImage(v, (lbl.x - ox) / k, (lbl.y - oy) / k, lbl.w / k, lbl.h / k, 0, 0, SHARP_W, SHARP_H);
+      const g = toGrey(sctx.getImageData(0, 0, SHARP_W, SHARP_H).data);
+      const moved = last ? motion(last, g) : 255;
+      last = g;
+      const focus = judge(sharpness(g, SHARP_W, SHARP_H));
       streak = fit.ok ? streak + 1 : Math.min(streak, 0) - 1;
-      const on = streak >= 2; // two checks in a row, so a passing flicker doesn't count
+      const on = streak >= 3; // three checks in a row, so a passing flicker doesn't count
       setGreen(on);
-      setHint(on ? tk("Hold still…") : Date.now() - opened > 5000 ? tk("Close enough? Tap the button to take it") : fit.hint);
-      if (!on) { since = 0; setHold(0); return; }
+      const ready = on && moved < STEADY.still && focus.sharp;
+      setHint(!on ? (Date.now() - opened > 5000 ? tk("Close enough? Tap the button to take it") : fit.hint)
+        : focus.tooClose ? tk("Blurry: move the phone a little farther from the bottle")
+          : !focus.sharp ? tk("Focusing… tap the label to focus")
+            : tk("Hold still…"));
+      if (!ready) { since = 0; setHold(0); return; }
       since ||= Date.now();
       const p = Math.min(1, (Date.now() - since) / HOLD_MS);
       setHold(p);
@@ -189,6 +213,18 @@ export function Capture() {
 
   shootRef.current = shoot;
 
+  /** Tap to focus on that spot, where the camera allows it; then back to focusing continuously. */
+  async function focusAt(e: React.PointerEvent) {
+    const t = trackRef.current;
+    const caps = (t?.getCapabilities?.() ?? {}) as { focusMode?: string[]; pointsOfInterest?: unknown };
+    if (!t || !caps.focusMode?.includes("single-shot")) return;
+    const x = e.clientX / size.w, y = e.clientY / size.h;
+    await t.applyConstraints({ advanced: [{ focusMode: "single-shot", pointsOfInterest: [{ x, y }] } as MediaTrackConstraintSet] }).catch(() => {});
+    setTimeout(() => {
+      if (caps.focusMode?.includes("continuous")) t.applyConstraints({ advanced: [{ focusMode: "continuous" } as MediaTrackConstraintSet] }).catch(() => {});
+    }, 2000);
+  }
+
   async function done(blob: Blob | undefined, label?: Blob) {
     if (!blob) return;
     const id = await savePhoto(blob);
@@ -197,7 +233,7 @@ export function Capture() {
   }
 
   return (
-    <div className="capture" ref={stageRef}>
+    <div className="capture" ref={stageRef} onPointerDown={(e) => { if (!(e.target as HTMLElement).closest("button, input, a")) void focusAt(e); }}>
       <video ref={videoRef} className="capture-video" playsInline muted autoPlay />
 
       {state !== "failed" && mode === "barcode" && (() => {
