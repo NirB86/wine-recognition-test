@@ -613,3 +613,5 @@ body.searching .feedback-tab { display: none; }
 .level-step > .tiny { text-align: end; }
 .level-bar { height: 6px; border-radius: 3px; background: var(--border-2); overflow: hidden; }
 .level-bar i { display: block; height: 100%; background: var(--green); }
+.pair-read { padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border-2); border-inline-start: 4px solid var(--green); }
+.start-list-link + .start-list-link { margin-top: -10px; }

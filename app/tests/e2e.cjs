@@ -673,6 +673,19 @@ const typeSearch = async (text) => {
     await page.getByRole('link', { name: /Zzyzx/ }).waitFor();
   });
 
+  await step('food and wine: a typed dish is read and paired', async () => {
+    await page.goto(BASE + '#/'); await page.waitForTimeout(800);
+    await page.getByRole('link', { name: /What to open with dinner/ }).click();
+    await page.waitForURL(/#\/pair/);
+    await page.fill('#dish', 'sushi');
+    await page.getByText('Seafood and sushi', { exact: true }).waitFor();
+    await page.getByText(/Look for: Sauvignon Blanc/).waitFor();
+    await page.fill('#dish', 'pierogi');
+    await page.getByText("We don't know this dish yet. Pick the closest:").waitFor();
+    await page.getByRole('button', { name: 'Spicy food' }).click();
+    await page.getByText(/Look for: Riesling/).waitFor();
+  });
+
   await step('text size', async () => {
     await page.goto(BASE + '#/settings');
     await page.getByRole('button', { name: 'Larger' }).click();

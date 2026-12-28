@@ -195,6 +195,16 @@ The numbers above come from catalogue photos. To see how it does in real life:
 - **Claude reading:** built but off, and not measured on real photos.
 - **Two-phone sync test:** `tests/sync-e2e.cjs` (now with a currency step) needs Docker and a local Supabase.
 
+### Food and wine (28 Dec 2026)
+
+`#/pair` (Home: "What to open with dinner?", and More). Type the dish (English, Hebrew, Spanish or French)
+or tap one; `src/lib/pairing.ts` reads it into dish kinds (24: grilled red meat, lamb, shawarma, spicy
+food, tomato, sushi, cheeses, desserts…; "lamb curry" is two) and rates each bottle in your cellar by
+common pairing rules per grape: best and good grapes, styles, and grapes that clash (tannic reds with fish
+or spicy food). A wine whose grape isn't a match gets "Would do" at most, unless the style is the point
+(bubbles with fried food, sweet with dessert). Shown: your best bottles with serving temperature, why, and
+grapes to look for if buying (those that suit every part of the dish first). All on the phone.
+
 ### Taste levels (28 Dec 2026)
 
 `src/lib/levels.ts`, shown on the Taste profile (`LevelCard`) and in one line after saving a tasting

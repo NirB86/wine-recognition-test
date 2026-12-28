@@ -64,6 +64,18 @@ export function Start() {
           </span>
           <span aria-hidden="true" style={{ marginInlineStart: "auto" }}>›</span>
         </Link>
+        <Link to="/pair" className="start-list-link">
+          <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" style={{ flexShrink: 0, color: "var(--gold)" }}>
+            <circle cx="13" cy="14" r="8.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+            <circle cx="13" cy="14" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.2" />
+            <path d="M2.5 4v6M1 4v3.5a1.5 1.5 0 003 0V4M24 4c-1.5 1-2 3-2 5h2v8" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+          </svg>
+          <span className="stack" style={{ gap: 1 }}>
+            <b>{tr("What to open with dinner?")}</b>
+            <span className="tiny muted">{tr("Type the dish, see which of your bottles fit")}</span>
+          </span>
+          <span aria-hidden="true" style={{ marginInlineStart: "auto" }}>›</span>
+        </Link>
 
         {items && all.length === 0 && (
           <div className="stack gap-10">
