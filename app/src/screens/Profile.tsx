@@ -1,4 +1,5 @@
 // Your taste profile: what you drink most and what you rate highest, from your own tastings.
+import { LevelCard } from "../components/Level";
 import { FriendsInProfile } from "../components/FriendsBits";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Link, useNavigate } from "react-router-dom";
@@ -148,6 +149,7 @@ export function Profile() {
         <p className="pad small muted" style={{ paddingTop: 20 }}>{tr("Rate a few wines first: your profile is built from your tastings.")}</p>
       ) : (
         <div className="pad stack" style={{ gap: 28, paddingTop: 16, paddingBottom: 40 }}>
+          <LevelCard />
           <div className="facts-row">
             <div className="stack gap-2"><span className="caps">{tr("Tastings")}</span><span style={{ fontSize: 22, fontWeight: 600 }}>{all.length}</span></div>
             <div className="stack gap-2"><span className="caps">{tr("Wines")}</span><span style={{ fontSize: 22, fontWeight: 600 }}>{items.length}</span></div>

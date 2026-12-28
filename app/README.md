@@ -195,6 +195,23 @@ The numbers above come from catalogue photos. To see how it does in real life:
 - **Claude reading:** built but off, and not measured on real photos.
 - **Two-phone sync test:** `tests/sync-e2e.cjs` (now with a currency step) needs Docker and a local Supabase.
 
+### Taste levels (28 Dec 2026)
+
+`src/lib/levels.ts`, shown on the Taste profile (`LevelCard`) and in one line after saving a tasting
+(`LevelLine`). Levels are earned by tasting, not by adding wines, and ask for experience rather than a count:
+
+| Level | Different wines | Grapes | Countries | Styles | Tastings with 2+ aromas | Months with tastings |
+|---|---|---|---|---|---|---|
+| 1 First sips | 1 | | | | | |
+| 2 Taster | 3 | | | | | |
+| 3 Explorer | 10 | 5 | 3 | 2 | | 2 |
+| 4 Connoisseur | 25 | 10 | 5 | 3 | 10 | 4 |
+| 5 Seasoned palate | 60 | 20 | 10 | 5 | 30 | 9 |
+
+The same wine again doesn't count, and the months make a level impossible in one evening. Level 2 is
+where "your style %" starts working (it needs 3 rated wines). The card shows what's missing for the next
+level and a concrete next step (a classic grape, country or style not tasted yet). Nothing is shared.
+
 ### Drink-window alerts (28 Dec 2026)
 
 - `src/lib/drinkWindow.ts`: the usual best years of a bottle from its style, grapes, region, name

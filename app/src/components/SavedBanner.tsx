@@ -1,5 +1,6 @@
 // After saving a tasting or a new wine the app returns home (#/?done=…): say it's saved, and offer
 // the wine's page (the serving tip and "you may also like" after a tasting).
+import { LevelLine } from "./Level";
 import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -53,6 +54,7 @@ export function SavedBanner() {
               <span className="tiny muted">{tr("Only the wine's details: no notes, photos or name.")}</span>
             </div>
           ))}
+          {done === "tasting" && <LevelLine />}
           {p.get("barcode") === "saved" && <span className="tiny muted">{tr("Barcode saved: next time, scan the barcode to find this wine.")}</span>}
         </div>
         <button className="btn link small" aria-label={tr("Close")} onClick={close} style={{ padding: 0, height: "auto" }}>✕</button>

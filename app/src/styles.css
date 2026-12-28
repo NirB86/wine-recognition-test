@@ -606,3 +606,10 @@ body.searching .feedback-tab { display: none; }
 .due-card h2 { margin: 0; font-family: var(--serif, Fraunces, serif); font-size: 20px; }
 .due-row { display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding-top: 8px; border-top: 1px solid var(--border-2); }
 .due-later { align-self: flex-start; min-height: 36px; padding: 4px 0; background: none; border: 0; color: var(--gold); font: 600 12px/1.25 var(--sans, inherit); text-transform: none; letter-spacing: 0; text-align: start; cursor: pointer; }
+.level-card { padding: 16px; border: 1px solid var(--border-2); border-radius: 14px; background: var(--surface); }
+.level-card h2 { font-family: var(--serif, Fraunces, serif); font-size: 24px; }
+.level-badge { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: #fff; font: 700 20px var(--serif, Fraunces, serif); flex-shrink: 0; }
+.level-step { display: grid; grid-template-columns: minmax(0, 1fr) 70px 40px; align-items: center; gap: 10px; }
+.level-step > .tiny { text-align: end; }
+.level-bar { height: 6px; border-radius: 3px; background: var(--border-2); overflow: hidden; }
+.level-bar i { display: block; height: 100%; background: var(--green); }
