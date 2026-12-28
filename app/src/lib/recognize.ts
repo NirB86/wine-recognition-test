@@ -106,13 +106,17 @@ function israeliNameRead(ctx: Ctx, r: LabelReading): boolean {
  * well; the rest of the list is filled with Israeli wines matching any of the words read, or left short.
  * Before, an unknown Israeli label brought Italian and Spanish wines sharing a stray word.
  */
+/** The colour read in Hebrew ("גשם אדום"), as the wine list's names write it ("Geshem Red"), only alongside a
+ * name: it tells one line's wines apart (Neve Red, Neve White, Neve Rosé) and alone would match any red. */
+const colourWord = (he: { text?: string; type?: string }) => (he.text && he.type && he.type !== "Dessert" ? he.type : "");
+
 function israeliFirst(ctx: Ctx, r: LabelReading, prefs: Prefs, hits: ScoredEntry[], foreignMin: number): ScoredEntry[] {
   const local = (e: ScoredEntry) => e.country === "Israel" || e.source === "private" || prefs.mine.has(e.key) || (!e.country && hasHebrew(e.name));
   const kept = hits.filter((e) => local(e) || e.score >= foreignMin);
   const words = r.readerWords ?? [];
   const latin = words.filter(([t]) => !hasHebrew(t));
   const he = readHebrew(words.filter(([t]) => hasHebrew(t)).map(([t]) => t).join(" "), { misread: true });
-  const q = [...new Set([ctx.xw?.readerQuery(latin) ?? "", ctx.priv.readerQuery(words), he.text].join(" ").split(" ").filter(Boolean))].join(" ");
+  const q = [...new Set([ctx.xw?.readerQuery(latin) ?? "", ctx.priv.readerQuery(words), he.text, colourWord(he)].join(" ").split(" ").filter(Boolean))].join(" ");
   const more = q ? both(ctx, q, { limit: 5, country: "Israel", countryWeight: 10, region: he.region }, prefs).filter(local) : [];
   const out = new Map<string, ScoredEntry>();
   for (const e of [...kept, ...more]) if ((out.get(e.key)?.score ?? -1) < e.score) out.set(e.key, e);
@@ -319,7 +323,7 @@ function matchWords(ctx: Ctx, r: LabelReading, prefs: Prefs): ScoredEntry[] {
       const latin = (r.readerWords ?? []).filter(([t]) => !hasHebrew(t));
       const ownWords = priv.readerQuery(r.readerWords ?? []);
       const listWords = xw?.readerQuery(latin) ?? "";
-      const q2 = [...new Set([ownWords, listWords, he.text].join(" ").split(" ").filter(Boolean))].join(" ");
+      const q2 = [...new Set([ownWords, listWords, he.text, colourWord(he)].join(" ").split(" ").filter(Boolean))].join(" ");
       lang.set("Israel", 1);
       return withProducers(ctx, both(ctx, q2 || r.wine_name, { limit: 5, region: he.region, country: where, countryWeight: where ? 10 : 2 }, prefs, boost),
         latin, prefs, lang);
