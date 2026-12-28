@@ -7,11 +7,12 @@ import { InstallHelp } from "../components/InstallTip";
 import { tk, tr } from "../lib/i18n";
 
 const ROWS: [string, string, string][] = [
-  ["/profile", tk("Taste profile"), tk("What you like, by grape, country and style")],
+  ["/glasses", tk("Glasses"), tk("Which glass for which wine, how much to pour, how many swirls")],
+  ["/profile", tk("Taste profile"), tk("What you love, and what to try next")],
   ["/quiz", tk("Taste quiz"), tk("Five quick questions: which wines will you like?")],
   ["/map", tk("Map"), tk("Where your wines come from")],
   ["/find", tk("Find by style"), tk("Browse by colour, country and grape")],
-  ["/glass", tk("Practice glass"), tk("Rate by swirling a glass")],
+  ["/glass", tk("Practice glass"), tk("Practise swirling, smelling and rating")],
   ["/settings#friends", tk("Friends and sharing"), tk("Invite friends, see their ratings")],
   ["/settings", tk("Settings"), tk("Account, language, backup")],
 ];

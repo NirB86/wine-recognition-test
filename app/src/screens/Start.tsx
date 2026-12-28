@@ -47,8 +47,9 @@ export function Start() {
           <span className="start-hero-sub">{tr("Point at the label. We find the wine.")}</span>
         </button>
 
-        <div className="start-also">
+        <div className={`start-also ${all.some((i) => i.bottles > 0) ? "four" : ""}`}>
           <TonightButton items={all} />
+          <Link to="/glasses">{tr("Glasses")}</Link>
           <Link to="/list">{tr("Wine list")}</Link>
           <Link to="/pair">{tr("Dinner")}</Link>
         </div>

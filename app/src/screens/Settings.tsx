@@ -107,12 +107,12 @@ export function Settings() {
         <h1 className="display" style={{ fontSize: 32 }}>{tr("Settings")}</h1>
         <button onClick={() => (history.length > 1 ? nav(-1) : nav("/"))} className="icon-btn" aria-label={tr("Back")}><BackIcon /></button>
       </div>
-      <div className="pad stack" style={{ gap: 32, paddingTop: 20, paddingBottom: 40 }}>
-        <AccountSync />
-        <FriendsBox />
+      <div className="pad stack" style={{ gap: 10, paddingTop: 16, paddingBottom: 40 }}>
+        <Sec id="account" title={tk("Account and sync")} hint={tk("Sign in to keep your wines on every phone")}><AccountSync /></Sec>
+        <Sec id="friends" title={tk("Friends and sharing")} hint={tk("Invite friends, see their ratings")}><FriendsBox /></Sec>
 
-        <section className="stack gap-16" aria-labelledby="prefs-head">
-          <span className="eyebrow" id="prefs-head">{tr("Preferences")}</span>
+        <Sec id="prefs" title={tk("Language and display")} hint={tk("Language, text size, currency, tasting form")}>
+        <section className="stack gap-16" aria-label={tr("Preferences")}>
           <div className="stack gap-8">
             <span className="label">{tr("Language")}</span>
             <div className="row gap-8" role="group" aria-label={tr("Language")} style={{ flexWrap: "wrap" }}>
@@ -160,11 +160,12 @@ export function Settings() {
             </span>
           </label>
         </section>
+        </Sec>
 
         <ReminderSetting />
 
-        <section className="stack gap-12" aria-labelledby="backup-head">
-          <span className="eyebrow" id="backup-head">{tr("Backup")}</span>
+        <Sec id="backup" title={tk("Backup")} hint={tk("Save or restore a file of your wines")}>
+        <section className="stack gap-12" aria-label={tr("Backup")}>
           <p className="small muted">{tr("Your wines, tastings and photos, in one file. Signed in, they are backed up for you; a file is for keeping a copy yourself or moving to a phone without signing in.")}</p>
           <div className="row gap-8" style={{ flexWrap: "wrap" }}>
             <button className="btn primary" onClick={saveBackup}>{tr("Save a backup")}</button>
@@ -203,7 +204,9 @@ export function Settings() {
           </details>
           {msg && <div className="notice" role="status">{msg}</div>}
         </section>
+        </Sec>
 
+        <Sec id="about" title={tk("About")} hint={tk("Welcome guide, where the wine list comes from")}>
         <details className="stack gap-12">
           <summary className="eyebrow" style={{ cursor: "pointer" }}>{tr("For testing")}</summary>
           <div className="stack" style={{ gap: 28, paddingTop: 16 }}>
@@ -232,11 +235,11 @@ export function Settings() {
         </details>
 
         <section className="stack gap-8">
-          <span className="eyebrow">{tr("About")}</span>
           <button className="btn link small" style={{ padding: 0, alignSelf: "flex-start" }} onClick={openGuide}>{tr("Show the welcome guide again")}</button>
           <p className="small muted">{tr("Wine list:")}{" "}{ds.ready ? plural(ds.count, "1 wine", "{n} wines") : "…"}, {tr("from")}{" "}<a href="https://github.com/rogerioxavier/X-Wines" target="_blank" rel="noreferrer">X-Wines</a> (de Azambuja et al., 2023),{" "}
             <a href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a> (ODbL).{" "}{tr("Regions and wineries: Wikipedia. Map: © OpenStreetMap contributors.")}</p>
         </section>
+        </Sec>
       </div>
     </div>
   );
@@ -249,8 +252,8 @@ function ReminderSetting() {
   const ios = /iPhone|iPad/.test(navigator.userAgent);
   if (!rem.offer && !(ios && !pushSupported())) return null; // not set up on the server yet: nothing to offer
   return (
-    <section className="stack gap-12" aria-labelledby="remind-head">
-      <span className="eyebrow" id="remind-head">{tr("Bottle reminders")}</span>
+    <Sec id="reminders" title={tk("Bottle reminders")} hint={rem.on ? tk("On") : tk("A notification when a bottle should be opened")}>
+    <section className="stack gap-12" aria-label={tr("Bottle reminders")}>
       {!pushSupported() ? (
         <p className="small muted">{tr("On iPhone, reminders work in the app added to your Home Screen: Share, then Add to Home Screen.")}</p>
       ) : (
@@ -271,5 +274,22 @@ function ReminderSetting() {
       )}
       {note && <span className="tiny muted" role="status">{note}</span>}
     </section>
+    </Sec>
+  );
+}
+
+/** One section of Settings: a row with a title and a hint; the settings open below it on tap. */
+function Sec({ id, title, hint, children }: { id: string; title: string; hint: string; children: React.ReactNode }) {
+  const { hash } = useLocation();
+  const [open, setOpen] = useState(() => hash === `#${id}`);
+  useEffect(() => { if (hash === `#${id}`) setOpen(true); }, [hash, id]);
+  return (
+    <details className="set-sec" id={id} open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
+      <summary>
+        <span className="stack gap-2 grow"><b>{tr(title)}</b><span className="tiny muted">{tr(hint)}</span></span>
+        <span className="set-chev" aria-hidden="true">›</span>
+      </summary>
+      {open && <div className="set-body">{children}</div>}
+    </details>
   );
 }

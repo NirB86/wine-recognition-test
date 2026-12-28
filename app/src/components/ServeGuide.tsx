@@ -1,6 +1,8 @@
 // "How to serve" on the wine page, and its one-line summary on the result screen.
 import { serving, type ServeInput } from "../lib/serving";
 import { ltr, tr } from "../lib/i18n";
+import { Link } from "react-router-dom";
+import { glassInfo, guideGlassFor } from "../lib/glassGuide";
 
 const DOT: Record<string, string> = { now: "#2F5D50", soon: "#C27A1A", wait: "#3C5A8C", past: "#8C2F2B", any: "#2F5D50" };
 
@@ -12,7 +14,8 @@ export function ServeGuide({ wine, bare = false }: { wine: ServeInput; bare?: bo
       {!bare && <h2 className="rule-head" id="serve-head">{tr("How to serve")}</h2>}
       <div className="serve-grid">
         <div><span className="caps">{tr("Serve at")}</span><b className="serve-big">{ltr(s.temp.c)}</b><span className="tiny muted">{s.temp.tip}</span></div>
-        <div><span className="caps">{tr("Glass")}</span><span className="small">{s.glass}</span></div>
+        <div><span className="caps">{tr("Glass")}</span><span className="small">{tr(glassInfo(guideGlassFor(wine.type, wine.grapes, wine.name)).name)}</span>
+          <Link className="tiny" to={`/glasses?g=${guideGlassFor(wine.type, wine.grapes, wine.name)}`}>{tr("How much to pour, how many swirls")}</Link></div>
         <div><span className="caps">{tr("Decant")}</span><span className="small">{s.decant ?? tr("No need: pour straight from the bottle.")}</span></div>
       </div>
 

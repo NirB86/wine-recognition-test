@@ -713,3 +713,46 @@ i, em, .display i, .display em { font-style: normal !important; font-weight: inh
 .home-filters { padding: 12px 20px 0; }
 .home-filters .chip { min-height: 40px; }
 .home-tools { justify-content: space-between; align-items: center; gap: 10px; padding: 10px 20px 0; }
+/* Glass guide */
+.glass-jump { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.glass-jump a { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); text-decoration: none; font-size: 12px; line-height: 1.2; text-align: center; min-height: 80px; }
+.glass-card { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); scroll-margin-top: 12px; }
+.glass-card.on { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold-bg); }
+.glass-card-name { font-size: 20px; margin: 0; }
+.glass-pic { color: var(--text); flex-shrink: 0; }
+.glass-facts { display: grid; gap: 8px; margin: 0; }
+.glass-facts > div { display: grid; grid-template-columns: 78px 1fr; gap: 8px; align-items: baseline; }
+.glass-facts dt { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.glass-facts dd { margin: 0; font-size: 15px; }
+.swirls { color: var(--gold); font-weight: 700; letter-spacing: 1px; margin-inline-end: 4px; }
+.swirls.none { color: var(--danger, #8C2F2B); }
+.glass-yours { display: grid; gap: 6px; }
+.glass-wine { display: flex; flex-direction: column; padding: 8px 12px; border-radius: 10px; background: var(--bg); color: var(--text); text-decoration: none; font-size: 14px; }
+.glass-wine b { font-size: 15px; }
+/* Home's row of extras: two by two when there are four */
+.start-also.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.start-also:not(.four) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.quiz-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.quiz-steps li { display: flex; gap: 10px; align-items: center; font-size: 15px; }
+.quiz-steps li > span { width: 28px; height: 28px; flex-shrink: 0; border-radius: 999px; border: 1px solid var(--border); display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+.quiz-steps li.done { color: var(--muted); }
+.quiz-steps li.done > span { background: var(--green, #2F5D50); border-color: transparent; color: #fff; }
+/* Taste profile: the short read first, the numbers folded */
+.in-short { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); }
+.in-short-row { display: flex; gap: 12px; align-items: flex-start; }
+.in-short-icon { width: 30px; height: 30px; flex-shrink: 0; border-radius: 999px; display: grid; place-items: center; background: var(--gold-bg); color: var(--gold); font-weight: 700; }
+.in-short-row.skip .in-short-icon { background: #efe6e4; color: #8C2F2B; }
+.profile-more > summary { cursor: pointer; font-weight: 600; font-size: 16px; padding: 12px 0; border-top: 1px solid var(--border); list-style: none; }
+.profile-more > summary::after { content: " ›"; color: var(--gold); }
+.profile-more[open] > summary::after { content: " ⌄"; }
+/* Settings: a short list of sections that open on tap */
+.set-sec { border: 1px solid var(--border); border-radius: 14px; background: var(--surface); scroll-margin-top: 16px; }
+.set-sec > summary { display: flex; align-items: center; gap: 12px; padding: 14px 16px; min-height: 64px; cursor: pointer; list-style: none; }
+.set-sec > summary::-webkit-details-marker { display: none; }
+.set-sec > summary b { font-size: 16px; }
+.set-chev { color: var(--gold); font-size: 22px; transition: transform 0.15s; }
+[dir="rtl"] .set-chev { transform: scaleX(-1); }
+.set-sec[open] .set-chev { transform: rotate(90deg); }
+.set-body { padding: 4px 16px 18px; border-top: 1px solid var(--border); }
+.set-body > section > .eyebrow:first-child { display: none; } /* the row above already names it */
+.set-body > section { padding-top: 12px; }

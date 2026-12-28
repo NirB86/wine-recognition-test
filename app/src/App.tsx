@@ -14,6 +14,7 @@ import { Collection } from "./screens/Collection";
 import { Find } from "./screens/Find";
 import { Home } from "./screens/Home";
 import { GlassHome } from "./screens/GlassHome";
+import { Glasses } from "./screens/Glasses";
 import { Wheel } from "./screens/Wheel";
 import { MapScreen } from "./screens/Map";
 import { PrivateWine } from "./screens/PrivateWine";
@@ -87,6 +88,7 @@ function Shell() {
       <Routes key={prefsRev}>
         <Route path="/" element={<Start />} />
         <Route path="/glass" element={<GlassHome />} />
+        <Route path="/glasses" element={<Glasses />} />
         <Route path="/wines" element={<Home />} />
         <Route path="/wheel" element={<Wheel />} />
         <Route path="/collection" element={<Collection />} />

@@ -12,6 +12,12 @@ const errors = [];
 const step = async (name, fn) => { try { await fn(); console.log('ok  ', name); } catch (e) { console.log('FAIL', name, e.message.split('\n')[0]); errors.push(name); await page?.screenshot({ path: S + 'FAIL-' + name.replace(/[^a-z0-9]+/gi, '-') + '.png' }).catch(() => {}); } };
 let page;
 // The search field lives in the search view, which opens from the dock.
+// Settings is a list of folded sections: open them all, as someone looking for a setting would.
+const openSettings = async (p) => {
+  await p.locator('details.set-sec').first().waitFor();
+  await p.evaluate(() => document.querySelectorAll('details.set-sec').forEach((d) => { d.open = true; }));
+  await p.waitForTimeout(300);
+};
 const typeSearch = async (text) => {
   if (!(await page.locator('#q').isVisible())) {
     // a new user (no wines) has the big "Type a name" button instead of the bottom bar
@@ -245,7 +251,7 @@ const typeSearch = async (text) => {
   });
 
   await step('settings saves passcode', async () => {
-    await page.goto(BASE + '#/settings');
+    await page.goto(BASE + '#/settings'); await openSettings(page);
     await page.getByText('For testing').click();
     await page.getByLabel('Passcode (APP_PASSCODE)').fill('test');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -294,7 +300,7 @@ const typeSearch = async (text) => {
   });
 
   await step('scan log in settings', async () => {
-    await page.goto(BASE + '#/settings');
+    await page.goto(BASE + '#/settings'); await openSettings(page);
     await page.getByText('For testing').click();
     const box = page.getByRole('group', { name: 'Scan results' });
     await box.getByText('Scans').waitFor();
@@ -439,7 +445,7 @@ const typeSearch = async (text) => {
     await page.getByRole('button', { name: 'One bottle more' }).waitFor();
     if (await page.getByRole('button', { name: /Price, shop, when to drink/ }).count()) throw new Error('price button shown to a new user');
     if (await page.getByRole('button', { name: 'Merge with another wine' }).count()) throw new Error('merge shown to a new user');
-    await page.goto(BASE + '#/settings');
+    await page.goto(BASE + '#/settings'); await openSettings(page);
     await page.getByLabel(/Extra features/).check();
   });
 
@@ -602,6 +608,8 @@ const typeSearch = async (text) => {
     await page.goto(BASE + '#/collection');
     await page.getByRole('link', { name: /Your taste profile/ }).click();
     await page.getByRole('heading', { name: 'Taste profile' }).waitFor();
+    await page.getByRole('region', { name: 'Your taste in short' }).waitFor();
+    await page.getByText('All the numbers').click(); // the details are folded under the short read
     await page.getByText('Merlot').first().waitFor();
     // Spending, from the price saved on the vintage.
     const spend = page.locator('section[aria-labelledby="spend-head"]');
@@ -613,7 +621,7 @@ const typeSearch = async (text) => {
 
   await step('move wines by copy and paste', async () => {
     // Copy with the clipboard blocked (as in a preview): the export is shown to copy by hand.
-    await page.goto(BASE + '#/settings');
+    await page.goto(BASE + '#/settings'); await openSettings(page);
     await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')); });
     await page.getByText("Can't save files? Copy and paste instead").click();
     await page.getByRole('button', { name: 'Copy everything' }).click();
@@ -623,7 +631,7 @@ const typeSearch = async (text) => {
     const other = await b.newContext({ viewport: { width: 390, height: 844 } });
     const p2 = await other.newPage();
     await p2.addInitScript(() => { localStorage.setItem('guideSeen', '1'); if (!localStorage.getItem('tastingsView')) localStorage.setItem('tastingsView', 'list'); });
-    await p2.goto(BASE + '#/settings');
+    await p2.goto(BASE + '#/settings'); await openSettings(p2);
     await p2.evaluate(() => { navigator.clipboard.readText = () => Promise.reject(new Error('blocked')); });
     await p2.getByText("Can't save files? Copy and paste instead").click();
     await p2.getByRole('button', { name: 'Paste a backup' }).click();
@@ -638,7 +646,7 @@ const typeSearch = async (text) => {
   });
 
   await step('export', async () => {
-    await page.goto(BASE + '#/settings');
+    await page.goto(BASE + '#/settings'); await openSettings(page);
     const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save a backup' }).click()]);
     const p = await dl.path();
     const j = JSON.parse(require('fs').readFileSync(p, 'utf8'));
@@ -746,7 +754,7 @@ const typeSearch = async (text) => {
   });
 
   await step('text size', async () => {
-    await page.goto(BASE + '#/settings');
+    await page.goto(BASE + '#/settings'); await openSettings(page);
     await page.getByRole('button', { name: 'Larger' }).click();
     const z = await page.evaluate(() => document.documentElement.style.zoom);
     if (z !== '1.25') throw new Error('zoom ' + z);
@@ -754,7 +762,7 @@ const typeSearch = async (text) => {
     await page.screenshot({ path: S + '23-larger-text.png' });
     const sw = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
     if (!sw) throw new Error('page wider than the screen at larger text');
-    await page.goto(BASE + '#/settings');
+    await page.goto(BASE + '#/settings'); await openSettings(page);
     await page.getByRole('button', { name: 'Normal' }).click();
   });
 

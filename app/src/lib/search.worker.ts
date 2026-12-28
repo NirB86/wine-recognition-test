@@ -140,6 +140,10 @@ function criteria(c: { type?: string; country?: string; grape?: string }) {
   const res = pool.filter((e) =>
     (!c.type || colourOf(e.type) === colourOf(c.type) || (c.type === "Fortified" && e.type === "Dessert/Port")) &&
     (!c.country || e.country === c.country));
+  // Best known first: a starting point should be a wine you can find in a shop.
+  // A wine mostly of that grape before a blend that has a little of it.
+  const main = (e: WineEntry) => (g && e.grapes.length && norm(e.grapes[0]) === g ? (e.grapes.length === 1 ? 2 : 1) : 0);
+  res.sort((a, b) => main(b) - main(a) || (b.pop ?? 0) - (a.pop ?? 0));
   return { count: res.length, results: res.slice(0, 10) };
 }
 

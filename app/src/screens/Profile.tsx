@@ -1,5 +1,6 @@
 // Your taste profile: what you drink most and what you rate highest, from your own tastings.
 import { readQuiz } from "../lib/quiz";
+import { tasteInsights, type Insight } from "../lib/insights";
 import { LevelCard } from "../components/Level";
 import { FriendsInProfile } from "../components/FriendsBits";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -153,8 +154,11 @@ export function Profile() {
         </div>
       ) : (
         <div className="pad stack" style={{ gap: 28, paddingTop: 16, paddingBottom: 40 }}>
+          <InShort insights={tasteInsights(items.map((i) => ({ grapes: i.w.grapes ?? [], country: i.w.country, type: i.w.type, ratings: i.tastings.map((t) => t.rating).filter((r) => r > 0) })))} />
           <LevelCard />
-          <Link to="/quiz" className="small" style={{ marginTop: -14 }}>{readQuiz() ? tr("Retake the taste quiz") : tr("Take the taste quiz")} ›</Link>
+          <details className="profile-more">
+          <summary>{tr("All the numbers")}</summary>
+          <div className="stack" style={{ gap: 28, paddingTop: 16 }}>
           <div className="facts-row">
             <div className="stack gap-2"><span className="caps">{tr("Tastings")}</span><span style={{ fontSize: 22, fontWeight: 600 }}>{all.length}</span></div>
             <div className="stack gap-2"><span className="caps">{tr("Wines")}</span><span style={{ fontSize: 22, fontWeight: 600 }}>{items.length}</span></div>
@@ -172,6 +176,8 @@ export function Profile() {
             </section>
           )}
           <Spending coll={coll} vintages={vintages} />
+          </div>
+          </details>
           <FriendsInProfile mine={all} />
           {best.length > 0 && (
             <section className="stack gap-10">
@@ -184,8 +190,31 @@ export function Profile() {
               ))}
             </section>
           )}
+          <Link to="/quiz" className="small">{readQuiz() ? tr("Retake the taste quiz") : tr("Take the taste quiz")} ›</Link>
         </div>
       )}
     </div>
+  );
+}
+
+const ICON: Record<Insight["kind"], string> = { love: "♥", next: "→", skip: "✕", country: "⌖", more: "＋" };
+
+/** Your taste in a few lines, each with something to do. */
+function InShort({ insights }: { insights: Insight[] }) {
+  if (!insights.length) return null;
+  const v = (x: Insight) => Object.fromEntries(Object.entries(x.vars).map(([k, val]) => [k, k === "country" ? countryName(String(val)) : val]));
+  return (
+    <section className="in-short" aria-labelledby="in-short-h">
+      <h2 id="in-short-h" className="caps" style={{ margin: 0 }}>{tr("Your taste in short")}</h2>
+      {insights.map((x) => (
+        <div key={x.kind} className={`in-short-row ${x.kind}`}>
+          <span className="in-short-icon" aria-hidden="true">{ICON[x.kind]}</span>
+          <div className="stack gap-4 grow">
+            <span style={{ fontSize: 16 }}>{tr(x.text, v(x))}</span>
+            {x.to && x.action && <Link to={x.to} className="small" style={{ fontWeight: 600 }}>{tr(x.action, v(x))} ›</Link>}
+          </div>
+        </div>
+      ))}
+    </section>
   );
 }
