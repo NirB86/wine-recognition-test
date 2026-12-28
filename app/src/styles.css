@@ -692,3 +692,10 @@ i, em, .display i, .display em { font-style: normal !important; font-weight: inh
 .chip { min-height: 40px; }
 .start-quiz-wrap { display: flex; flex-direction: column; gap: 0; }
 .start-quiz-skip { align-self: flex-end; min-height: 44px; border: 0; background: none; color: var(--muted); font-weight: 600; font-size: 14px; padding: 0 4px; }
+/* Quick rating on the wine page: one tap saves */
+.quick-rate { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.quick-rate-q { font-size: 15px; }
+.quick-stars { display: flex; gap: 4px; }
+.quick-stars button { flex: 1; min-height: 48px; border: 0; background: none; font-size: 32px; line-height: 1; color: #d8ccb8; padding: 0; }
+.quick-stars button.on { color: var(--gold); }
+.quick-rate-more { display: inline-flex; align-items: center; min-height: 44px; color: var(--gold); font-weight: 600; font-size: 15px; }

@@ -20,7 +20,7 @@ import { becauseText, fitColour, useFit } from "../components/Fit";
 import { useExtras } from "../lib/extras";
 import { FriendsOnWine } from "../components/FriendsBits";
 import { AiError, shrinkImage, wineSummary } from "../lib/ai";
-import { avg, changeBottles, db, deleteWine, ensureVintage, ensureWine, now, savePhoto } from "../lib/db";
+import { avg, changeBottles, db, deleteWine, ensureVintage, ensureWine, now, savePhoto, today, uid } from "../lib/db";
 import { regionPosition, type LatLng } from "../lib/geo";
 import { useCollectionKeys, useTastings, useWine, type AnyWine } from "../lib/hooks";
 import { clearUnsaved, readUnsaved } from "../lib/unsaved";
@@ -273,6 +273,7 @@ export function WineCard() {
 
         {params.get("barcode") === "saved" && <div className="notice small" role="status">{tr("Barcode saved: next time, scan the barcode to find this wine.")}</div>}
         {!justSaved && <WineStatus w={w} year={year} tastings={tastings} vintages={vintages} controls={!(stored || picked !== null)} />}
+        {!justSaved && <QuickRate w={w} year={picked ?? 0} rated={picked === null ? tastings.length > 0 : tastings.some((t) => t.year === picked)} />}
 
         <div className="chips" role="group" aria-label={tr("Vintage")}>
           {years.map((y) => {
@@ -504,6 +505,45 @@ function WineStatus({ w, year, tastings, vintages, controls }: { w: AnyWine; yea
           {fit.because.filter((b) => b.kind !== "quiz").map((b, i) => <span key={i} className="tiny muted" dir="auto">{becauseText(b)}</span>)}
           <span className="tiny muted">{fit.because[0]?.kind === "quiz" ? tr("A guess from your taste quiz, not a rating of the wine. Rate wines to sharpen it.") : tr("A guess from your own stars, not a rating of the wine.")}</span>
         </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Rate it right here, at the table: one tap on the stars saves a tasting (marked to finish later, so the
+ * notes can wait). Shown until this vintage has a tasting; then says it's saved, with a way to add notes.
+ */
+function QuickRate({ w, year, rated }: { w: AnyWine; year: number; rated: boolean }) {
+  const [saved, setSaved] = useState<Tasting | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (rated && !saved) return null;
+  async function rate(n: number) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await ensureWine(w);
+      await ensureVintage(w.key, year, { want: false });
+      const t: Tasting = saved
+        ? { ...saved, rating: n, updatedAt: now() }
+        : { id: uid(), wineKey: w.key, year, date: today(), rating: n, aromas: [], palate: {}, photoIds: [], complete: false, createdAt: now(), updatedAt: now() };
+      await db.tastings.put(t);
+      clearUnsaved(w.key);
+      navigator.storage?.persist?.().catch(() => {});
+      setSaved(t);
+    } finally { setBusy(false); }
+  }
+  const current = saved?.rating ?? 0;
+  return (
+    <div className="quick-rate" role="group" aria-label={tr("Quick rating")}>
+      <span className="quick-rate-q">{saved ? <><b>{tr("Saved")}</b> · ★ {current} {tr(ratingWord(current))}</> : tr("Drinking it now? Tap the stars")}</span>
+      <div className="quick-stars">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button key={n} className={n <= current ? "on" : ""} aria-label={tr("{n} stars", { n })} aria-pressed={n === current} disabled={busy} onClick={() => rate(n)}>★</button>
+        ))}
+      </div>
+      {saved && (
+        <Link className="quick-rate-more" to={`/wine/${encodeURIComponent(w.key)}/taste?id=${saved.id}`}>{tr("Add notes: aromas, food, photo")} ›</Link>
       )}
     </div>
   );

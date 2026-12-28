@@ -697,6 +697,17 @@ const typeSearch = async (text) => {
     await page.getByText(/Look for: Riesling/).waitFor();
   });
 
+  await step('quick rating: one tap on the wine page saves stars, notes later', async () => {
+    await page.goto(BASE + '#/wine/x%3A174180');
+    const q = page.getByRole('group', { name: 'Quick rating' });
+    await q.getByRole('button', { name: '4 stars' }).click();
+    await q.getByText('Saved').waitFor();
+    await page.getByRole('group', { name: 'You and this wine' }).getByText('★ 4').waitFor();
+    await page.screenshot({ path: S + '22b-quick-rate.png' });
+    await q.getByRole('link', { name: /Add notes/ }).click();
+    await page.getByRole('button', { name: 'Save tasting' }).waitFor();
+  });
+
   await step('text size', async () => {
     await page.goto(BASE + '#/settings');
     await page.getByRole('button', { name: 'Larger' }).click();
