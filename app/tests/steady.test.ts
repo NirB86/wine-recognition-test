@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { focusJudge, motion, sharpness, STEADY } from "../src/lib/steady";
+import { coarse, focusJudge, motion, sharpness, STEADY } from "../src/lib/steady";
 
 const W = 40, H = 40;
 const stripes = (blur: number) => Array.from({ length: W * H }, (_, i) => {
@@ -12,7 +12,8 @@ describe("steady camera", () => {
   it("crisp edges are sharper than soft ones", () => expect(sharpness(stripes(0), W, H)).toBeGreaterThan(sharpness(stripes(3), W, H) * 10));
   it("no motion between equal looks; a shift is motion", () => {
     expect(motion(stripes(0), stripes(0))).toBe(0);
-    expect(motion(stripes(0), [...stripes(0).slice(2), 0, 0])).toBeGreaterThan(STEADY.still);
+    expect(motion(coarse(stripes(0), W, H), coarse(stripes(0).map((v, i) => (i % W) < W / 2 ? v : 255 - v), W, H))).toBeGreaterThan(STEADY.still);
+    expect(motion(coarse(stripes(0), W, H), coarse([...stripes(0).slice(1), 0], W, H))).toBeLessThan(STEADY.still);
   });
   it("waits for focus, then says too close when it stays blurry", () => {
     const j = focusJudge();

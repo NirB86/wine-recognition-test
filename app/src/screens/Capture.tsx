@@ -8,10 +8,10 @@ import { bottleFit, FIT_H, FIT_W, toGrey } from "../lib/bottleFit";
 import { savePhoto } from "../lib/db";
 import { handoff } from "../lib/handoff";
 import { tk, tr } from "../lib/i18n";
-import { focusJudge, motion, sharpness, STEADY } from "../lib/steady";
+import { coarse, focusJudge, motion, sharpness, STEADY } from "../lib/steady";
 import { barcodeInPhoto, findByBarcode, pendingBarcode, readBarcode, rememberBarcode } from "../lib/barcode";
 
-const HOLD_MS = 1000; // how long the bottle must stay in place, still and in focus, before the photo is taken
+const HOLD_MS = 700; // how long the bottle must stay in place, still and in focus, before the photo is taken
 const SHARP_W = 160, SHARP_H = 120; // the label, small, to judge focus and stillness
 
 // The most common bottle: a 750 ml Bordeaux, 300 mm tall and 75 mm across, with a 30 mm neck and short,
@@ -108,7 +108,7 @@ export function Capture() {
     const sctx = sc.getContext("2d", { willReadFrequently: true })!;
     const judge = focusJudge();
     let last: Uint8Array | null = null;
-    let streak = 0, since = 0;
+    let streak = 0, held = 0; // held: ms of good looks; a soft or shaky look takes some back, not all
     const opened = Date.now(); // after a while without green, say the button works anyway
     const t = setInterval(() => {
       const v = videoRef.current;
@@ -119,22 +119,23 @@ export function Capture() {
       // The label itself, sharper than the fit check, to see whether it is in focus and held still.
       sctx.drawImage(v, (lbl.x - ox) / k, (lbl.y - oy) / k, lbl.w / k, lbl.h / k, 0, 0, SHARP_W, SHARP_H);
       const g = toGrey(sctx.getImageData(0, 0, SHARP_W, SHARP_H).data);
-      const moved = last ? motion(last, g) : 255;
-      last = g;
+      const small = coarse(g, SHARP_W, SHARP_H);
+      const moved = last ? motion(last, small) : 255;
+      last = small;
       const focus = judge(sharpness(g, SHARP_W, SHARP_H));
       streak = fit.ok ? streak + 1 : Math.min(streak, 0) - 1;
-      const on = streak >= 3; // three checks in a row, so a passing flicker doesn't count
+      const on = streak >= 2; // two checks in a row, so a passing flicker doesn't count
       setGreen(on);
       const ready = on && moved < STEADY.still && focus.sharp;
       setHint(!on ? (Date.now() - opened > 5000 ? tk("Close enough? Tap the button to take it") : fit.hint)
         : focus.tooClose ? tk("Blurry: move the phone a little farther from the bottle")
           : !focus.sharp ? tk("Focusing… tap the label to focus")
             : tk("Hold still…"));
-      if (!ready) { since = 0; setHold(0); return; }
-      since ||= Date.now();
-      const p = Math.min(1, (Date.now() - since) / HOLD_MS);
+      if (!on) held = 0;
+      else held = ready ? held + 150 : Math.max(0, held - 75);
+      const p = Math.min(1, held / HOLD_MS);
       setHold(p);
-      if (p >= 1) shootRef.current();
+      if (p >= 1 && ready) shootRef.current(); // the photo is taken on a still, sharp look
     }, 150);
     return () => clearInterval(t);
   }, [state, box.x, box.y, box.s, busy, mode]); // eslint-disable-line react-hooks/exhaustive-deps
