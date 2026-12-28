@@ -29,7 +29,7 @@ async function run() {
     await page.getByRole('button', { name: /Want to try/ }).waitFor();
   });
   await step('tasting form opens', async () => {
-    await page.getByRole('link', { name: /Tasting it now/ }).click();
+    await page.getByRole('link', { name: 'Taste & rate' }).click();
     await page.getByRole('button', { name: 'Save tasting' }).waitFor();
   });
   await step('More tab', async () => {
