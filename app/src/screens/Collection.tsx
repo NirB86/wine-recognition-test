@@ -124,12 +124,12 @@ export function Collection() {
   const activeCount = active.length;
   const unfinished = all.filter((i) => i.tastings.some((t) => !t.complete)).length;
   // Two ways to look at your tastings: the sky (the default) or the list with search and filters.
-  const [view, setViewState] = useState<"sky" | "list">(() => { try { return localStorage.getItem("tastingsView") === "list" ? "list" : "sky"; } catch { return "sky"; } });
+  const [view, setViewState] = useState<"sky" | "list">(() => { try { return localStorage.getItem("tastingsView") === "sky" ? "sky" : "list"; } catch { return "list"; } });
   const setView = (v: "sky" | "list") => { setViewState(v); try { localStorage.setItem("tastingsView", v); } catch { /* not allowed here */ } };
 
   const switcher = (
     <div className="glass-modes" role="group" aria-label={tr("View")}>
-      {([["sky", tk("Sky")], ["list", tk("List")]] as const).map(([v, label]) => (
+      {([["list", tk("List")], ["sky", tk("Sky")]] as const).map(([v, label]) => (
         <button key={v} aria-pressed={view === v} className={view === v ? "on" : ""} onClick={() => setView(v)}>{tr(label)}</button>
       ))}
     </div>

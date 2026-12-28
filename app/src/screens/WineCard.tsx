@@ -15,7 +15,7 @@ import { Sheet } from "../components/Sheet";
 import { VintagePicker } from "./Scan";
 import { BackIcon, BookmarkIcon, CameraIcon, SearchIcon, ShareIcon } from "../components/Icons";
 import { Photo, Spinner, stars } from "../components/bits";
-import { TastingLine, WineAnswer } from "./Result";
+import { TastingLine } from "./Result";
 import { becauseText, fitColour, useFit } from "../components/Fit";
 import { useExtras } from "../lib/extras";
 import { FriendsOnWine } from "../components/FriendsBits";
@@ -273,8 +273,6 @@ export function WineCard() {
 
         {params.get("barcode") === "saved" && <div className="notice small" role="status">{tr("Barcode saved: next time, scan the barcode to find this wine.")}</div>}
         {!justSaved && <WineStatus w={w} year={year} tastings={tastings} vintages={vintages} controls={!(stored || picked !== null)} />}
-        {/* Not yours yet: wines close to ones you know. */}
-        {!justSaved && !stored && tastings.length === 0 && <WineAnswer w={w} year={picked} tastings={tastings} />}
 
         <div className="chips" role="group" aria-label={tr("Vintage")}>
           {years.map((y) => {
@@ -461,6 +459,25 @@ function WineStatus({ w, year, tastings, vintages, controls }: { w: AnyWine; yea
   const y = year ?? vintages.find((v) => (v.bottles ?? 0) > 0)?.year ?? 0;
   const inYear = vintages.find((v) => v.year === y)?.bottles ?? 0;
   const fit = useFit({ key: w.key, type: w.type, grapes: w.grapes, country: w.country, region: w.region });
+  // A wine that's new to you: one answer card (have I had it, will I like it, do I own it), not three.
+  if (controls && tastings.length === 0) return (
+    <div className="wine-status" role="group" aria-label={tr("You and this wine")}>
+      <div className="wine-status-box answer-box">
+        <span className="caps">{tr("Have I had it?")}</span>
+        <b>{tr("New to you")}</b>
+        {fit && <span className="answer-fit" style={{ color: fitColour(fit.pct) }}>{tr("{pct}% your style", { pct: fit.pct })}</span>}
+        {fit?.because.filter((b) => b.kind !== "quiz").slice(0, 1).map((b, i) => <span key={i} className="small muted" dir="auto">{becauseText(b)}</span>)}
+        {fit && <span className="tiny muted">{fit.because[0]?.kind === "quiz" ? tr("A guess from your taste quiz, not a rating of the wine. Rate wines to sharpen it.") : tr("A guess from your own stars, not a rating of the wine.")}</span>}
+        <div className="answer-own">
+          <span className="small">{bottles ? tr("In my cellar: {n}", { n: plural(bottles, "1 bottle", "{n} bottles") }) : tr("Have a bottle at home?")}</span>
+          <span className="row gap-6">
+            <button className="btn" style={{ width: 44, height: 44, padding: 0 }} aria-label={tr("One bottle less")} disabled={!inYear} onClick={() => changeBottles(w, y, -1)}>−</button>
+            <button className="btn" style={{ width: 44, height: 44, padding: 0 }} aria-label={tr("One bottle more")} onClick={() => changeBottles(w, y, +1)}>+</button>
+          </span>
+        </div>
+      </div>
+    </div>
+  );
   return (
     <div className="wine-status" role="group" aria-label={tr("You and this wine")}>
       {controls && <div className="wine-status-box">

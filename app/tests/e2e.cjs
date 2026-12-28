@@ -122,12 +122,12 @@ const typeSearch = async (text) => {
     await page.locator('.list-row', { hasText: 'Origem Merlot' }).first().click();
     await page.waitForURL(/#\/wine\//);
     // no vintage question first: the answer and the actions are there at once
-    await page.getByText('No vintage of this wine in your collection').waitFor();
+    await page.getByRole('group', { name: 'You and this wine' }).getByText('New to you', { exact: true }).waitFor();
     await page.getByRole('link', { name: 'Taste & rate' }).waitFor();
     await page.screenshot({ path: S + '03a-result-no-vintage.png' });
     await page.getByRole('button', { name: 'Set vintage' }).click();
     await page.getByRole('button', { name: '2019' }).first().click();
-    await page.getByText('No vintage of this wine in your collection').waitFor();
+    await page.getByRole('group', { name: 'You and this wine' }).getByText('New to you', { exact: true }).waitFor();
     await page.screenshot({ path: S + '03-result-new.png' });
   });
 

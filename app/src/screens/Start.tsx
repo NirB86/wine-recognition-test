@@ -19,6 +19,7 @@ export function Start() {
   const nav = useNavigate();
   const items = useCollection();
   const [shared, setShared] = useState(readShared);
+  const [showQuiz, setShowQuiz] = useState(() => { try { return !localStorage.getItem("cepage-quiz-skip"); } catch { return true; } });
   const all = items ?? [];
   // Your last wines: tasted or kept, newest first (one list, not two).
   const recent = [...all].sort((a, b) => b.last.localeCompare(a.last)).slice(0, 3);
@@ -49,14 +50,17 @@ export function Start() {
           <Link to="/pair">{tr("Dinner")}</Link>
         </div>
 
-        {items && !readQuiz() && all.filter((i) => i.rating !== null).length < 3 && (
-          <Link to="/quiz" className="start-quiz">
-            <span className="stack" style={{ gap: 2 }}>
-              <b>{tr("Which wines will you like?")}</b>
-              <span className="small">{tr("Take the 30-second taste quiz: no wine knowledge needed.")}</span>
-            </span>
-            <span aria-hidden="true" style={{ marginInlineStart: "auto", fontSize: 20 }}>›</span>
-          </Link>
+        {items && showQuiz && !readQuiz() && all.filter((i) => i.rating !== null).length < 3 && (
+          <div className="start-quiz-wrap">
+            <Link to="/quiz" className="start-quiz">
+              <span className="stack" style={{ gap: 2 }}>
+                <b>{tr("Which wines will you like?")}</b>
+                <span className="small">{tr("Take the 30-second taste quiz: no wine knowledge needed.")}</span>
+              </span>
+              <span aria-hidden="true" style={{ marginInlineStart: "auto", fontSize: 20 }}>›</span>
+            </Link>
+            <button className="start-quiz-skip" onClick={() => { try { localStorage.setItem("cepage-quiz-skip", "1"); } catch { /* private mode */ } setShowQuiz(false); }}>{tr("No thanks")}</button>
+          </div>
         )}
 
         {share && (

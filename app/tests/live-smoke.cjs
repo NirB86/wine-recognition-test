@@ -25,7 +25,7 @@ async function run() {
     await page.locator('.list-row', { hasText: 'Origem Merlot' }).first().click();
   });
   await step('wine page answers and offers the two actions', async () => {
-    await page.getByText('No vintage of this wine in your collection').waitFor();
+    await page.getByRole('group', { name: 'You and this wine' }).getByText('New to you', { exact: true }).waitFor();
     await page.getByRole('button', { name: /Want to try/ }).waitFor();
   });
   await step('tasting form opens', async () => {

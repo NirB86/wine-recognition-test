@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../lib/db";
 import { dueBottles, type DueBottle } from "../lib/drinkWindow";
-import { plural, tr } from "../lib/i18n";
+import { tr } from "../lib/i18n";
 import type { StoredWine } from "../lib/types";
 import { vintageLabel } from "../lib/types";
 
@@ -52,31 +52,25 @@ export function DueCard() {
     "setAppBadge" in navigator && typeof Notification !== "undefined" && Notification.permission === "default"
     && matchMedia("(display-mode: standalone)").matches && !localStorage.getItem("cepage-badge-asked"));
   if (!due.length) return null;
+  // Compact: two bottles at most, each winery over name, with when and a small "Later" on the side.
   return (
-    <section className="due-card stack gap-10" aria-labelledby="h-due">
-      <div className="stack" style={{ gap: 2 }}>
-        <h2 id="h-due">{tr("Time to open")}</h2>
-        <span className="tiny muted">{tr("Bottles at the end of their best years")}</span>
-      </div>
-      <div className="stack gap-8">
-        {due.slice(0, 4).map((d) => {
-          const w = wines.get(d.key);
-          if (!w) return null;
-          return (
-            <div key={`${d.key}|${d.year}`} className="due-row">
-              <Link to={`/wine/${encodeURIComponent(d.key)}?v=${d.year}`} className="stack" style={{ gap: 2, color: "inherit", textDecoration: "none" }}>
-                <b><bdi>{w.winery}</bdi></b>
-                <span><bdi>{w.name} {vintageLabel(d.year)}</bdi></span>
-                <span className="tiny" style={{ marginTop: 2, color: d.due === "past" ? "var(--danger)" : "var(--gold)", fontWeight: 600 }}>
-                  {whenText(d)} · {plural(d.bottles, "1 bottle", "{n} bottles")}</span>
-              </Link>
-              <button className="due-later" onClick={() => snooze(d)}>{tr("Remind me next month")}</button>
-            </div>
-          );
-        })}
-        {due.length > 4 && <Link to="/wines?tab=cellar" className="tiny">{tr("And {n} more in your cellar", { n: due.length - 4 })} ›</Link>}
-      </div>
-      {due.some((d) => d.win.estimated) && <span className="tiny muted">{tr("Usual best years for the style and vintage: our estimate. Set your own on the wine's page.")}</span>}
+    <section className="due-card due-compact" aria-labelledby="h-due">
+      <h2 id="h-due">{tr("Time to open")}</h2>
+      {due.slice(0, 2).map((d) => {
+        const w = wines.get(d.key);
+        if (!w) return null;
+        return (
+          <div key={`${d.key}|${d.year}`} className="due-line">
+            <Link to={`/wine/${encodeURIComponent(d.key)}?v=${d.year}`} className="due-name">
+              <b><bdi>{w.winery}</bdi></b>
+              <span><bdi>{w.name} {vintageLabel(d.year)}</bdi></span>
+              <span className="tiny" style={{ color: d.due === "past" ? "var(--danger)" : "var(--gold)", fontWeight: 600 }}>{whenText(d)}{d.win.estimated ? ` (${tr("our estimate")})` : ""}</span>
+            </Link>
+            <button className="due-later" onClick={() => snooze(d)} aria-label={tr("Remind me next month")}>{tr("Later")}</button>
+          </div>
+        );
+      })}
+      {due.length > 2 && <Link to="/wines?tab=cellar" className="small">{tr("And {n} more in your cellar", { n: due.length - 2 })} ›</Link>}
       {askIcon && (
         <button className="btn link tiny" style={{ alignSelf: "flex-start", height: 36, padding: 0 }}
           onClick={async () => { localStorage.setItem("cepage-badge-asked", "1"); setAskIcon(false); await Notification.requestPermission().catch(() => {}); }}>

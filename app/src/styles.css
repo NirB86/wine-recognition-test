@@ -674,3 +674,21 @@ i, em, .display i, .display em { font-style: normal !important; font-weight: inh
 .nav a, .nav.nav3 a { font-size: 12px; }
 .wine-winery { display: block; font-family: var(--sans) !important; font-size: 17px; font-weight: 600; line-height: 1.3; margin-bottom: 4px; color: var(--text); }
 .hand { font-size: 18px !important; font-weight: 600; line-height: 1.35; }
+/* A wine new to you: one answer card */
+.answer-box { grid-column: 1 / -1; gap: 4px; }
+.answer-box > b { font-size: 22px; }
+.answer-fit { font-size: 17px; font-weight: 700; }
+.answer-own { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--border); margin-top: 10px; padding-top: 10px; }
+/* Time to open, compact */
+.due-compact { display: flex; flex-direction: column; gap: 10px; }
+.due-compact h2 { font-size: 17px !important; font-family: var(--sans) !important; font-weight: 700; }
+.due-line { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
+.due-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; color: inherit; text-decoration: none; }
+.due-line .due-later { flex: none; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border); background: transparent; color: var(--text); font-weight: 600; }
+/* Bigger taps: camera mode switch, small text links and chips */
+.capture-mode { min-height: 44px; padding: 0 20px; font-size: 15px; font-weight: 600; border-radius: 22px; }
+.capture-modes { border-radius: 26px; }
+.start-head a, .btn.link.tiny, a.small, a.tiny { display: inline-flex; align-items: center; min-height: 44px; }
+.chip { min-height: 40px; }
+.start-quiz-wrap { display: flex; flex-direction: column; gap: 0; }
+.start-quiz-skip { align-self: flex-end; min-height: 44px; border: 0; background: none; color: var(--muted); font-weight: 600; font-size: 14px; padding: 0 4px; }
