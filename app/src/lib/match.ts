@@ -4,7 +4,8 @@
 // few rated wines; it is a guess from your own stars, never a rating of the wine.
 import { kindOf } from "./serving";
 
-export interface Rated { type: string; grapes: string[]; country: string; region: string; rating: number; key?: string }
+/** quiz: a starting guess from the taste quiz (lib/quiz.ts), counted at `weight` and never quoted as yours. */
+export interface Rated { type: string; grapes: string[]; country: string; region: string; rating: number; key?: string; quiz?: boolean; weight?: number }
 export interface Wine { type: string; grapes?: string[]; country?: string; region?: string; key?: string }
 
 export interface Fit {
@@ -13,18 +14,19 @@ export interface Fit {
   /** The predicted stars, 1-5. */
   stars: number;
   /** What it's based on, most telling first: e.g. { what: "Cabernet Sauvignon", avg: 4.3, n: 3 }. */
-  because: { kind: "grape" | "region" | "country" | "colour"; what: string; avg: number; n: number }[];
+  because: { kind: "grape" | "region" | "country" | "colour" | "quiz"; what: string; avg: number; n: number }[];
 }
 
 const MIN_RATED = 3;
 const PRIOR = 1; // one "usual wine" the guess starts from
-const RANK = { grape: 0, region: 1, country: 2, colour: 3 } as const;
+const RANK = { grape: 0, region: 1, country: 2, colour: 3, quiz: 4 } as const;
 const low = (s?: string) => (s ?? "").trim().toLowerCase();
 
 export function fitOf(wine: Wine, rated: Rated[]): Fit | null {
   const mine = rated.filter((r) => r.rating > 0 && (!wine.key || r.key !== wine.key));
   if (mine.length < MIN_RATED || !wine.type) return null;
-  const mean = mine.reduce((s, r) => s + r.rating, 0) / mine.length;
+  const wt = (r: Rated) => r.weight ?? 1;
+  const mean = mine.reduce((s, r) => s + r.rating * wt(r), 0) / mine.reduce((s, r) => s + wt(r), 0);
   const kind = kindOf(wine.type);
   const grapes = new Set((wine.grapes ?? []).map(low).filter(Boolean));
   let sum = PRIOR * mean, weight = PRIOR, alike = 0;
@@ -35,6 +37,7 @@ export function fitOf(wine: Wine, rated: Rated[]): Fit | null {
     const sameCountry = !!wine.country && low(r.country) === low(wine.country);
     let w = (sameKind ? 1 : 0.15) + Math.min(shared, 2) * 2 + (sameRegion ? 1.5 : sameCountry ? 0.8 : 0);
     if (!sameKind && !shared) w *= 0.5;
+    w *= wt(r);
     sum += w * r.rating; weight += w;
     if (sameKind || shared) alike += w;
   }
@@ -44,7 +47,7 @@ export function fitOf(wine: Wine, rated: Rated[]): Fit | null {
 
   // The reasons: the groups this wine belongs to that you rated, best supported first.
   const group = (kindName: Fit["because"][number]["kind"], what: string, test: (r: Rated) => boolean) => {
-    const g = mine.filter(test);
+    const g = mine.filter((r) => !r.quiz && test(r));
     return g.length ? { kind: kindName, what, avg: g.reduce((s, r) => s + r.rating, 0) / g.length, n: g.length } : null;
   };
   const because = [
@@ -57,5 +60,7 @@ export function fitOf(wine: Wine, rated: Rated[]): Fit | null {
     .sort((a, b) => RANK[a.kind] - RANK[b.kind] || b.n - a.n);
   // a second reason only if it says something new (not the same wines again)
   const shown = because.filter((b, i) => i === 0 || !(b.n === because[0].n && Math.abs(b.avg - because[0].avg) < 0.05));
+  // only the quiz to go by: say so
+  if (!shown.length && mine.some((r) => r.quiz)) shown.push({ kind: "quiz", what: "", avg: stars, n: 0 });
   return { pct, stars, because: shown.slice(0, 2) };
 }

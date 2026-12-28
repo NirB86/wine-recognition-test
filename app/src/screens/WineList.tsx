@@ -118,7 +118,7 @@ export function WineList() {
         {state === "" && (
           <>
             <p style={{ margin: 0, fontSize: 15, lineHeight: 1.45 }}>{tr("Photograph the wine list. We show the wines on it you've tasted, with your stars, and how well the others fit your taste.")}</p>
-            {!enoughRated && <p className="small muted" style={{ margin: 0 }}>{tr("Rate 3 wines or more to see how well each wine fits you.")}</p>}
+            {!enoughRated && <p className="small muted" style={{ margin: 0 }}>{tr("To see how well each wine fits you, rate 3 wines or")}{" "}<Link to="/quiz">{tr("take the 30-second taste quiz")}</Link>.</p>}
             <span className="tiny muted">{tr("Tip: one page at a time, flat, in good light. Read on your phone; nothing is saved.")}</span>
           </>
         )}

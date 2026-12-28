@@ -195,6 +195,15 @@ The numbers above come from catalogue photos. To see how it does in real life:
 - **Claude reading:** built but off, and not measured on real photos.
 - **Two-phone sync test:** `tests/sync-e2e.cjs` (now with a currency step) needs Docker and a local Supabase.
 
+### Taste quiz (28 Dec 2026)
+
+`#/quiz` (Home for new users until they've rated 3 wines, Taste profile, More). Five everyday questions
+(coffee, fruit, chocolate, a smell, what you usually drink) give a starting profile (`src/lib/quiz.ts`),
+scored against 16 classic grapes into starting stars. Those join your ratings in "your style %"
+(`lib/match.ts`) at a lower weight that drops as you rate more (0.7 under 3 ratings, 0.4 under 10, 0.15
+under 25, then none), and are never quoted as yours: the reason reads "From your taste quiz". The result
+screen says what you'll probably like and which grapes to try. Answers stay on the phone.
+
 ### Food and wine (28 Dec 2026)
 
 `#/pair` (Home: "What to open with dinner?", and More). Type the dish (English, Hebrew, Spanish or French)

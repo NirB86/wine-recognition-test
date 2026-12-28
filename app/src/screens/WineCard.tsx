@@ -450,8 +450,8 @@ function WineStatus({ w, year, tastings, vintages, controls }: { w: AnyWine; yea
         <div className="wine-status-box fit-box">
           <span className="caps">{tr("Will you like it?")}</span>
           <b style={{ color: fitColour(fit.pct) }}>{tr("{pct}% your style", { pct: fit.pct })}</b>
-          {fit.because.map((b, i) => <span key={i} className="tiny muted" dir="auto">{becauseText(b)}</span>)}
-          <span className="tiny muted">{tr("A guess from your own stars, not a rating of the wine.")}</span>
+          {fit.because.filter((b) => b.kind !== "quiz").map((b, i) => <span key={i} className="tiny muted" dir="auto">{becauseText(b)}</span>)}
+          <span className="tiny muted">{fit.because[0]?.kind === "quiz" ? tr("A guess from your taste quiz, not a rating of the wine. Rate wines to sharpen it.") : tr("A guess from your own stars, not a rating of the wine.")}</span>
         </div>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { Quiz } from "./screens/Quiz";
 import { Pair } from "./screens/Pair";
 import { useAppBadge } from "./components/DueCard";
 import { WineList } from "./screens/WineList";
@@ -95,6 +96,7 @@ function Shell() {
         <Route path="/capture" element={<Capture />} />
         <Route path="/list" element={<WineList />} />
         <Route path="/pair" element={<Pair />} />
+        <Route path="/quiz" element={<Quiz />} />
         <Route path="/find" element={<Find />} />
         <Route path="/add" element={<PrivateWine />} />
         <Route path="/settings" element={<Settings />} />

@@ -61,7 +61,7 @@ export function LevelCard() {
       ) : <span className="small">{tr("The highest level. Every tasting still makes your style % sharper.")}</span>}
       <span className="tiny muted">{n >= 2
         ? tr("Your style % is on: the more different wines you rate, the better it knows your taste.")
-        : tr("At Taster (3 different wines) the app starts telling you how well each wine fits your taste.")}</span>
+        : tr("At Taster (3 different wines) the app learns how well each wine fits your taste. The taste quiz gives it a head start.")}</span>
     </section>
   );
 }

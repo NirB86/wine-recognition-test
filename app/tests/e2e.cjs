@@ -673,6 +673,16 @@ const typeSearch = async (text) => {
     await page.getByRole('link', { name: /Zzyzx/ }).waitFor();
   });
 
+  await step('taste quiz: five answers give a starting style', async () => {
+    await page.goto(BASE + '#/quiz'); await page.waitForTimeout(600);
+    for (const label of ['Strong and black', 'Plums, figs, blackberries', 'Dark, 70% or more', 'Vanilla, toast, butter']) await page.getByRole('button', { name: label }).click();
+    await page.getByRole('button', { name: 'Red wine' }).click();
+    await page.getByRole('button', { name: 'See my taste' }).click();
+    await page.getByText('bold, full-bodied reds').waitFor();
+    await page.getByRole('link', { name: /Cabernet Sauvignon/ }).first().waitFor();
+    await page.getByRole('link', { name: 'Done' }).click();
+  });
+
   await step('food and wine: a typed dish is read and paired', async () => {
     await page.goto(BASE + '#/'); await page.waitForTimeout(800);
     await page.getByRole('link', { name: /What to open with dinner/ }).click();

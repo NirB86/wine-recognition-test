@@ -1,6 +1,7 @@
 // Home: scan first, then the two halves of your wine life kept apart: the bottles in your cellar
 // (no stars until you taste one) and what you tasted lately (your stars). The rating glass is one
 // tap away. Drawn after the 28 Dec 2026 mockups.
+import { readQuiz } from "../lib/quiz";
 import { DueCard } from "../components/DueCard";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -52,6 +53,16 @@ export function Start() {
             <span className="start-scan-sub">{tr("Point at the label. We find the wine.")}</span>
           </span>
         </button>
+
+        {items && !readQuiz() && all.filter((i) => i.rating !== null).length < 3 && (
+          <Link to="/quiz" className="start-quiz">
+            <span className="stack" style={{ gap: 2 }}>
+              <b>{tr("Which wines will you like?")}</b>
+              <span className="small">{tr("Take the 30-second taste quiz: no wine knowledge needed.")}</span>
+            </span>
+            <span aria-hidden="true" style={{ marginInlineStart: "auto", fontSize: 20 }}>›</span>
+          </Link>
+        )}
 
         <Link to="/list" className="start-list-link">
           <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" style={{ flexShrink: 0, color: "var(--gold)" }}>

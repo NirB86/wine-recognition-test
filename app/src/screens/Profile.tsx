@@ -1,4 +1,5 @@
 // Your taste profile: what you drink most and what you rate highest, from your own tastings.
+import { readQuiz } from "../lib/quiz";
 import { LevelCard } from "../components/Level";
 import { FriendsInProfile } from "../components/FriendsBits";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -146,10 +147,14 @@ export function Profile() {
         <button onClick={() => (history.length > 1 ? nav(-1) : nav("/collection"))} className="icon-btn" aria-label={tr("Back")}><BackIcon /></button>
       </div>
       {!items.length ? (
-        <p className="pad small muted" style={{ paddingTop: 20 }}>{tr("Rate a few wines first: your profile is built from your tastings.")}</p>
+        <div className="pad stack gap-10" style={{ paddingTop: 20 }}>
+          <p className="small muted" style={{ margin: 0 }}>{tr("Rate a few wines first: your profile is built from your tastings.")}</p>
+          <Link to="/quiz" className="small">{readQuiz() ? tr("Retake the taste quiz") : tr("Take the taste quiz")} ›</Link>
+        </div>
       ) : (
         <div className="pad stack" style={{ gap: 28, paddingTop: 16, paddingBottom: 40 }}>
           <LevelCard />
+          <Link to="/quiz" className="small" style={{ marginTop: -14 }}>{readQuiz() ? tr("Retake the taste quiz") : tr("Take the taste quiz")} ›</Link>
           <div className="facts-row">
             <div className="stack gap-2"><span className="caps">{tr("Tastings")}</span><span style={{ fontSize: 22, fontWeight: 600 }}>{all.length}</span></div>
             <div className="stack gap-2"><span className="caps">{tr("Wines")}</span><span style={{ fontSize: 22, fontWeight: 600 }}>{items.length}</span></div>
