@@ -89,6 +89,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
+        importScripts: ["push-sw.js"], // bottle reminders: lib/push.ts
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024, // the world map's country outlines
         // The on-device text reader is big and only needed without Claude: cached when first used.
         globIgnores: ["ocr/**", "bottle-model/**", "paddle/**"],

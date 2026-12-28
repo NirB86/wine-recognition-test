@@ -8,6 +8,7 @@ import { dueBottles, type DueBottle } from "../lib/drinkWindow";
 import { tr } from "../lib/i18n";
 import type { StoredWine } from "../lib/types";
 import { vintageLabel } from "../lib/types";
+import { buildReminders, enablePush, pushKey, pushOn, pushSupported, savePush } from "../lib/push";
 
 const SNOOZE = "cepage-drink-snooze";
 const readSnooze = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(SNOOZE) ?? "{}"); } catch { return {}; } };
@@ -27,6 +28,36 @@ export function useDue(): { due: DueBottle[]; wines: Map<string, StoredWine>; sn
     setSnoozed(next);
   };
   return { due, wines: data?.wines ?? new Map(), snooze };
+}
+
+/** With reminders on: the server's list follows the cellar (bottles added or opened, "Later"). */
+export function usePushSync() {
+  const [snoozed] = useState(readSnooze);
+  const data = useLiveQuery(async () => {
+    if (!pushOn()) return null;
+    const [wines, vintages] = await Promise.all([db.wines.toArray(), db.vintages.toArray()]);
+    return buildReminders(new Map(wines.map((w) => [w.key, w])), vintages, { ...snoozed, ...readSnooze() });
+  }, []);
+  const stamp = JSON.stringify(data);
+  useEffect(() => {
+    if (!data) return;
+    const t = setTimeout(() => { savePush(data).catch(() => {}); }, 3000);
+    return () => clearTimeout(t);
+  }, [stamp]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/** Turn reminders on from Home or Settings: the cellar's reminders go with the request. */
+export async function turnOnReminders(): Promise<"on" | "denied" | "failed"> {
+  const [wines, vintages] = await Promise.all([db.wines.toArray(), db.vintages.toArray()]);
+  return enablePush(buildReminders(new Map(wines.map((w) => [w.key, w])), vintages, readSnooze()));
+}
+
+/** Can this phone get reminders now (supported, function deployed), and are they on? */
+export function useReminders(): { offer: boolean; on: boolean; setOn: (b: boolean) => void } {
+  const [on, setOn] = useState(pushOn);
+  const [ready, setReady] = useState(false);
+  useEffect(() => { if (pushSupported()) pushKey().then((k) => setReady(!!k)); }, []);
+  return { offer: ready, on, setOn };
 }
 
 /** The number on the app icon (installed app, where the phone supports it): bottles to open. */
@@ -51,6 +82,8 @@ export function DueCard() {
   const [askIcon, setAskIcon] = useState(() =>
     "setAppBadge" in navigator && typeof Notification !== "undefined" && Notification.permission === "default"
     && matchMedia("(display-mode: standalone)").matches && !localStorage.getItem("cepage-badge-asked"));
+  const rem = useReminders();
+  const [note, setNote] = useState("");
   if (!due.length) return null;
   // Compact: two bottles at most, each winery over name, with when and a small "Later" on the side.
   return (
@@ -71,11 +104,17 @@ export function DueCard() {
         );
       })}
       {due.length > 2 && <Link to="/wines?tab=cellar" className="small">{tr("And {n} more in your cellar", { n: due.length - 2 })} ›</Link>}
-      {askIcon && (
+      {rem.offer && !rem.on && (
+        <button className="btn link tiny" style={{ alignSelf: "flex-start", minHeight: 44, padding: 0 }}
+          onClick={async () => { const r = await turnOnReminders(); if (r === "on") rem.setOn(true); setNote(r === "on" ? tr("Reminders on: we'll let you know when a bottle should be opened.") : r === "denied" ? tr("Notifications are off for Cépage in your phone's settings.") : tr("Couldn't turn reminders on. Try again later.")); }}>
+          🔔 {tr("Remind me on this phone")}</button>
+      )}
+      {!rem.offer && askIcon && (
         <button className="btn link tiny" style={{ alignSelf: "flex-start", height: 36, padding: 0 }}
           onClick={async () => { localStorage.setItem("cepage-badge-asked", "1"); setAskIcon(false); await Notification.requestPermission().catch(() => {}); }}>
           {tr("Show this count on the app icon")}</button>
       )}
+      {note && <span className="tiny muted" role="status">{note}</span>}
     </section>
   );
 }

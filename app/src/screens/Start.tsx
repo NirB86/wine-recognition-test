@@ -2,6 +2,7 @@
 // Everything else is under My wines and Me. Simplified 28 Dec 2026 (direction A).
 import { readQuiz } from "../lib/quiz";
 import { DueCard } from "../components/DueCard";
+import { BackupNudge } from "../components/BackupNudge";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { CameraIcon, GearIcon, SearchIcon } from "../components/Icons";
@@ -75,6 +76,7 @@ export function Start() {
         )}
 
         <DueCard />
+        <BackupNudge />
 
         {items && all.length === 0 && (
           <div className="stack gap-10">

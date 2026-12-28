@@ -1,0 +1,33 @@
+name: Bottle reminders
+
+# Once a day, asks the Supabase function "bottle-reminders" to send the reminders that are due
+# (bottles in a cellar that should be opened). It uses the public URL and publishable key from
+# app/src/lib/syncConfig.ts; the function itself holds the keys that sign and encrypt.
+# Until the function is deployed (app/README.md, "Bottle reminders"), this does nothing.
+
+on:
+  schedule:
+    - cron: '17 16 * * *' # early evening in Europe and Israel: when bottles get opened
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: app/src/lib/syncConfig.ts
+          sparse-checkout-cone-mode: false
+      - name: Send what is due
+        run: |
+          url=$(grep -oE "https://[a-z0-9]+\.supabase\.co" app/src/lib/syncConfig.ts | head -1)
+          key=$(grep -oE "sb_publishable_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_.-]+" app/src/lib/syncConfig.ts | head -1)
+          if [ -z "$url" ] || [ -z "$key" ]; then echo "Supabase is not set up in syncConfig.ts: nothing to do."; exit 0; fi
+          code=$(curl -sS -o out.json -w "%{http_code}" --max-time 120 -X POST "$url/functions/v1/bottle-reminders" -H "apikey: $key" -H "content-type: application/json" -d '{}')
+          if [ "$code" = "404" ]; then echo "The bottle-reminders function isn't deployed yet: nothing to do."; exit 0; fi
+          echo "HTTP $code: $(cat out.json)"
+          [ "$code" = "200" ]

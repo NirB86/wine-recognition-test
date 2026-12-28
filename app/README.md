@@ -175,6 +175,30 @@ Price, shop and drinking window on bottles, and merging two copies of a wine, ar
 
 `npx tsx scripts/add_supermarket.ts <israeli-supermarket-prices>/data` adds the wines in the chains' price files: every product whose Hebrew name says wine (a grape, "יין"), across all the daily files there, by barcode. Each is its own wine, named as the chain writes it, with the winery, grapes and colour in Latin letters where the name says them ("Binyamina Cabernet Sauvignon (שבא קברנה סוביניון אדום יבש בנימינה)"). They are not linked to wines already in the list: by name alone that went wrong too often ("Sheba" taken for "Yogev", a Hebrew Cabernet-Syrah for a Greek one). Products with no name beyond colour and size ("יין לבן 750 מל") and barcodes already in the list are left out. Origin 5, credited on the wine page; `python3 scripts/drop_source.py "Israeli supermarkets"` removes them with their barcodes. The chains' online stores sell a few hundred wines, so this covers supermarket wines, not wine shops. Recognition on the 148 real photos and 100 catalogue labels is unchanged. A Hebrew search with a word the app doesn't know ("שבא קברנה") puts wines whose Hebrew name holds every word first.
 
+## Bottle reminders (optional, free)
+
+A phone notification when a bottle in your cellar should be opened, even with the app closed. Each phone
+turns it on itself (Home, "Time to open" → *Remind me on this phone*, or Settings → *Bottle reminders*).
+On iPhone it works in the app added to the Home Screen (iOS 16.4 or later). Until the two steps below are
+done, the app doesn't offer it.
+
+One-time setup in the Supabase dashboard, about 5 minutes, free:
+
+1. **SQL Editor**: paste all of [`supabase/push.sql`](supabase/push.sql) and choose **Run**.
+2. **Edge Functions → Deploy a new function → Via editor**: name it `bottle-reminders`, replace the
+   example code with all of [`supabase/functions/bottle-reminders/index.ts`](supabase/functions/bottle-reminders/index.ts),
+   and deploy. Then, in the function's **Details** (or settings), turn JWT verification off (*Enforce JWT verification* or *Verify JWT*) (the daily
+   run calls it with the publishable key, which isn't a JWT).
+
+No secrets to copy: the function makes its own signing keys on its first run and keeps them in the
+database, where only it can read them. `.github/workflows/bottle-reminders.yml` asks it to send once a day
+(16:17 UTC); run it by hand from the Actions tab to try it.
+
+How it works: the app works out a date for each bottle you keep, 10 January of the last year of its best
+years, or when a "Later" ends (`src/lib/push.ts`). It stores those dates and the wine names with the
+phone's push address (`push_subs`, closed to everyone but the function). The function sends what is due,
+one notification a day at most, each bottle once, and forgets phones that turned notifications off.
+
 ## Feedback from friends
 
 The **Feedback** tab on the screen's edge (and *More → Feedback*) sends a few words, the screen it came from, the language, the app's build date and the screen size. No wines or photos. It needs the `feedback` table from `supabase/community.sql`; until that has been run, messages wait on the phone and go out with a later sync. Read them in the Supabase dashboard: Table Editor → `feedback`. Nobody can read them through the app.

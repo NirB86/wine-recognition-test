@@ -1,6 +1,6 @@
 import { Quiz } from "./screens/Quiz";
 import { Pair } from "./screens/Pair";
-import { useAppBadge } from "./components/DueCard";
+import { useAppBadge, usePushSync } from "./components/DueCard";
 import { WineList } from "./screens/WineList";
 import { Start } from "./screens/Start";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -128,6 +128,7 @@ function TurnUpright() {
 
 export function App() {
   useAppBadge();
+  usePushSync();
   return (
     // Hash URLs work on any static host and when opened from the home screen.
     <HashRouter>

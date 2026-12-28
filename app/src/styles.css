@@ -699,3 +699,7 @@ i, em, .display i, .display em { font-style: normal !important; font-weight: inh
 .quick-stars button { flex: 1; min-height: 48px; border: 0; background: none; font-size: 32px; line-height: 1; color: #d8ccb8; padding: 0; }
 .quick-stars button.on { color: var(--gold); }
 .quick-rate-more { display: inline-flex; align-items: center; min-height: 44px; color: var(--gold); font-weight: 600; font-size: 15px; }
+/* Backup nudge on Home */
+.backup-nudge { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--border); border-inline-start: 3px solid var(--green); border-radius: 14px; background: var(--surface); }
+.backup-nudge h2 { font-size: 17px; margin: 0; }
+.backup-nudge p { margin: 0; }

@@ -7,8 +7,11 @@ import { ScanLogBox } from "../components/ScanLogBox";
 import { openGuide } from "../components/Welcome";
 import { claudeOn } from "../lib/ai";
 import { BackIcon } from "../components/Icons";
-import { getSetting, setSetting, today } from "../lib/db";
-import { download, exportAll, importAll } from "../lib/exportData";
+import { getSetting, setSetting } from "../lib/db";
+import { exportAll, importAll } from "../lib/exportData";
+import { turnOnReminders, useReminders } from "../components/DueCard";
+import { saveBackup } from "../components/BackupNudge";
+import { disablePush, pushSupported } from "../lib/push";
 import { syncNow } from "../lib/sync";
 import { applyTextSize, getTextSize, TEXT_SIZES, type TextSize } from "../lib/textSize";
 import { useDataset } from "../lib/hooks";
@@ -158,11 +161,13 @@ export function Settings() {
           </label>
         </section>
 
+        <ReminderSetting />
+
         <section className="stack gap-12" aria-labelledby="backup-head">
           <span className="eyebrow" id="backup-head">{tr("Backup")}</span>
           <p className="small muted">{tr("Your wines, tastings and photos, in one file. Signed in, they are backed up for you; a file is for keeping a copy yourself or moving to a phone without signing in.")}</p>
           <div className="row gap-8" style={{ flexWrap: "wrap" }}>
-            <button className="btn primary" onClick={async () => download(await exportAll(), `cepage-${today()}.json`)}>{tr("Save a backup")}</button>
+            <button className="btn primary" onClick={saveBackup}>{tr("Save a backup")}</button>
             <button className="btn" onClick={() => fileRef.current?.click()}>{tr("Restore a backup")}</button>
           </div>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden
@@ -234,5 +239,37 @@ export function Settings() {
         </section>
       </div>
     </div>
+  );
+}
+
+/** Bottle reminders on this phone: on or off, or why they can't be (not on the Home Screen, not set up). */
+function ReminderSetting() {
+  const rem = useReminders();
+  const [note, setNote] = useState("");
+  const ios = /iPhone|iPad/.test(navigator.userAgent);
+  if (!rem.offer && !(ios && !pushSupported())) return null; // not set up on the server yet: nothing to offer
+  return (
+    <section className="stack gap-12" aria-labelledby="remind-head">
+      <span className="eyebrow" id="remind-head">{tr("Bottle reminders")}</span>
+      {!pushSupported() ? (
+        <p className="small muted">{tr("On iPhone, reminders work in the app added to your Home Screen: Share, then Add to Home Screen.")}</p>
+      ) : (
+        <label className="row gap-12" style={{ alignItems: "flex-start", cursor: "pointer" }}>
+          <input type="checkbox" checked={rem.on} style={{ width: 22, height: 22, marginTop: 2, accentColor: "var(--gold)" }}
+            onChange={async (e) => {
+              if (e.target.checked) {
+                const r = await turnOnReminders();
+                rem.setOn(r === "on");
+                setNote(r === "on" ? "" : r === "denied" ? tr("Notifications are off for Cépage in your phone's settings.") : tr("Couldn't turn reminders on. Try again later."));
+              } else { await disablePush(); rem.setOn(false); setNote(""); }
+            }} />
+          <span className="stack gap-2">
+            <span style={{ fontWeight: 600 }}>{tr("Remind me on this phone")}</span>
+            <span className="tiny muted">{tr("A notification when a bottle in your cellar should be opened. To send it, the names and dates of those wines are kept on the app’s server.")}</span>
+          </span>
+        </label>
+      )}
+      {note && <span className="tiny muted" role="status">{note}</span>}
+    </section>
   );
 }
