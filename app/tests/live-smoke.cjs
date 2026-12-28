@@ -1,7 +1,7 @@
 // A short check of the live site after each deploy (.github/workflows/pages.yml), or by hand:
 //   BASE_URL=https://nirb86.github.io/wine-recognition-test/ node tests/live-smoke.cjs
 // It walks the main path like a first-time visitor (welcome, search, the wine page, the tasting
-// form, More) and saves nothing: no tasting, no sign-in, no feedback. Fails on any page error.
+// form, Me) and saves nothing: no tasting, no sign-in, no feedback. Fails on any page error.
 const { chromium } = require('playwright');
 const BASE = process.env.BASE_URL || 'https://nirb86.github.io/wine-recognition-test/';
 
@@ -32,9 +32,9 @@ async function run() {
     await page.getByRole('link', { name: 'Taste & rate' }).click();
     await page.getByRole('button', { name: 'Save tasting' }).waitFor();
   });
-  await step('More tab', async () => {
+  await step('Me tab', async () => {
     await page.goto(BASE + '#/more');
-    await page.getByRole('heading', { name: 'More' }).waitFor();
+    await page.getByRole('heading', { name: 'Me' }).waitFor();
     await page.locator('.feedback-tab').waitFor();
   });
   await b.close();
