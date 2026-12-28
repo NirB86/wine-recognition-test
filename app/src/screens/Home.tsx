@@ -145,6 +145,14 @@ export function Home() {
           <h1 className="display" style={{ fontSize: 26, lineHeight: 1.05 }}>{tr("Have I tasted it?")}</h1>
           {!q.trim() ? (
             <p className="muted small">{tr("Type the winery, the wine or the grape. Your own wines come first.")}</p>
+          ) : ds.ready && hits?.length === 0 && !busy ? (
+            // Nothing in the list: no odd guesses, ask for help adding it.
+            <div className="help-card stack gap-10" role="status">
+              <span className="display" style={{ fontSize: 22, lineHeight: 1.2 }} dir="auto">{tr("We don't know “{name}” yet", { name: q.trim() })}</span>
+              <span style={{ fontSize: 15, lineHeight: 1.45 }}>{tr("Help us add it: tell us its colour and grapes, and we'll tell you how to serve it and what to expect. It's saved with your wines.")}</span>
+              <Link to={`/add?name=${encodeURIComponent(q)}&typed=1`} className="btn primary"><PlusIcon /> {tr("Add this wine")}</Link>
+              <span className="tiny muted">{tr("Or check the spelling: a winery name alone often finds it.")}</span>
+            </div>
           ) : (
             <div className="list">
               {!ds.ready && !ds.error && <div className="list-row muted small"><div className="spinner" />{tr("Loading the wine list (first time only)…")}</div>}
@@ -159,10 +167,9 @@ export function Home() {
                   <StatusBadge s={statuses.get(h.key)} />
                 </Link>
               ))}
-              {ds.ready && hits?.length === 0 && !busy && <div className="list-row muted small">{tr("No match in your cellar or the wine list.")}</div>}
               <Link to={`/add?name=${encodeURIComponent(q)}&typed=1`} className="list-row">
                 <span className="gold row"><PlusIcon /></span>
-                <span className="small gold" style={{ fontWeight: 500 }}>{tr("Not listed? Add it as a private wine")}</span>
+                <span className="small gold" style={{ fontWeight: 500 }}>{tr("Not listed? Help us add it")}</span>
               </Link>
             </div>
           )}

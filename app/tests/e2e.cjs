@@ -285,13 +285,21 @@ const typeSearch = async (text) => {
   await step('want to try + private wine', async () => {
     await page.goto(BASE + '#/wines');
     await typeSearch('Domaine Imaginaire Cuvee Zzyzx');
-    await page.getByText(/private wine/).click();
+    await page.getByRole('link', { name: /^Add this wine$|Not listed\? Help us add it/ }).first().click();
+    await page.getByRole('heading', { name: 'Help us get to know this wine' }).waitFor();
     await page.getByLabel('Producer', { exact: true }).fill('Domaine Imaginaire');
     await page.getByRole('button', { name: 'Red' }).click();
     await page.getByLabel('Country').fill('France');
     await page.getByRole('button', { name: /no vintage/i }).click();
     await page.screenshot({ path: S + '11-private.png', fullPage: true });
+    // picking the colour offers that colour's grapes; what we can tell so far follows
+    await page.getByRole('group', { name: 'Grapes' }).getByRole('button', { name: 'Merlot', exact: true }).click();
+    await page.locator('.expect-card').getByText(/Serve at/).waitFor();
+    // the suggestion for everyone holds only the wine's details (feedback is stubbed in this test)
+    const suggested = page.waitForRequest((r) => /\/rest\/v1\/feedback/.test(r.url()) && /New wine/.test(r.postData() || ''), { timeout: 15000 });
     await page.getByRole('button', { name: 'Save wine' }).click();
+    const body = (await suggested).postData();
+    if (!/Domaine Imaginaire/.test(body) || /notes|rating/.test(body)) throw new Error('suggestion: ' + body.slice(0, 300));
     await page.getByText('Wine saved', { exact: true }).waitFor(); // home, with the banner
     await page.getByRole('link', { name: /See the wine/ }).click();
     await page.goto(page.url().replace('/details', ''));
@@ -312,7 +320,8 @@ const typeSearch = async (text) => {
     await page.getByRole('link', { name: 'Edit details' }).click();
     await page.getByRole('heading', { name: 'Edit wine' }).waitFor();
     await page.getByLabel('Region').fill('Loire');
-    await page.getByLabel('Grapes (comma separated)').fill('Chenin Blanc');
+    await page.getByLabel('Another grape').fill('Chenin Blanc');
+    await page.getByRole('button', { name: 'Add “Chenin Blanc”' }).click();
     await page.getByRole('button', { name: 'Save changes' }).click();
     await page.getByText('Edit details').waitFor();
     await page.getByText('Chenin Blanc').first().waitFor();

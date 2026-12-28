@@ -329,6 +329,7 @@ export function Scan() {
   const readProducer = unsure && reading?.onDevice && draft?.producer && producerRead(draft.producer, reading.readerWords ?? []) ? draft.producer : undefined;
 
   const [stay, setStay] = useState(false);
+  const [showGuesses, setShowGuesses] = useState(false);
   const confirmRef = useRef(confirm);
   confirmRef.current = confirm;
   useEffect(() => {
@@ -440,20 +441,32 @@ export function Scan() {
               </div>
             )}
             {unsure && !readProducer && (
-              <div className="notice stack gap-8">
-                <span className="small">{tr("The label was hard to read, so these are guesses. A closer photo in good light, or the name typed, works better.")}</span>
+              // Nothing fits well: no odd guesses up front. Ask for help adding it instead.
+              <div className="help-card stack gap-10" role="status">
+                <span className="display" style={{ fontSize: 22, lineHeight: 1.2 }}>{tr("We don't know this wine yet")}</span>
+                <span style={{ fontSize: 15, lineHeight: 1.45 }}>{tr("Help us add it: a few taps, and we'll recognise it the next time you scan it. Your tastings of it stay yours.")}</span>
+                <Link to={privateLink()} className="btn primary" onClick={() => {
+                  if (!photoId) return;
+                  outcome.current = "done";
+                  void logOutcome(photoId, { outcome: "private" });
+                }}><PlusIcon /> {tr("Add this wine")}</Link>
                 <div className="row gap-8" style={{ flexWrap: "wrap" }}>
-                  <Link to="/capture" className="btn" style={{ height: 40 }}><CameraIcon s={16} /> {tr("Take another photo")}</Link>
-                  <Link to="/wines?search=1" className="btn" style={{ height: 40 }}>{tr("Type the name instead")}</Link>
+                  <Link to="/capture" className="btn" style={{ height: 40, flex: 1 }}><CameraIcon s={16} /> {tr("Take another photo")}</Link>
+                  <Link to="/wines?search=1" className="btn" style={{ height: 40, flex: 1 }}>{tr("Type the name")}</Link>
                 </div>
+                <span className="tiny muted">{tr("Tip: a closer photo of the front label, in good light, is read best.")}</span>
               </div>
             )}
+            {unsure && !readProducer && shown.length > 0 && !showGuesses && (
+              <button className="btn link small" style={{ alignSelf: "flex-start", height: 40, padding: 0 }} onClick={() => setShowGuesses(true)}>
+                {tr("Show our best guesses anyway ({n})", { n: shown.length })}</button>
+            )}
             {oneWinery && <div className="notice small">{tr("We read “{winery}”, but not which of its wines. Check the wine's name or grape on the label (often under the winery's name), or photograph the whole front label.", { winery: oneWinery })}</div>}
-            {unsure && shown.length > 0 && <span className="caps">{tr("Guesses")}</span>}
+            {unsure && shown.length > 0 && (readProducer || showGuesses) && <span className="caps">{tr("Guesses")}</span>}
             {strong.length > 0 && <span className="caps">{strong.length === 1 ? tr("Match") : tr("Matches")}</span>}
-            {strong.length === 0 && !reading?.onDevice && <div className="notice">{tr("No sure match in the wine list. It may be missing from it, or the photo was hard to read.")}</div>}
+            {strong.length === 0 && !reading?.onDevice && !unsure && <div className="notice">{tr("No sure match in the wine list. It may be missing from it, or the photo was hard to read.")}</div>}
             {!sure && shown.length > 1 && hints.some(Boolean) && <span className="small muted">{tr("Not sure which? Under each wine: what to look for on the bottle.")}</span>}
-            <div className="list">
+            {(!unsure || readProducer || showGuesses) && <div className="list">
               {shown.map((h, i) => (
                 <button key={h.key} className="list-row" onClick={() => setPick(h)} aria-pressed={pick?.key === h.key}
                   style={pick?.key === h.key ? { background: "var(--gold-bg)" } : undefined}>
@@ -475,7 +488,7 @@ export function Scan() {
                 <span className="gold row"><PlusIcon /></span>
                 <span className="small gold" style={{ fontWeight: 500 }}>{tr("None of these: add it as a private wine")}</span>
               </Link>
-            </div>
+            </div>}
           </>
         )}
 
