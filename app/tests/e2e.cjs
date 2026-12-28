@@ -7,6 +7,7 @@ const S = (process.argv[2] || path.join(__dirname, '..', 'e2e-shots')) + '/';
 require('fs').mkdirSync(S, { recursive: true });
 const BASE = process.env.BASE_URL || 'http://localhost:4173/';
 const LABEL = path.join(__dirname, '..', '..', 'data', 'XWines_Test_100_labels', '100062.jpeg');
+const LABEL2 = path.join(__dirname, '..', '..', 'data', 'XWines_Test_100_labels', '100191.jpeg');
 const errors = [];
 const step = async (name, fn) => { try { await fn(); console.log('ok  ', name); } catch (e) { console.log('FAIL', name, e.message.split('\n')[0]); errors.push(name); await page?.screenshot({ path: S + 'FAIL-' + name.replace(/[^a-z0-9]+/gi, '-') + '.png' }).catch(() => {}); } };
 let page;
@@ -264,6 +265,32 @@ const typeSearch = async (text) => {
     await page.getByRole('button', { name: '2019' }).first().click();
     await page.getByRole('button', { name: 'Yes, this one' }).click();
     await page.getByRole('group', { name: 'You and this wine' }).getByText('1 tasting').waitFor();
+  });
+
+  await step('a scan corrected by search is remembered', async () => {
+    await page.goto(BASE + '#/wines');
+    await page.waitForTimeout(1000); // the wine page goes first: its own file input would take the photo
+    // Another label, not seen before: say the suggestions are wrong.
+    await page.setInputFiles('input[type=file]', LABEL2);
+    const stay = page.getByRole('button', { name: 'Not this one: show other matches' });
+    await page.getByRole('link', { name: /Not listed\? Search for it/ }).or(stay).first().waitFor({ timeout: 30000 });
+    if (await stay.isVisible().catch(() => false)) await stay.click();
+    // Say the label is another wine: search for it and confirm.
+    await page.getByRole('link', { name: /Not listed\? Search for it/ }).click();
+    await page.locator('#q').waitFor();
+    await page.waitForTimeout(800); // the search screen fills in the last search as it opens
+    await typeSearch('penfolds bin 389');
+    await page.locator('.list-row', { hasText: 'Bin 389' }).first().waitFor({ timeout: 20000 });
+    await page.locator('.list-row', { hasText: 'Bin 389' }).first().click();
+    await page.waitForURL(/#\/wine\//);
+    await page.getByRole('group', { name: 'The bottle you just scanned' }).getByRole('button', { name: 'Yes, remember this label' }).click();
+    await page.getByText('Label learned.').waitFor();
+    await page.screenshot({ path: S + '10a-learned.png' });
+    // The same label again: the wine it was taught now comes up.
+    await page.goto(BASE + '#/wines');
+    await page.waitForTimeout(1000); // the wine page goes first: its own file input would take the photo
+    await page.setInputFiles('input[type=file]', LABEL2);
+    await page.getByText('Bin 389').first().waitFor({ timeout: 30000 });
   });
 
   await step('scan log in settings', async () => {
@@ -706,6 +733,16 @@ const typeSearch = async (text) => {
     await page.screenshot({ path: S + '22b-quick-rate.png' });
     await q.getByRole('link', { name: /Add notes/ }).click();
     await page.getByRole('button', { name: 'Save tasting' }).waitFor();
+  });
+
+  await step('tonight: one bottle from the cellar, with why', async () => {
+    await page.goto(BASE + '#/');
+    await page.getByRole('button', { name: 'Tonight', exact: true }).click();
+    const sheet = page.getByRole('dialog', { name: 'Tonight, from your cellar' });
+    await sheet.getByRole('link', { name: 'Open this one' }).waitFor();
+    await page.screenshot({ path: S + '22c-tonight.png' });
+    await sheet.getByRole('link', { name: 'Open this one' }).click();
+    await page.waitForURL(/#\/wine\//);
   });
 
   await step('text size', async () => {

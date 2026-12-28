@@ -3,6 +3,7 @@
 import { readQuiz } from "../lib/quiz";
 import { DueCard } from "../components/DueCard";
 import { BackupNudge } from "../components/BackupNudge";
+import { TonightButton } from "../components/Tonight";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { CameraIcon, GearIcon, SearchIcon } from "../components/Icons";
@@ -47,6 +48,7 @@ export function Start() {
         </button>
 
         <div className="start-also">
+          <TonightButton items={all} />
           <Link to="/list">{tr("Wine list")}</Link>
           <Link to="/pair">{tr("Dinner")}</Link>
         </div>

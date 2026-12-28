@@ -24,6 +24,7 @@ import { avg, changeBottles, db, deleteWine, ensureVintage, ensureWine, now, sav
 import { regionPosition, type LatLng } from "../lib/geo";
 import { useCollectionKeys, useTastings, useWine, type AnyWine } from "../lib/hooks";
 import { clearUnsaved, readUnsaved } from "../lib/unsaved";
+import { askAbout, confirmScan, notThis } from "../lib/correction";
 import { regionTheme } from "../lib/regions";
 import { search, type WineEntry } from "../lib/searchClient";
 import { ratingWord, vintageLabel, type Tasting, type Vintage } from "../lib/types";
@@ -272,6 +273,7 @@ export function WineCard() {
         </div>
 
         {params.get("barcode") === "saved" && <div className="notice small" role="status">{tr("Barcode saved: next time, scan the barcode to find this wine.")}</div>}
+        {!justSaved && <ScanConfirm w={w} />}
         {!justSaved && <WineStatus w={w} year={year} tastings={tastings} vintages={vintages} controls={!(stored || picked !== null)} />}
         {!justSaved && <QuickRate w={w} year={picked ?? 0} rated={picked === null ? tastings.length > 0 : tastings.some((t) => t.year === picked)} />}
 
@@ -545,6 +547,25 @@ function QuickRate({ w, year, rated }: { w: AnyWine; year: number; rated: boolea
       {saved && (
         <Link className="quick-rate-more" to={`/wine/${encodeURIComponent(w.key)}/taste?id=${saved.id}`}>{tr("Add notes: aromas, food, photo")} ›</Link>
       )}
+    </div>
+  );
+}
+
+/**
+ * Found by typing the name after a scan that missed: "is this the bottle you just scanned?" Yes teaches
+ * the app that label (its words and picture), so the next scan of it finds this wine.
+ */
+function ScanConfirm({ w }: { w: AnyWine }) {
+  const [state, setState] = useState<"ask" | "done" | "no">(() => (askAbout(w.key) ? "ask" : "no"));
+  if (state === "no") return null;
+  if (state === "done") return <div className="tip-card" role="status"><b>{tr("Label learned.")}</b> {tr("Next time you scan this bottle, this wine comes up.")}</div>;
+  return (
+    <div className="scan-confirm" role="group" aria-label={tr("The bottle you just scanned")}>
+      <b>{tr("Is this the bottle you just scanned?")}</b>
+      <div className="row gap-8">
+        <button className="btn primary" onClick={async () => { await confirmScan(w as Parameters<typeof confirmScan>[0]); setState("done"); }}>{tr("Yes, remember this label")}</button>
+        <button className="btn" onClick={() => { notThis(w.key); setState("no"); }}>{tr("No")}</button>
+      </div>
     </div>
   );
 }

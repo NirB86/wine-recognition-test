@@ -2,7 +2,7 @@
 // -> fuzzy match in X-Wines -> the user confirms wine and vintage.
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { CameraIcon, CheckIcon, CloseIcon, PlusIcon } from "../components/Icons";
+import { CameraIcon, CheckIcon, CloseIcon, PlusIcon, SearchIcon } from "../components/Icons";
 import { Photo, Spinner, colourDot } from "../components/bits";
 import { StatusBadge } from "./Home";
 import { AiError, readLabel, shrinkImage } from "../lib/ai";
@@ -17,6 +17,7 @@ import { looksHebrew } from "../lib/labelLanguage";
 import { producerRead } from "../lib/recognize";
 import { photoPrints, rememberLabel, rememberPicture, seenPicture } from "../lib/labelMemory";
 import { search, type ScoredEntry } from "../lib/searchClient";
+import { keepScan } from "../lib/correction";
 import { checkWine, type WineCheck } from "../lib/notWine";
 import { winePicture } from "../lib/bottleCheck";
 import type { LabelReading } from "../lib/types";
@@ -256,6 +257,9 @@ export function Scan() {
     if (photoId && outcome.current === "pending") void logOutcome(photoId, { outcome: "left" });
   }, [photoId]);
 
+  // Typing the name instead: what this scan read waits for the wine found (lib/correction.ts).
+  const leaveToSearch = () => keepScan(reading?.onDevice ? reading.readerWords : undefined, looked.current, photoId ?? null);
+
   async function confirm() {
     if (!pick) return;
     if (photoId) {
@@ -359,7 +363,7 @@ export function Scan() {
             {!reading && !error && slow && (
               <div className="stack gap-6" style={{ marginTop: 6 }}>
                 <span className="tiny muted">{tr("Taking a while? You don't have to wait.")}</span>
-                <Link to="/wines?search=1" className="btn" style={{ alignSelf: "flex-start", height: 40 }}>{tr("Type the name instead")}</Link>
+                <Link to="/wines?search=1" onClick={leaveToSearch} className="btn" style={{ alignSelf: "flex-start", height: 40 }}>{tr("Type the name instead")}</Link>
               </div>
             )}
             {reading?.onDevice && (
@@ -396,7 +400,7 @@ export function Scan() {
           <div className="notice error stack gap-8">
             <span>{error.message}</span>
             {error instanceof AiError && (error.kind === "setup" || error.kind === "auth") && <Link to="/settings">{tr("Open Settings")}</Link>}
-            <Link to="/wines?search=1">{tr("Type the name instead")}</Link>
+            <Link to="/wines?search=1" onClick={leaveToSearch}>{tr("Type the name instead")}</Link>
           </div>
         )}
 
@@ -408,7 +412,7 @@ export function Scan() {
               : tr("No wine words could be read. Photograph the front label of a wine bottle, close up and in good light.")}</span>
             <div className="row gap-8" style={{ flexWrap: "wrap" }}>
               <Link to="/capture" className="btn primary" style={{ height: 40 }}><CameraIcon s={16} /> {tr("Take another photo")}</Link>
-              <Link to="/wines?search=1" className="btn" style={{ height: 40 }}>{tr("Type the name instead")}</Link>
+              <Link to="/wines?search=1" onClick={leaveToSearch} className="btn" style={{ height: 40 }}>{tr("Type the name instead")}</Link>
             </div>
             {hits.length > 0 && <button className="small muted" style={{ background: "none", border: 0, padding: 0, textDecoration: "underline", alignSelf: "flex-start" }}
               onClick={() => setShowAnyway(true)}>{tr("It is a wine: show the closest wines anyway")}</button>}
@@ -452,7 +456,7 @@ export function Scan() {
                 }}><PlusIcon /> {tr("Add this wine")}</Link>
                 <div className="row gap-8" style={{ flexWrap: "wrap" }}>
                   <Link to="/capture" className="btn" style={{ height: 40, flex: 1 }}><CameraIcon s={16} /> {tr("Take another photo")}</Link>
-                  <Link to="/wines?search=1" className="btn" style={{ height: 40, flex: 1 }}>{tr("Type the name")}</Link>
+                  <Link to="/wines?search=1" onClick={leaveToSearch} className="btn" style={{ height: 40, flex: 1 }}>{tr("Type the name")}</Link>
                 </div>
                 <span className="tiny muted">{tr("Tip: a closer photo of the front label, in good light, is read best.")}</span>
               </div>
@@ -487,6 +491,10 @@ export function Scan() {
               }}>
                 <span className="gold row"><PlusIcon /></span>
                 <span className="small gold" style={{ fontWeight: 500 }}>{tr("None of these: add it as a private wine")}</span>
+              </Link>
+              <Link to="/wines?search=1" className="list-row" onClick={leaveToSearch}>
+                <span className="gold row"><SearchIcon /></span>
+                <span className="small gold" style={{ fontWeight: 500 }}>{tr("Not listed? Search for it, and the app learns this label")}</span>
               </Link>
             </div>}
           </>

@@ -703,3 +703,9 @@ i, em, .display i, .display em { font-style: normal !important; font-weight: inh
 .backup-nudge { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--border); border-inline-start: 3px solid var(--green); border-radius: 14px; background: var(--surface); }
 .backup-nudge h2 { font-size: 17px; margin: 0; }
 .backup-nudge p { margin: 0; }
+.scan-confirm { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--gold); background: var(--surface); }
+/* Tonight: a third button next to Wine list and Dinner, when there are bottles */
+.start-also:has(.start-tonight) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.start-tonight { min-height: 52px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); color: inherit; font-size: 16px; font-weight: 600; }
+.tonight-winery { font-size: 18px; }
+.tonight-name { font-size: 17px; }
