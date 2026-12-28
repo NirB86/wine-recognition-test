@@ -76,6 +76,7 @@ export const FLAG_ART: Record<string, string> = {
 
 /** Some themes name the country in its own language. */
 export const FLAG_ALIAS: Record<string, string> = {
+  "ישראל": "Israel",
   "España": "Spain", Italia: "Italy", Deutschland: "Germany", USA: "United States", Brasil: "Brazil", Aotearoa: "New Zealand",
   Schweiz: "Switzerland", Hellas: "Greece", "México": "Mexico", Sakartvelo: "Georgia", Hrvatska: "Croatia", Slovenija: "Slovenia",
 };

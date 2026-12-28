@@ -12,9 +12,9 @@ export function BottomNav() {
   const on = (paths: string[]) => ({ isActive }: { isActive: boolean }) => (isActive || paths.includes(pathname) ? "active" : "");
   return (
     <nav className="nav nav3" aria-label={tr("Main")}>
-      <NavLink to="/" end className={on(["/glass"])}><HomeI /><span>{tr("Home")}</span></NavLink>
+      <NavLink to="/" end className={on([])}><HomeI /><span>{tr("Home")}</span></NavLink>
       <NavLink to="/wines" className={on(["/collection"])}><BottleI /><span>{tr("My wines")}</span></NavLink>
-      <NavLink to="/more" className={on(["/map", "/profile"])}><MeI /><span>{tr("Me")}</span></NavLink>
+      <NavLink to="/more" className={on(["/map", "/profile", "/glass"])}><MeI /><span>{tr("Me")}</span></NavLink>
     </nav>
   );
 }

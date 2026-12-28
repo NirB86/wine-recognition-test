@@ -32,13 +32,14 @@ export type RowMode = "cellar" | "tasted" | "want" | "all";
 
 export function WineRow({ item, isNew, mode = "all" }: { item: CollItem; isNew?: boolean; mode?: RowMode }) {
   const { w } = item;
-  const year = item.lastYear;
+  const year = mode === "cellar" && item.stockYear !== null ? item.stockYear : item.lastYear;
   const where = [w.region, countryName(w.country)].filter(Boolean).join(", ");
   return (
     <Link to={`/wine/${encodeURIComponent(w.key)}${year !== null ? `?v=${year}` : ""}`} className="wine-row">
       <LabelThumb item={item} size={40} />
       <div className="stack grow" style={{ minWidth: 0, gap: 2 }}>
-        <span className="wine-row-title" dir="auto">{isNew && <span className="new-tag">{tr("New")}</span>}{w.winery} <i>{w.name}</i></span>
+        <span className="wine-row-title" dir="auto">{isNew && <span className="new-tag">{tr("New")}</span>}<bdi>{w.winery}</bdi></span>
+        <span className="wine-row-name" dir="auto"><bdi>{w.name}</bdi></span>
         <span className="tiny muted wine-row-sub">{[where, year !== null ? vintageLabel(year) : "", tr(w.type)].filter(Boolean).join(" · ")}</span>
         {(item.price || item.shop) && <span className="tiny muted wine-row-sub" dir="auto">{[item.price ? money(item.price) : "", item.shop].filter(Boolean).join(" · ")}</span>}
       </div>

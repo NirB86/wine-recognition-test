@@ -627,6 +627,7 @@ const d: Record<string, string> = {
   "No bottles": "Sin botellas",
   "No bottles in your cellar yet. On a wine's page, tap + to add the bottles you have.": "Aún no hay botellas en vuestra bodega. En la página de un vino, tocad + para añadir las que tenéis.",
   "No bottles yet. Scanned a bottle you own? On its page, tap + to put it in your cellar.": "Aún no hay botellas. ¿Escaneasteis una que tenéis? En su página, tocad + para ponerla en la bodega.",
+  "No camera": "Sin cámara",
   "No connection. Type the name instead.": "Sin conexión. Escribe el nombre.",
   "No level yet": "Aún sin nivel",
   "No need": "No hace falta",

@@ -55,7 +55,7 @@ const HAND: Record<string, { match: string[]; theme: RegionTheme }> = {
   },
   galilee: {
     match: ["galilee", "upper galilee", "lower galilee", "golan heights", "galil"],
-    theme: { country: "Israel", local: "HaGalil", sub: "Galilee", bg: "#4C5A31", ink: "#F3F1E4", motif: "hills", flag: ["#F4F1EA", "#0038B8", "#F4F1EA", "#F4F1EA", "#0038B8", "#F4F1EA"], flagDir: "column" },
+    theme: { country: "ישראל", local: "HaGalil", sub: "Galilee", bg: "#4C5A31", ink: "#F3F1E4", motif: "hills", flag: ["#F4F1EA", "#0038B8", "#F4F1EA", "#F4F1EA", "#0038B8", "#F4F1EA"], flagDir: "column" },
   },
   mendoza: {
     match: ["mendoza", "lujan de cuyo", "uco valley", "valle de uco", "tupungato", "agrelo", "paraje altamira", "gualtallary", "maipu", "san carlos", "vista flores"],
@@ -72,7 +72,7 @@ const C: Record<string, [string, string, Motif, string[], "row" | "column"]> = {
   Spain: ["España", "#7E2A1E", "sun", ["#AA151B", "#F1BF00", "#F1BF00", "#AA151B"], "column"],
   Germany: ["Deutschland", "#2F3B4A", "slope", ["#1A1A1A", "#DD0000", "#FFCE00"], "column"],
   Portugal: ["Portugal", "#5A2840", "terraces", ["#046A38", "#DA291C", "#DA291C"], "row"],
-  Israel: ["Israel", "#4F5D34", "hills", ["#F4F1EA", "#0038B8", "#F4F1EA", "#F4F1EA", "#0038B8", "#F4F1EA"], "column"],
+  Israel: ["ישראל", "#4F5D34", "hills", ["#F4F1EA", "#0038B8", "#F4F1EA", "#F4F1EA", "#0038B8", "#F4F1EA"], "column"],
   Argentina: ["Argentina", "#2E4867", "peaks", ["#74ACDF", "#F4F1EA", "#74ACDF"], "column"],
   "United States": ["USA", "#3E3350", "sun", ["#B22234", "#F4F1EA", "#B22234", "#F4F1EA", "#B22234"], "column"],
   Australia: ["Australia", "#8A4A23", "sun", ["#012169", "#012169", "#C8102E"], "column"],

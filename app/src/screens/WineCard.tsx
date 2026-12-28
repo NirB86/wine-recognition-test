@@ -437,7 +437,7 @@ export function WineCard() {
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" /></svg>
           <span>{tr("Home")}</span>
         </button>
-        {tastings.length === 0 && !stored && ( // in the cellar, its box has "Want to try" per vintage
+        {tastings.length === 0 && !stored && picked === null && ( // with a vintage, the cellar box has "Want to try"
           <button className="btn" style={{ flex: 1, ...(want ? { borderColor: "var(--gold)", color: "var(--gold)" } : {}) }} onClick={toggleWant} aria-pressed={want}>
             <BookmarkIcon filled={want} /><span style={{ whiteSpace: "nowrap" }}>{want ? tr("On my list") : tr("Want to try")}</span>
           </button>

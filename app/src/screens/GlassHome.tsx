@@ -121,7 +121,7 @@ export function GlassHome() {
 
   return (
     <div className="screen with-nav glass-home">
-      <h1 className="sr-only">{tr("Home")}</h1>
+      <h1 className="sr-only">{tr("Practice glass")}</h1>
       <header className="glass-top">
         <span className="row gap-8" style={{ alignItems: "center" }}><LogoMark size={34} /><Wordmark size={28} /></span>
         <div className="row" style={{ alignItems: "center" }}>

@@ -291,7 +291,7 @@ export function Capture() {
 
       <div className="capture-top">
         <button className="capture-round" aria-label={tr("Close")} onClick={() => nav(-1)}><CloseIcon /></button>
-        <span className="capture-title" role="status" aria-live="polite" data-fit={green ? "green" : "no"}>{state !== "live" ? tr("Opening the camera…") : mode === "barcode" ? tr("Point at the barcode on the back label") : tr(hint)}</span>
+        <span className="capture-title" role="status" aria-live="polite" data-fit={green ? "green" : "no"}>{state === "failed" ? tr("No camera") : state !== "live" ? tr("Opening the camera…") : mode === "barcode" ? tr("Point at the barcode on the back label") : tr(hint)}</span>
         {torch !== null
           ? <button className={`capture-round ${torch ? "on" : ""}`} aria-label={torch ? tr("Light off") : tr("Light on")} aria-pressed={torch} onClick={toggleTorch}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z" /></svg>

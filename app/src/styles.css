@@ -354,8 +354,9 @@ h1.display { font-size: clamp(32px, 9vw, 40px) !important; line-height: 0.98 !im
 .wine-rows { display: flex; flex-direction: column; border-top: 1px solid var(--border); }
 .wine-row { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-bottom: 1px solid var(--border); color: var(--text); min-height: 64px; }
 .wine-row .mini-face { transform: none; box-shadow: 2px 3px 0 rgba(0,0,0,.12); }
-.wine-row-title { font-family: var(--serif); font-weight: 600; font-size: 16px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wine-row-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wine-row-title { font-family: var(--serif); font-weight: 600; font-size: 16px; line-height: 1.2; }
+.wine-row-name { font-size: 15px; line-height: 1.25; }
+.wine-row-sub { line-height: 1.3; }
 .country-head { font-family: var(--serif); font-weight: 900; font-size: 19px; align-items: center; }
 
 /* Hebrew: right to left. Arrows and chevrons that point "forward" flip; system Hebrew fonts stand in where the brand fonts have no Hebrew letters. */
@@ -399,7 +400,7 @@ input, textarea { unicode-bidi: plaintext; text-align: start; }
 .drink-soon.past { border-inline-start-color: var(--danger); }
 .drink-soon-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; text-align: start; background: none; border: 0; padding: 6px 0; color: var(--text); cursor: pointer; font: inherit; }
 .drink-soon-title { font-family: var(--serif); font-weight: 700; font-size: 18px; line-height: 1.15; }
-.drink-soon-wine { color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drink-soon-wine { color: var(--soft); }
 .drink-soon-wine .gold { color: var(--gold); font-weight: 600; }
 .drink-soon-wine .danger { color: var(--danger); font-weight: 600; }
 
@@ -623,6 +624,9 @@ body.searching .feedback-tab { display: none; }
 .start-quiz { display: flex; align-items: center; gap: 12px; margin-top: -8px; padding: 14px 16px; border-radius: 14px; background: var(--green); color: #fff; text-decoration: none; }
 .start-quiz .small { color: rgba(255,255,255,.85); }
 .wine-actions .home-btn { flex: 0 0 auto; padding: 0 14px; gap: 6px; }
+/* three buttons: Home shrinks to its icon so "Taste & rate" stays on one line */
+.wine-actions:has(> :nth-child(3)) .home-btn { padding: 0; width: 52px; }
+.wine-actions:has(> :nth-child(3)) .home-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 /* Portrait only: a phone turned sideways sees this instead of the app (touch screens, short and wide). */
 .turn-upright { display: none; }
 @media (orientation: landscape) and (max-height: 540px) and (pointer: coarse) {

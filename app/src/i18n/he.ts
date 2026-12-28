@@ -627,6 +627,7 @@ const d: Record<string, string> = {
   "No bottles": "אין בקבוקים",
   "No bottles in your cellar yet. On a wine's page, tap + to add the bottles you have.": "עדיין אין בקבוקים במרתף. בעמוד של יין, הקישו + כדי להוסיף את הבקבוקים שיש לכם.",
   "No bottles yet. Scanned a bottle you own? On its page, tap + to put it in your cellar.": "עוד אין בקבוקים. סרקתם בקבוק שיש לכם? בעמוד שלו הקישו + כדי להכניס אותו למרתף.",
+  "No camera": "אין מצלמה",
   "No connection. Type the name instead.": "אין חיבור. אפשר להקליד את השם.",
   "No level yet": "עדיין בלי דרגה",
   "No need": "אין צורך",
