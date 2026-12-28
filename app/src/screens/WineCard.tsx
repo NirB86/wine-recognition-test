@@ -262,8 +262,8 @@ export function WineCard() {
 
       <div className="stack gap-22" style={{ padding: "20px 20px 32px" }}>
         <div className="stack gap-6" style={{ paddingInlineEnd: 88 }}>
-          <h1 className="display" style={{ fontSize: 32, lineHeight: 1 }}>{w.winery} <i>{w.name}</i></h1>
-          <span className="small muted">{[w.winery, w.type && tr(w.type)].filter(Boolean).join(" · ")}{w.source === "private" ? ` · ${tr("Private wine")}` : ""}</span>
+          <h1 className="display" style={{ fontSize: 30, lineHeight: 1.1 }}><span className="wine-winery"><bdi>{w.winery}</bdi></span><bdi>{w.name}</bdi></h1>
+          <span className="small muted">{[w.type && tr(w.type), [w.region, countryName(w.country)].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}{w.source === "private" ? ` · ${tr("Private wine")}` : ""}</span>
           {w.source === "private" && <Link to={`/add?edit=${encodeURIComponent(w.key)}`} className="small" style={{ alignSelf: "flex-start" }}>{tr("Edit details")}</Link>}
           {tastings.length > 0 && (() => {
             const a = avg(tastings.map((t) => t.rating))!;
