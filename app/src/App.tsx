@@ -115,11 +115,23 @@ function Shell() {
   );
 }
 
+/** Phones turned sideways: the app is portrait only (iPhone ignores the manifest's orientation). */
+function TurnUpright() {
+  return (
+    <div className="turn-upright" role="alert">
+      <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><rect x="18" y="6" width="20" height="38" rx="4" fill="none" stroke="currentColor" strokeWidth="2.4" /><path d="M8 40a20 20 0 0 0 16 12M20 52l4 0 0-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
+      <b>{tr("Turn your phone upright")}</b>
+      <span className="small">{tr("Cépage works in portrait.")}</span>
+    </div>
+  );
+}
+
 export function App() {
   useAppBadge();
   return (
     // Hash URLs work on any static host and when opened from the home screen.
     <HashRouter>
+      <TurnUpright />
       <PrivateSync />
       <Shell />
     </HashRouter>

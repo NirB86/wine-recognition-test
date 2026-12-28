@@ -139,8 +139,15 @@ export function WineCard() {
   useEffect(() => { if (kept) clearUnsaved(key); }, [kept, key]);
   // Opened from a scan and not kept yet: ask before leaving, so it isn't lost.
   const [askSave, setAskSave] = useState(false);
+  const exit = (to: "back" | "home") => {
+    setExitTo(to);
+    if (fromScan && !kept && readUnsaved()?.key === key) setAskSave(true); else go(to);
+  };
   const fromScan = params.get("scan") === "1";
-  const leave = () => (history.length > 1 ? nav(-1) : nav("/"));
+  // where leaving goes: back, or home (the Home button); a scanned wine not kept asks to save it first
+  const [exitTo, setExitTo] = useState<"back" | "home">("back");
+  const go = (to: "back" | "home") => (to === "home" || history.length <= 1 ? nav("/") : nav(-1));
+  const leave = () => go(exitTo);
   const [region, setRegion] = useState<WikiStory | null | undefined>();
   const [winery, setWinery] = useState<WikiStory | null>(null);
   const [pos, setPos] = useState<LatLng | null>(null);
@@ -241,7 +248,7 @@ export function WineCard() {
     <div className="screen">
       <div style={{ position: "relative" }}>
         <RegionHero theme={theme} height={230} />
-        <button onClick={() => (fromScan && !kept && readUnsaved()?.key === key ? setAskSave(true) : leave())} className="icon-btn" aria-label={tr("Back")}
+        <button onClick={() => exit("back")} className="icon-btn" aria-label={tr("Back")}
           style={{ position: "absolute", top: "calc(16px + env(safe-area-inset-top))", insetInlineEnd: 16 }}><BackIcon /></button>
         <button onClick={() => labelRef.current?.click()} aria-label={labelId ? tr("Replace label photo") : tr("Add a label photo")}
           style={{ position: "absolute", insetInlineEnd: 20, bottom: -36, width: 72, height: 96, borderRadius: 6, padding: 0, overflow: "hidden",
@@ -403,6 +410,10 @@ export function WineCard() {
         </Sheet>
       )}
       <div className="wine-actions">
+        <button className="btn home-btn" onClick={() => exit("home")} aria-label={tr("Home")}>
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" /></svg>
+          <span>{tr("Home")}</span>
+        </button>
         {tastings.length === 0 && !stored && ( // in the cellar, its box has "Want to try" per vintage
           <button className="btn" style={{ flex: 1, ...(want ? { borderColor: "var(--gold)", color: "var(--gold)" } : {}) }} onClick={toggleWant} aria-pressed={want}>
             <BookmarkIcon filled={want} /><span style={{ whiteSpace: "nowrap" }}>{want ? tr("On my list") : tr("Want to try")}</span>
