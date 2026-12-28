@@ -4,24 +4,21 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { cleanPasted } from "../lib/text";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { CameraIcon, GearIcon, PlusIcon, SearchIcon } from "../components/Icons";
 import { LabelCard } from "../components/LabelCard";
 import { SavedBanner } from "../components/SavedBanner";
 import { UnsavedScan } from "../components/UnsavedScan";
-import { CellarByCountry, CellarList, HOME_VIEWS, getHomeView, setHomeView, type HomeView } from "../components/CellarViews";
-import { LogoMark, Wordmark } from "../components/Logo";
-import { Sunset } from "../components/Sunset";
-import { vintageLabel } from "../lib/types";
+import { CellarByCountry, CellarList, HOME_VIEWS, getHomeView, setHomeView, type HomeView, type RowMode } from "../components/CellarViews";
+
+type Tab = "cellar" | "tasted" | "want";
 import { colourDot } from "../components/bits";
 import { savePhoto } from "../lib/db";
 import { useCollectionKeys, useDataset, useStatuses } from "../lib/hooks";
 import { search, type ScoredEntry } from "../lib/searchClient";
 import { useCollection, type CollItem } from "./Collection";
-import { favourite } from "../lib/favourite";
-import { nextToOpen } from "../lib/nextToOpen";
 import { onStatus, type SyncStatus } from "../lib/sync";
-import { compare, countryName, fmtDate, num, plural, tk, tr, money } from "../lib/i18n";
+import { compare, countryName, plural, tk, tr, money } from "../lib/i18n";
 
 // Remembers the search and filter for this visit. Some frames refuse storage: then it just forgets.
 const memo = {
@@ -37,10 +34,12 @@ export function StatusBadge({ s }: { s?: { tasted: boolean; want: boolean } }) {
 
 export function Home() {
   const nav = useNavigate();
+  const [params, setParams] = useSearchParams();
   // Back from saving (#/?done=…): start from the cellar and its "saved" banner, not the last search.
   const justSaved = /[?&]done=/.test(location.hash);
   if (justSaved) memo.set("home-q", "");
-  const [q, setQ] = useState(() => memo.get("home-q") ?? "");
+  // A link to one list (?tab=, from home) shows that list, not a search left open earlier.
+  const [q, setQ] = useState(() => (/[?&]tab=/.test(location.hash) ? "" : memo.get("home-q") ?? ""));
   const [hits, setHits] = useState<ScoredEntry[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState(() => memo.get("home-filter") ?? "All");
@@ -116,11 +115,18 @@ export function Home() {
   }
 
   const all = (items ?? []).slice().sort(SORTS[sort]?.cmp ?? SORTS.recent.cmp);
-  const filters = FILTERS.filter((f) => f.id === "All" || all.some((i) => f.test(i)));
+  // Three lists, kept apart: bottles you have, wines you rated, wines you want to try.
+  const inCellar = all.filter((i) => i.bottles > 0);
+  const tastedList = all.filter((i) => i.tastings.length > 0);
+  const wantList = all.filter((i) => i.want && !i.tastings.length);
+  const asked = params.get("tab");
+  const tab: Tab = asked === "cellar" || asked === "tasted" || asked === "want" ? asked
+    : (memo.get("home-tab") as Tab | null) ?? (inCellar.length ? "cellar" : tastedList.length ? "tasted" : "want");
+  const pickTab = (t: Tab) => { memo.set("home-tab", t); setFilter("All"); setParams({ tab: t }, { replace: true }); };
+  const base = tab === "cellar" ? inCellar : tab === "tasted" ? tastedList : wantList;
+  const filters = FILTERS.filter((f) => f.id === "All" || base.some((i) => f.test(i)));
   const active = filters.find((f) => f.id === filter) ?? FILTERS[0];
-  const shown = all.filter((i) => active.test(i));
-  const inStock = all.reduce((n, i) => n + i.bottles, 0);
-  const countries = new Set(all.map((i) => i.w.country).filter(Boolean)).size;
+  const shown = base.filter((i) => active.test(i));
 
   if (searching) {
     return (
@@ -169,123 +175,26 @@ export function Home() {
     );
   }
 
-  // The latest wine you added or tasted: a line under the numbers, and a NEW seal on its label.
+  // The latest wine you added or tasted: a NEW seal on its row.
   const addedAt = (i: CollItem) => [i.tastings[0]?.createdAt ?? i.tastings[0]?.date ?? "", i.w.createdAt ?? ""].sort().reverse()[0];
   const latest = all.length ? all.reduce((a, b) => (addedAt(b) > addedAt(a) ? b : a)) : undefined;
-  // The cover: a bottle you own to open next, or, with none in stock, your wines in a line.
-  const next = nextToOpen(all.map((i) => ({ ...i, key: i.w.key })));
-  // In place of an average rating (it sits near ★4 and says little): the grape or country you rate best.
-  const fav = favourite(all.map((i) => ({ grapes: i.w.grapes ?? [], country: i.w.country, rating: i.rating })));
-  const today = fmtDate(new Date(), { weekday: "short", day: "numeric", month: "short" });
+  const counts = { cellar: inCellar.length, tasted: tastedList.length, want: wantList.length };
+  const lead = { cellar: tk("Bottles you have at home. No stars until you taste one."), tasted: tk("Every wine you rated, newest first."), want: tk("Wines to try: saved from scans and from friends.") }[tab];
+  const mode: RowMode = tab;
 
   return (
-    <div className="screen with-nav with-dock">
-      <h1 className="sr-only">{tr("My cellar")}</h1>
-      <header className="mag-mast top">
-        <span className="row gap-8" style={{ alignItems: "center" }}><LogoMark size={46} /><Wordmark size={44} /></span>
-        <div className="row gap-10" style={{ alignItems: "center" }}>
-          <span className="mag-mast-side">{today}</span>
-          <Link to="/settings" aria-label={tr("Settings")} className="row" style={{ color: "var(--text)", width: 36, height: 44, justifyContent: "flex-end" }}>
-            <GearIcon />
-          </Link>
+    <div className="screen with-nav">
+      <header className="start-top">
+        <h1 className="display" style={{ fontSize: 30, margin: 0 }}>{tr("My wines")}</h1>
+        <div className="row" style={{ alignItems: "center" }}>
+          <button onClick={openSearch} aria-label={tr("Search: have I tasted it?")} className="icon-btn" style={{ border: 0, background: "none" }}><SearchIcon /></button>
+          <Link to="/settings" aria-label={tr("Settings")} className="icon-btn"><GearIcon /></Link>
         </div>
       </header>
       <SavedBanner />
       <UnsavedScan />
 
-      {next ? (
-        <Link to={`/wine/${encodeURIComponent(next.item.w.key)}${next.item.lastYear !== null ? `?v=${next.item.lastYear}` : ""}`} className="mag-cover"
-          aria-label={tr("Next to open: {wine}", { wine: `${next.item.w.winery} ${next.item.w.name}` })}>
-          <Sunset type={next.item.w.type} height={236}>
-            <span className="kicker">{tr("Next to open")} · {tr("from your bottles")}</span>
-            <h2 className="cover-title"><CoverTitle name={next.item.w.name} />{next.item.lastYear ? <>, {vintageLabel(next.item.lastYear)}</> : null}</h2>
-            <span className="cover-by">{next.item.w.winery} · {
-              next.why.kind === "soon" ? tr("drink by {year}", { year: next.why.year })
-                : next.why.kind === "past" ? tr("past its window ({year})", { year: next.why.year })
-                  : next.why.kind === "best" ? tr("your best in stock, ★{n}", { n: num(next.why.rating) })
-                    : plural(next.why.bottles, "1 bottle waiting", "{n} bottles waiting")}</span>
-          </Sunset>
-        </Link>
-      ) : all.length > 0 ? (
-        <Sunset height={200}>
-          <span className="kicker">{tr("Your wines")}</span>
-          <h2 className="cover-title">{plural(all.length, "1 wine", "{n} wines")},<br /><i>{plural(countries, "1 country", "{n} countries")}</i></h2>
-        </Sunset>
-      ) : (
-        <Sunset height={210}>
-          <h2 className="cover-title">{tr("Have you tasted this wine?")}</h2>
-        </Sunset>
-      )}
-
-      {all.length > 0 && (
-        <div className="mag-band" role="group" aria-label={tr("Your cellar in numbers")}>
-          <div><b>{all.length}</b>{all.length === 1 ? tr("wine") : tr("wines")}</div>
-          <div><b>{inStock}</b>{inStock === 1 ? tr("bottle") : tr("bottles")}</div>
-          <div><b>{countries}</b>{countries === 1 ? tr("country") : tr("countries")}</div>
-          {fav && (
-            <Link className="fav" to={`/find?${fav.kind}=${encodeURIComponent(fav.value)}`} aria-label={tr("Favourite: {what}", { what: fav.kind === "country" ? countryName(fav.value) : fav.value })}>
-              <b dir="auto">{fav.kind === "country" ? countryName(fav.value) : fav.value}</b>{tr("Favourite")}
-            </Link>
-          )}
-        </div>
-      )}
-
-      {all.length > 0 && <DrinkSoon items={all} onShow={() => {
-        setFilter("soon");
-        document.getElementById("cellar-filters")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }} />}
-
-      {latest && (
-        <Link to={`/wine/${encodeURIComponent(latest.w.key)}${latest.lastYear !== null ? `?v=${latest.lastYear}` : ""}`} className="latest-line">
-          <span className="latest-dot" aria-hidden="true" />
-          <span className="grow" dir="auto"><b>{tr("Latest")}:</b> {latest.w.winery} {latest.w.name}{latest.lastYear ? ` ${vintageLabel(latest.lastYear)}` : ""}
-            {latest.rating !== null && <span className="gold"> · {stars(latest.rating)}</span>}
-            <span className="muted"> · {fmtDate(addedAt(latest).slice(0, 10), { day: "numeric", month: "short" })}</span></span>
-        </Link>
-      )}
-
-      <div className="pad stack gap-8" style={{ paddingTop: 14 }}>
-        {all.length > 0 && sync && <SyncLine s={sync} />}
-        {all.length > 0 && <h2 className="rule-head">{tr("From the cellar")}</h2>}
-      </div>
-
-      {all.length > 0 && (
-        <div id="cellar-filters" className="noscroll row gap-8" style={{ overflowX: "auto", padding: "14px 20px 0", scrollMarginTop: 12 }}>
-          {filters.map((f) => (
-            <button key={f.id} className={`chip ${active.id === f.id ? "on" : ""}`} aria-pressed={active.id === f.id}
-              onClick={() => setFilter(f.id)} style={{ height: 36, minHeight: 36, flexShrink: 0 }}>
-              {f.id === "All" ? tr("All {n}", { n: all.length }) : tr(f.label)}
-            </button>
-          ))}
-        </div>
-      )}
-      {active.id === "stock" && (() => {
-        const bottles = shown.reduce((n, i) => n + i.bottles, 0);
-        const value = shown.reduce((n, i) => n + i.value, 0);
-        const unpriced = shown.filter((i) => i.bottles > 0 && !i.value).length;
-        return (
-          <p className="small muted" style={{ padding: "10px 20px 0", margin: 0 }} role="status">
-            {plural(bottles, "1 bottle", "{n} bottles")}
-            {value > 0 && <> · {tr("worth about {value}", { value: money(value) })}</>}
-            {value > 0 && unpriced > 0 && <> ({plural(unpriced, "1 wine without a price", "{n} wines without a price")})</>}
-          </p>
-        );
-      })()}
-      {all.length > 0 && (
-        <div className="row" style={{ justifyContent: "space-between", alignItems: "center", padding: "10px 20px 0" }}>
-          <div className="view-switch" role="group" aria-label={tr("View")}>
-            {HOME_VIEWS.map((x) => (
-              <button key={x.v} className={view === x.v ? "on" : ""} aria-pressed={view === x.v} aria-label={tr(x.label)} title={tr(x.label)}
-                onClick={() => { setView(x.v); setHomeView(x.v); }}>{x.icon}</button>
-            ))}
-          </div>
-          {all.length > 1 && <label className="row gap-6 tiny muted" style={{ minWidth: 0, flexShrink: 1 }}>{tr("Sort")}<select aria-label={tr("Sort the wall")} value={sort} onChange={(e) => setSort(e.target.value)} className="sort-select">
-              {Object.entries(SORTS).filter(([k]) => (k !== "price" || all.some((i) => i.price)) && (k !== "drinkBy" || all.some((i) => i.drinkBy !== null))).map(([k, v]) => <option key={k} value={k}>{tr(v.label)}</option>)}
-            </select>
-          </label>}
-        </div>
-      )}
-      {items && all.length === 0 && (
+      {items && all.length === 0 ? (
         <div className="pad stack gap-12" style={{ paddingTop: 22 }}>
           {/* New here: the two ways in, big. Everything else comes once there's a wine. */}
           <p style={{ fontSize: 17, lineHeight: 1.4 }}>{tr("Find a wine to see if you've had it, then rate it so you remember.")}</p>
@@ -295,39 +204,86 @@ export function Home() {
             <p className="small muted">{tr("Your wines are kept on this device.")}{" "}<Link to="/settings">{tr("Sign in to back them up.")}</Link></p>
           )}
           <Link to="/find" className="small">{tr("Or find a wine by colour, country and grape")}</Link>
+          <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
         </div>
-      )}
-      {all.length > 0 && shown.length === 0 && <p className="pad muted small" style={{ paddingTop: 20 }}>{tr("None here yet.")}</p>}
-      {view === "labels" ? (
-        <div className="wall" style={{ padding: "22px 24px 8px" }}>
-          {shown.map((i) => <LabelCard key={i.w.key} item={i} isNew={i === latest} />)}
-        </div>
-      ) : shown.length > 0 && (
-        <div style={{ padding: "16px 20px 8px" }}>
-          {view === "list" ? <CellarList items={shown} newKey={latest?.w.key} /> : <CellarByCountry items={shown} newKey={latest?.w.key} />}
-        </div>
-      )}
+      ) : (
+        <>
+          <div style={{ padding: "14px 20px 0" }}>
+            <div className="glass-modes" role="tablist" aria-label={tr("Which list")}>
+              {(["cellar", "tasted", "want"] as const).map((t) => (
+                <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => pickTab(t)}>
+                  {tr({ cellar: tk("Cellar"), tasted: tk("Tasted"), want: tk("Want") }[t])} · {counts[t]}
+                </button>
+              ))}
+            </div>
+            <p className="small muted" style={{ margin: "10px 0 0" }}>{tr(lead)}</p>
+          </div>
 
-      <div className="dock" style={items && all.length === 0 ? { display: "none" } : undefined /* new users have the big buttons */}>
-        <button className="dock-field" onClick={openSearch} aria-label={tr("Search: have I tasted it?")}>{tr("have I tasted it?")}</button>
-        <button className="btn primary" style={{ height: 56, padding: "0 16px", borderRadius: 28, flexShrink: 0, gap: 8 }} aria-label={tr("Scan a label with the camera")}
-          onClick={() => nav("/capture")}>
-          <CameraIcon />{tr("Scan")}
-        </button>
-        <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
-      </div>
+          {tab === "cellar" && <DrinkSoon items={inCellar} onShow={() => setFilter("soon")} />}
+
+          {base.length > 0 && (
+            <div className="row" style={{ justifyContent: "space-between", alignItems: "center", padding: "12px 20px 0", gap: 10 }}>
+              <div className="noscroll row gap-6" style={{ overflowX: "auto", minWidth: 0 }}>
+                {filters.length > 1 && filters.map((f) => (
+                  <button key={f.id} className={`chip ${active.id === f.id ? "on" : ""}`} aria-pressed={active.id === f.id}
+                    onClick={() => setFilter(f.id)} style={{ height: 34, minHeight: 34, flexShrink: 0 }}>
+                    {f.id === "All" ? tr("All") : tr(f.label)}
+                  </button>
+                ))}
+              </div>
+              <div className="view-switch" role="group" aria-label={tr("View")} style={{ flexShrink: 0 }}>
+                {HOME_VIEWS.map((x) => (
+                  <button key={x.v} className={view === x.v ? "on" : ""} aria-pressed={view === x.v} aria-label={tr(x.label)} title={tr(x.label)}
+                    onClick={() => { setView(x.v); setHomeView(x.v); }}>{x.icon}</button>
+                ))}
+              </div>
+            </div>
+          )}
+          {base.length > 1 && (
+            <div className="row" style={{ justifyContent: "flex-end", padding: "8px 20px 0" }}>
+              <label className="row gap-6 tiny muted">{tr("Sort")}<select aria-label={tr("Sort the wall")} value={sort} onChange={(e) => setSort(e.target.value)} className="sort-select">
+                {Object.entries(SORTS).filter(([k]) => (k !== "price" || all.some((i) => i.price)) && (k !== "drinkBy" || all.some((i) => i.drinkBy !== null))).map(([k, v]) => <option key={k} value={k}>{tr(v.label)}</option>)}
+              </select></label>
+            </div>
+          )}
+          {tab === "cellar" && base.length > 0 && (() => {
+            const bottles = shown.reduce((n, i) => n + i.bottles, 0);
+            const value = shown.reduce((n, i) => n + i.value, 0);
+            return (
+              <p className="small muted" style={{ padding: "8px 20px 0", margin: 0 }} role="status">
+                {plural(bottles, "1 bottle", "{n} bottles")}{value > 0 && <> · {tr("worth about {value}", { value: money(value) })}</>}
+              </p>
+            );
+          })()}
+
+          {base.length === 0 && (
+            <p className="start-empty small" style={{ margin: "18px 20px 0" }}>{tr({
+              cellar: tk("No bottles yet. Scanned a bottle you own? On its page, tap + to put it in your cellar."),
+              tasted: tk("Nothing rated yet. Drinking a wine? Open it and tap Taste & rate."),
+              want: tk("Nothing saved to try yet. Scan a wine you like the look of, or open one a friend shared, and save it."),
+            }[tab])}</p>
+          )}
+          {base.length > 0 && shown.length === 0 && <p className="pad muted small" style={{ paddingTop: 20 }}>{tr("None here yet.")}</p>}
+          {view === "labels" ? (
+            <div className="wall" style={{ padding: "22px 24px 8px" }}>
+              {shown.map((i) => <LabelCard key={i.w.key} item={i} isNew={i === latest} />)}
+            </div>
+          ) : shown.length > 0 && (
+            <div style={{ padding: "16px 20px 8px" }}>
+              {view === "list" ? <CellarList items={shown} newKey={latest?.w.key} mode={mode} /> : <CellarByCountry items={shown} newKey={latest?.w.key} mode={mode} />}
+            </div>
+          )}
+          {sync && <div className="pad" style={{ paddingTop: 12, paddingBottom: 16 }}><SyncLine s={sync} /></div>}
+        </>
+      )}
     </div>
   );
 }
 
 const FILTERS: { id: string; label: string; test: (i: CollItem) => boolean }[] = [
   { id: "All", label: tk("All"), test: () => true },
-  // Your cellar (bottles you have) and your tastings (wines you rated) are two different lists.
-  { id: "stock", label: tk("In my cellar"), test: (i) => i.bottles > 0 },
-  { id: "tasted", label: tk("Tasted"), test: (i) => i.tastings.length > 0 },
   // This year or next is the last of its window, or it's already past.
   { id: "soon", label: tk("Drink soon"), test: (i) => i.drinkBy !== null && i.drinkBy <= new Date().getFullYear() + 1 },
-  { id: "want", label: tk("Want to try"), test: (i) => i.want },
   { id: "Red", label: "Red", test: (i) => i.w.type === "Red" },
   { id: "White", label: "White", test: (i) => i.w.type === "White" },
   { id: "Rosé", label: "Rosé", test: (i) => i.w.type === "Rosé" },
@@ -359,19 +315,6 @@ function SyncLine({ s }: { s: SyncStatus }) {
     ? <Link to="/settings" className="row gap-6 tiny" style={{ alignSelf: "flex-start" }}>{body}</Link>
     : <span className="row gap-6 tiny muted">{body}</span>;
 }
-
-/** Set the second half of a wine's name in italic, magazine style: "Origem *Merlot*". */
-function CoverTitle({ name }: { name: string }) {
-  const words = name.trim().split(/\s+/);
-  if (words.length < 2) return <i>{name}</i>;
-  const cut = Math.ceil(words.length / 2);
-  return <>{words.slice(0, cut).join(" ")} <i>{words.slice(cut).join(" ")}</i></>;
-}
-
-function stars(r: number) {
-  return "★".repeat(Math.floor(r)) + (r % 1 ? "½" : "");
-}
-
 
 /**
  * "3 bottles to drink soon": bottles you own whose drink-by year is this year or next, or already past.

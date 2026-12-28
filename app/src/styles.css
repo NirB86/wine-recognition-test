@@ -541,3 +541,45 @@ body.searching .feedback-tab { display: none; }
 .bottle:not(.on):not(.scan) { opacity: .8; }
 .bottle.on .bottle-name { color: var(--gold); }
 .bottle-mark { position: absolute; bottom: -12px; width: 26px; height: 4px; border-radius: 2px; background: var(--gold); }
+
+/* Redesign (28 Dec 2026): five tabs with Scan raised in the middle. */
+.nav { padding: 0 8px env(safe-area-inset-bottom); background: var(--surface); }
+.nav a { min-width: 0; flex: 1; letter-spacing: 0.06em; }
+.nav a.nav-scan { flex: 0 0 64px; width: 64px; height: 64px; min-height: 64px; margin-top: -30px; border-radius: 50%;
+  background: var(--gold); color: #fbf8f2; box-shadow: 0 4px 12px rgba(43, 38, 34, .25); text-decoration: none; }
+.nav a.nav-scan:active { background: var(--gold-hover); }
+.start-top { display: flex; justify-content: space-between; align-items: center; padding: calc(10px + env(safe-area-inset-top)) 12px 0 20px; }
+.start-top .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; color: var(--text); }
+.start-body { display: flex; flex-direction: column; gap: 20px; padding: 10px 20px 28px; }
+.start-scan { display: flex; align-items: center; gap: 16px; padding: 18px 20px; border: 0; border-radius: 18px; background: var(--gold); color: #fbf8f2; cursor: pointer; }
+.start-scan:active { background: var(--gold-hover); }
+.start-scan-icon { width: 56px; height: 56px; border-radius: 50%; background: rgba(251, 248, 242, .16); display: grid; place-items: center; flex-shrink: 0; }
+.start-scan-title { font-family: var(--serif); font-size: 22px; font-weight: 700; }
+.start-scan-sub { font-size: 14px; opacity: .92; }
+.start-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.start-head h2 { margin: 0; font-family: var(--serif); font-size: 21px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.start-head a { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.start-shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 14px 8px 10px; background: var(--surface); border: 1px solid var(--border-2); border-radius: 14px; }
+.start-bottle { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--text); text-decoration: none; min-width: 0; }
+.start-bottle-name { font-size: 12px; font-weight: 600; text-align: center; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%; }
+.start-list { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border-2); border-radius: 14px; }
+.start-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 44px; color: var(--text); text-decoration: none; }
+.start-row + .start-row { border-top: 1px solid var(--border-2); }
+.start-empty { margin: 0; padding: 12px 14px; border: 1px dashed var(--dashed); border-radius: 14px; color: var(--soft); }
+.start-note { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border: 1px solid var(--green); border-radius: 14px; background: var(--surface); }
+.wine-status { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.wine-status-box { display: flex; flex-direction: column; gap: 4px; padding: 12px; background: var(--surface); border: 1px solid var(--border-2); border-radius: 12px; }
+.wine-status-box b { font-size: 18px; }
+.shared-top { background: var(--green); color: #fbf8f2; padding: calc(14px + env(safe-area-inset-top)) 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+.shared-top .caps { opacity: .95; }
+.shared-avatar { width: 48px; height: 48px; border-radius: 50%; background: #fbf8f2; color: var(--green); display: grid; place-items: center; font: 700 20px var(--serif); flex-shrink: 0; }
+.shared-quote { background: rgba(251, 248, 242, .12); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.shared-actions { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: 100%; max-width: 480px; box-sizing: border-box; padding: 14px 20px calc(18px + env(safe-area-inset-bottom));
+  background: var(--bg); border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; z-index: 20; }
+.sure-card { padding: 16px; background: var(--surface); border: 2px solid var(--green); border-radius: 16px; }
+.sure-bar { height: 4px; border-radius: 2px; background: var(--border-2); overflow: hidden; }
+.sure-bar div { height: 100%; background: var(--green); animation: sure-fill linear forwards; transform-origin: left; }
+[dir="rtl"] .sure-bar div { transform-origin: right; }
+@keyframes sure-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .sure-bar div { animation: none; transform: scaleX(1); } }
+.btn.sure-open { background: var(--green); color: #fbf8f2; border-color: var(--green); border-radius: 24px; }

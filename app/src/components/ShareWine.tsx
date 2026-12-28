@@ -49,7 +49,7 @@ export function ShareWine({ wine, mine, onClose }: { wine: SharedWine; mine?: { 
         </label>
       )}
       <label className="stack gap-6">
-        <span className="label">{tr("Your name (optional)")}</span>
+        <span className="label">{tr("Your name, so your friend knows who it's from")}</span>
         <input className="input" dir="auto" maxLength={40} value={from} onChange={(e) => setFrom(e.target.value)} autoComplete="given-name" />
       </label>
       <div className="row gap-8">

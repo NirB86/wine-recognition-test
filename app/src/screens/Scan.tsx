@@ -415,12 +415,14 @@ export function Scan() {
         )}
 
         {certain && !stay && (
-          <div className="card stack gap-12" role="status">
-            <span className="caps">{tr("Recognized")}</span>
-            <span style={{ fontWeight: 700, fontSize: 20 }}>{certain.winery} {certain.name}</span>
+          <div className="sure-card stack gap-10" role="status">
+            <span className="caps" style={{ color: "var(--green)" }}>{tr("Recognized")}</span>
+            <span className="display" style={{ fontSize: 24, lineHeight: 1.15 }} dir="auto">{certain.winery} <i style={{ fontWeight: 500 }}>{certain.name}</i></span>
             <span className="small muted">{[[certain.region, countryName(certain.country)].filter(Boolean).join(", "), certain.type && tr(certain.type)].filter(Boolean).join(" · ")}</span>
-            <div className="row gap-8"><div className="spinner" /><span className="small">{tr("Opening the wine…")}</span></div>
-            <button className="btn" style={{ alignSelf: "flex-start", height: 40 }} onClick={() => setStay(true)}>{tr("Not this one: show other matches")}</button>
+            <span className="row gap-6 small" style={{ color: "var(--green)", fontWeight: 600 }}>✓ {tr("A sure match. Opening it…")}</span>
+            <div className="sure-bar" aria-hidden="true"><div style={{ animationDuration: `${CERTAIN.waitMs}ms` }} /></div>
+            <button className="btn sure-open" onClick={() => void confirmRef.current()}>{tr("Open now")}</button>
+            <button className="btn link" style={{ height: 40 }} onClick={() => setStay(true)}>{tr("Not this one: show other matches")}</button>
           </div>
         )}
         {hits && !blocked && (!certain || stay) && (

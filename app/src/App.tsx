@@ -1,3 +1,4 @@
+import { Start } from "./screens/Start";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useState } from "react";
 import { HashRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -69,7 +70,7 @@ function Shell() {
     window.addEventListener("cepage:prefs-from-account", f);
     return () => window.removeEventListener("cepage:prefs-from-account", f);
   }, []);
-  const tabs = pathname === "/" || pathname === "/wines" || pathname === "/collection" || pathname === "/more" || pathname === "/map";
+  const tabs = pathname === "/" || pathname === "/glass" || pathname === "/wines" || pathname === "/collection" || pathname === "/more" || pathname === "/map";
   return (
     <div className="app">
       {import.meta.env.VITE_PREVIEW && (
@@ -80,7 +81,8 @@ function Shell() {
       <ScrollTop />
       <FeedbackButton />
       <Routes key={prefsRev}>
-        <Route path="/" element={<GlassHome />} />
+        <Route path="/" element={<Start />} />
+        <Route path="/glass" element={<GlassHome />} />
         <Route path="/wines" element={<Home />} />
         <Route path="/wheel" element={<Wheel />} />
         <Route path="/collection" element={<Collection />} />
@@ -97,7 +99,7 @@ function Shell() {
         <Route path="/wine/:key" element={<WineCard />} />
         <Route path="/wine/:key/details" element={<WineCard />} />
         <Route path="/wine/:key/taste" element={<TastingForm />} />
-        <Route path="*" element={<GlassHome />} />
+        <Route path="*" element={<Start />} />
       </Routes>
       {tabs && <BottomNav />}
       <Welcome />

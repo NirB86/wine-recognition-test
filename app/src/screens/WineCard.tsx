@@ -19,17 +19,17 @@ import { TastingLine, WineAnswer } from "./Result";
 import { useExtras } from "../lib/extras";
 import { FriendsOnWine } from "../components/FriendsBits";
 import { AiError, shrinkImage, wineSummary } from "../lib/ai";
-import { avg, db, deleteWine, ensureVintage, ensureWine, now, savePhoto } from "../lib/db";
+import { avg, changeBottles, db, deleteWine, ensureVintage, ensureWine, now, savePhoto } from "../lib/db";
 import { regionPosition, type LatLng } from "../lib/geo";
 import { useCollectionKeys, useTastings, useWine, type AnyWine } from "../lib/hooks";
 import { clearUnsaved, readUnsaved } from "../lib/unsaved";
 import { regionTheme } from "../lib/regions";
 import { search, type WineEntry } from "../lib/searchClient";
-import { ratingWord, vintageLabel } from "../lib/types";
+import { ratingWord, vintageLabel, type Tasting, type Vintage } from "../lib/types";
 import { hasAnswers, reasonText, tempTip } from "../lib/suggest";
 import { serving } from "../lib/serving";
 import { regionStory, wineryStory, type WikiStory } from "../lib/wiki";
-import { countryName, currentLang, num, pct, tr, trNodes } from "../lib/i18n";
+import { countryName, currentLang, num, pct, plural, tr, trNodes } from "../lib/i18n";
 
 function Fact({ k, v }: { k: string; v: string }) {
   return (
@@ -263,7 +263,9 @@ export function WineCard() {
         </div>
 
         {params.get("barcode") === "saved" && <div className="notice small" role="status">{tr("Barcode saved: next time, scan the barcode to find this wine.")}</div>}
-        {!justSaved && <WineAnswer w={w} year={picked} tastings={tastings} />}
+        {!justSaved && <WineStatus w={w} year={year} tastings={tastings} vintages={vintages} controls={!(stored || picked !== null)} />}
+        {/* Not yours yet: wines close to ones you know. */}
+        {!justSaved && !stored && tastings.length === 0 && <WineAnswer w={w} year={picked} tastings={tastings} />}
 
         <div className="chips" role="group" aria-label={tr("Vintage")}>
           {years.map((y) => {
@@ -289,6 +291,7 @@ export function WineCard() {
         <FriendsOnWine wineKey={key} />
 
         {/* A wine you haven't kept yet: the pinned buttons are the way in; bottles come once it's yours */}
+        {(stored || picked !== null) && <div id="cellar-box" />}
         {(stored || picked !== null) && <CellarBox w={w} year={year} v={vintage} onPickVintage={() => setPickVintage(true)} />}
 
         <EstimateNote e={w.estimated} />
@@ -405,8 +408,41 @@ export function WineCard() {
           </button>
         )}
         <Link to={`/wine/${encodeURIComponent(key)}/taste${vq}`} className="btn primary" style={{ flex: 1.4 }}>
-          {tastings.length === 0 ? tr("Tasting it now") : tr("Add a tasting")}
+          {tr("Taste & rate")}
         </Link>
+      </div>
+    </div>
+  );
+}
+/**
+ * Two boxes at the top: your bottles of this wine, and your rating. Kept apart on purpose: bottles
+ * never give a wine stars; only a tasting does.
+ */
+function WineStatus({ w, year, tastings, vintages, controls }: { w: AnyWine; year: number | null; tastings: Tasting[]; vintages: Vintage[]; controls: boolean }) {
+  const bottles = vintages.reduce((n, v) => n + (v.bottles ?? 0), 0);
+  const here = year === null ? tastings : tastings.filter((t) => t.year === year);
+  const r = avg(here.map((t) => t.rating));
+  const other = avg(tastings.map((t) => t.rating));
+  const y = year ?? vintages.find((v) => (v.bottles ?? 0) > 0)?.year ?? 0;
+  const inYear = vintages.find((v) => v.year === y)?.bottles ?? 0;
+  return (
+    <div className="wine-status" role="group" aria-label={tr("You and this wine")}>
+      <div className="wine-status-box">
+        <span className="caps">{tr("Your cellar")}</span>
+        <b style={{ color: bottles ? "var(--green)" : "var(--text)" }}>{bottles ? plural(bottles, "1 bottle", "{n} bottles") : tr("None")}</b>
+        {controls ? (
+          <div className="row gap-6">
+            <button className="btn" style={{ width: 40, height: 36, padding: 0 }} aria-label={tr("One bottle less")} disabled={!inYear} onClick={() => changeBottles(w, y, -1)}>−</button>
+            <button className="btn" style={{ width: 40, height: 36, padding: 0 }} aria-label={tr("One bottle more")} onClick={() => changeBottles(w, y, +1)}>+</button>
+          </div>
+        ) : <button className="btn link tiny" style={{ height: 36, padding: 0, alignSelf: "flex-start" }}
+          onClick={() => document.getElementById("cellar-box")?.scrollIntoView({ behavior: "smooth", block: "center" })}>{tr("Change below")}</button>}
+      </div>
+      <div className="wine-status-box">
+        <span className="caps">{tr("Your rating")}</span>
+        {r !== null ? <b className="gold">★ {num(r)}</b> : <b>{tr("Not tasted yet")}</b>}
+        <span className="tiny muted">{r !== null ? plural(here.length, "1 tasting", "{n} tastings")
+          : other !== null ? tr("★ {n} for other vintages", { n: num(other) }) : tr("Stars come when you taste it")}</span>
       </div>
     </div>
   );

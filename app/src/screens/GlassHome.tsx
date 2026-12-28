@@ -250,7 +250,7 @@ function Guide({ step, n, practice, glass, onSkip, onScan }: { step: Step; n: nu
 }
 
 /** A bottle for the shelf, shaped by its kind of wine. */
-function Bottle({ kind, colour }: { kind: GlassKind; colour: string }) {
+export function Bottle({ kind, colour }: { kind: GlassKind; colour: string }) {
   const d = {
     red: "M11 2h8v16c0 4 8 6 8 14v38a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V32c0-8 8-10 8-14z",
     white: "M11 2h8v12c0 9 9 13 9 22v34a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V36c0-9 9-13 9-22z",

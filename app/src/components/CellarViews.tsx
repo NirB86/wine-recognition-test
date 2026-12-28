@@ -19,15 +19,18 @@ export const HOME_VIEWS: { v: HomeView; label: string; icon: ReactElement }[] = 
 export function getHomeView(): HomeView {
   try {
     const v = localStorage.getItem("home-view") as HomeView | null;
-    return v && HOME_VIEWS.some((x) => x.v === v) ? v : "labels";
-  } catch { return "labels"; }
+    return v && HOME_VIEWS.some((x) => x.v === v) ? v : "list";
+  } catch { return "list"; }
 }
 export function setHomeView(v: HomeView) {
   try { localStorage.setItem("home-view", v); } catch { /* not allowed here */ }
 }
 
 /** One wine as a row: small label, name, where from, and the stars, want or bottles. */
-export function WineRow({ item, isNew }: { item: CollItem; isNew?: boolean }) {
+/** cellar: bottles first, and "not rated yet" (no stars you didn't give); tasted: your stars first. */
+export type RowMode = "cellar" | "tasted" | "want" | "all";
+
+export function WineRow({ item, isNew, mode = "all" }: { item: CollItem; isNew?: boolean; mode?: RowMode }) {
   const { w } = item;
   const year = item.lastYear;
   const where = [w.region, countryName(w.country)].filter(Boolean).join(", ");
@@ -40,8 +43,17 @@ export function WineRow({ item, isNew }: { item: CollItem; isNew?: boolean }) {
         {(item.price || item.shop) && <span className="tiny muted wine-row-sub" dir="auto">{[item.price ? money(item.price) : "", item.shop].filter(Boolean).join(" · ")}</span>}
       </div>
       <div className="stack" style={{ alignItems: "flex-end", gap: 2, flexShrink: 0 }}>
-        {item.rating !== null ? <b className="gold">★ {num(item.rating)}</b> : item.want ? <span className="tiny gold" style={{ fontWeight: 600 }}>{tr("Want to try")}</span> : null}
-        {item.bottles > 0 && <span className="tiny muted">{tr("×{n} in stock", { n: item.bottles })}</span>}
+        {mode === "cellar" ? (
+          <>
+            <b style={{ color: "var(--green)" }}>×{item.bottles}</b>
+            <span className="tiny muted">{item.rating !== null ? tr("you gave it ★ {n}", { n: num(item.rating) }) : tr("not rated yet")}</span>
+          </>
+        ) : (
+          <>
+            {item.rating !== null ? <b className="gold">★ {num(item.rating)}</b> : item.want ? <span className="tiny gold" style={{ fontWeight: 600 }}>{tr("Want to try")}</span> : null}
+            {item.bottles > 0 && <span className="tiny muted">{mode === "tasted" ? tr("{n} left in cellar", { n: item.bottles }) : tr("×{n} in stock", { n: item.bottles })}</span>}
+          </>
+        )}
         {item.drinkBy !== null && (() => {
           const tone = drinkTone(undefined, item.drinkBy)!;
           return <span className="tiny" style={{ color: TONE_COLOUR[tone], fontWeight: tone === "ready" ? 400 : 600 }}>{tr("drink by {year}", { year: item.drinkBy })}</span>;
@@ -51,12 +63,12 @@ export function WineRow({ item, isNew }: { item: CollItem; isNew?: boolean }) {
   );
 }
 
-export function CellarList({ items, newKey }: { items: CollItem[]; newKey?: string }) {
-  return <div className="wine-rows">{items.map((i) => <WineRow key={i.w.key} item={i} isNew={i.w.key === newKey} />)}</div>;
+export function CellarList({ items, newKey, mode }: { items: CollItem[]; newKey?: string; mode?: RowMode }) {
+  return <div className="wine-rows">{items.map((i) => <WineRow key={i.w.key} item={i} isNew={i.w.key === newKey} mode={mode} />)}</div>;
 }
 
 /** The list grouped by country, biggest first, each under its flag. */
-export function CellarByCountry({ items, newKey }: { items: CollItem[]; newKey?: string }) {
+export function CellarByCountry({ items, newKey, mode }: { items: CollItem[]; newKey?: string; mode?: RowMode }) {
   const groups = new Map<string, CollItem[]>();
   for (const i of items) {
     const c = i.w.country || tk("Somewhere else");
@@ -71,7 +83,7 @@ export function CellarByCountry({ items, newKey }: { items: CollItem[]; newKey?:
             <Flag t={regionTheme("", country === "Somewhere else" ? "" : country)} w={24} h={16} />
             <span>{country === "Somewhere else" ? tr(country) : countryName(country)}</span><span className="muted tiny" style={{ marginInlineStart: "auto" }}>{plural(list.length, "1 wine", "{n} wines")}</span>
           </h3>
-          <CellarList items={list} newKey={newKey} />
+          <CellarList items={list} newKey={newKey} mode={mode} />
         </section>
       ))}
     </div>

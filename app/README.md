@@ -194,3 +194,12 @@ The numbers above come from catalogue photos. To see how it does in real life:
 - **More wines:** LWIN (Liv-ex, about 200,000 wines) is a free download after registering; not added yet.
 - **Claude reading:** built but off, and not measured on real photos.
 - **Two-phone sync test:** `tests/sync-e2e.cjs` (now with a currency step) needs Docker and a local Supabase.
+
+### New screens (28 Dec 2026)
+
+- **Tab bar**: Home · My wines · (camera) · Tastings · More. The round camera in the middle opens the scanner from every tab.
+- **Home** (`src/screens/Start.tsx`): a big "Scan a bottle" card; "In your cellar", a shelf of up to 4 bottles with their counts and the bottle to open next with its serving temperature; "Recently tasted", the last 3 tastings with date, who and where, and stars. A wine a friend shared shows as a note until you save or dismiss it (`src/lib/sharedInbox.ts`, 14 days, this device only). The rating glass moved to `#/glass`, linked from home.
+- **My wines** (`src/screens/Home.tsx`): three tabs kept apart: **Cellar** (bottles you have; "not rated yet" until you taste one; bottles never give stars), **Tasted** (your stars), **Want** (saved to try). `#/wines?tab=cellar|tasted|want` opens one; the choice is remembered. Colour filters, the three views and sort stay; the list view is the default for new users.
+- **Wine page**: two boxes at the top, "Your cellar: n bottles" and "Your rating" (★ or "Not tasted yet"); the main button is "Taste & rate".
+- **Shared wine** (`#/shared?w=…`): a green header with who recommends it (their initial, name, stars and note), then "You haven't tasted or saved this wine. Nothing is added until you choose below." and three choices: Save to Want to try, I have a bottle, I'm drinking it. The share sheet now asks for "Your name, so your friend knows who it's from".
+- **Scan**: a sure match shows a green card with a bar filling while it opens, an "Open now" button, and "Not this one".
