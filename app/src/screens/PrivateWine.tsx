@@ -36,7 +36,7 @@ export function PrivateWine() {
   const [busy, setBusy] = useState(false);
   const [matches, setMatches] = useState<ScoredEntry[]>([]);
   const [extra, setExtra] = useState(""); // a grape being typed that isn't one of the chips
-  const [share, setShare] = useState(true);
+  const [share, setShare] = useState(false); // the person chooses; asked once more after saving
   const editKey = p.get("edit");
   // Typed in search ("liber pater ippolito ciro"): split it into name, producer, region… as a scan does.
   const [typedDraft, setTypedDraft] = useState(false);
@@ -125,7 +125,7 @@ export function PrivateWine() {
     if (pic) await rememberPicture(w.key, pic.blob).catch(() => {});
     const taught = !editing && (await teachBarcode(w.key));
     // Back to Home, which says it's saved and offers "Taste it now"
-    const q = [`done=wine&key=${encodeURIComponent(w.key)}`, vintage !== null ? `v=${vintage}` : "", taught ? "barcode=saved" : ""].filter(Boolean).join("&");
+    const q = [`done=wine&key=${encodeURIComponent(w.key)}`, vintage !== null ? `v=${vintage}` : "", taught ? "barcode=saved" : "", share ? "" : "ask=1"].filter(Boolean).join("&");
     nav(`/?${q}`, { replace: true });
     } catch (e) {
       setBusy(false);

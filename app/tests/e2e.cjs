@@ -295,12 +295,16 @@ const typeSearch = async (text) => {
     // picking the colour offers that colour's grapes; what we can tell so far follows
     await page.getByRole('group', { name: 'Grapes' }).getByRole('button', { name: 'Merlot', exact: true }).click();
     await page.locator('.expect-card').getByText(/Serve at/).waitFor();
-    // the suggestion for everyone holds only the wine's details (feedback is stubbed in this test)
-    const suggested = page.waitForRequest((r) => /\/rest\/v1\/feedback/.test(r.url()) && /New wine/.test(r.postData() || ''), { timeout: 15000 });
+    // suggesting it for everyone is the taster's choice: unticked, then asked once after saving
+    if (await page.getByRole('checkbox', { name: /Help Cépage grow/ }).isChecked()) throw new Error('suggestion ticked by default');
     await page.getByRole('button', { name: 'Save wine' }).click();
+    await page.getByText('Wine saved', { exact: true }).waitFor(); // home, with the banner
+    // only the wine's details go (feedback is stubbed in this test)
+    const suggested = page.waitForRequest((r) => /\/rest\/v1\/feedback/.test(r.url()) && /New wine/.test(r.postData() || ''), { timeout: 15000 });
+    await page.getByRole('button', { name: 'Send its details' }).click();
     const body = (await suggested).postData();
     if (!/Domaine Imaginaire/.test(body) || /notes|rating/.test(body)) throw new Error('suggestion: ' + body.slice(0, 300));
-    await page.getByText('Wine saved', { exact: true }).waitFor(); // home, with the banner
+    await page.getByText(/^Thank you!/).waitFor();
     await page.getByRole('link', { name: /See the wine/ }).click();
     await page.goto(page.url().replace('/details', ''));
     await page.getByText(/Private wine/).first().waitFor();

@@ -597,3 +597,5 @@ body.searching .feedback-tab { display: none; }
 .add-dot { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); flex-shrink: 0; }
 .add-share { align-items: flex-start; padding: 12px 14px; border: 1px solid var(--green); border-radius: 12px; background: var(--surface); cursor: pointer; }
 .help-card { padding: 16px; background: var(--surface); border: 1px solid var(--border-2); border-inline-start: 3px solid var(--gold); border-radius: 14px; }
+.saved-ask { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--border-2); }
+.saved-ask .tiny { flex-basis: 100%; }
