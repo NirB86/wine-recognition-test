@@ -709,3 +709,7 @@ i, em, .display i, .display em { font-style: normal !important; font-weight: inh
 .start-tonight { min-height: 52px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); color: inherit; font-size: 16px; font-weight: 600; }
 .tonight-winery { font-size: 18px; }
 .tonight-name { font-size: 17px; }
+/* Home: colour chips on their own row, wrapping (never cut off); sort and view below */
+.home-filters { padding: 12px 20px 0; }
+.home-filters .chip { min-height: 40px; }
+.home-tools { justify-content: space-between; align-items: center; gap: 10px; padding: 10px 20px 0; }

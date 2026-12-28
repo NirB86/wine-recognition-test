@@ -231,29 +231,28 @@ export function Home() {
 
           {tab === "cellar" && <DrinkSoon items={inCellar} onShow={() => setFilter("soon")} />}
 
+          {base.length > 0 && filters.length > 1 && (
+            <div className="chips home-filters" role="group" aria-label={tr("Colour")}>
+              {filters.map((f) => (
+                <button key={f.id} className={`chip ${active.id === f.id ? "on" : ""}`} aria-pressed={active.id === f.id} onClick={() => setFilter(f.id)}>
+                  {f.id === "All" ? tr("All") : tr(f.label)}
+                </button>
+              ))}
+            </div>
+          )}
           {base.length > 0 && (
-            <div className="row" style={{ justifyContent: "space-between", alignItems: "center", padding: "12px 20px 0", gap: 10 }}>
-              <div className="noscroll row gap-6" style={{ overflowX: "auto", minWidth: 0 }}>
-                {filters.length > 1 && filters.map((f) => (
-                  <button key={f.id} className={`chip ${active.id === f.id ? "on" : ""}`} aria-pressed={active.id === f.id}
-                    onClick={() => setFilter(f.id)} style={{ height: 34, minHeight: 34, flexShrink: 0 }}>
-                    {f.id === "All" ? tr("All") : tr(f.label)}
-                  </button>
-                ))}
-              </div>
+            <div className="row home-tools">
+              {base.length > 1 ? (
+                <label className="row gap-6 tiny muted">{tr("Sort")}<select aria-label={tr("Sort the wall")} value={sort} onChange={(e) => setSort(e.target.value)} className="sort-select">
+                  {Object.entries(SORTS).filter(([k]) => (k !== "price" || all.some((i) => i.price)) && (k !== "drinkBy" || all.some((i) => i.drinkBy !== null))).map(([k, v]) => <option key={k} value={k}>{tr(v.label)}</option>)}
+                </select></label>
+              ) : <span />}
               <div className="view-switch" role="group" aria-label={tr("View")} style={{ flexShrink: 0 }}>
                 {HOME_VIEWS.map((x) => (
                   <button key={x.v} className={view === x.v ? "on" : ""} aria-pressed={view === x.v} aria-label={tr(x.label)} title={tr(x.label)}
                     onClick={() => { setView(x.v); setHomeView(x.v); }}>{x.icon}</button>
                 ))}
               </div>
-            </div>
-          )}
-          {base.length > 1 && (
-            <div className="row" style={{ justifyContent: "flex-end", padding: "8px 20px 0" }}>
-              <label className="row gap-6 tiny muted">{tr("Sort")}<select aria-label={tr("Sort the wall")} value={sort} onChange={(e) => setSort(e.target.value)} className="sort-select">
-                {Object.entries(SORTS).filter(([k]) => (k !== "price" || all.some((i) => i.price)) && (k !== "drinkBy" || all.some((i) => i.drinkBy !== null))).map(([k, v]) => <option key={k} value={k}>{tr(v.label)}</option>)}
-              </select></label>
             </div>
           )}
           {tab === "cellar" && base.length > 0 && (() => {
