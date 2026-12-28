@@ -17,20 +17,24 @@ import { ServeGuide, serveShort } from "../components/ServeGuide";
 import { regionTheme } from "../lib/regions";
 import { COLOURS_FOR, PALATE_FOR, PALATE_NAMES, aromasFor, styleOf } from "../lib/tasting";
 import { ratingWord, vintageLabel, type Palate, type Tasting } from "../lib/types";
+import { expectedOf } from "../lib/expected";
 import { ENJOY, FEELS, MATCHES, MEALS, TEMPS, THROUGH, enjoyOf, feelLabels } from "../lib/suggest";
 import { num, plural, tk, tr } from "../lib/i18n";
 
 /** One closed question: four answers, tap again to clear. */
-function Question<T extends string>({ n, title, options, value, onChange }:
-  { n?: number; title: string; options: { v: T; label: string }[]; value?: T; onChange: (v?: T) => void }) {
+/** typical: the answer this wine usually gets (expected.ts), marked as a hint, never picked for you. */
+function Question<T extends string>({ n, title, options, value, onChange, typical }:
+  { n?: number; title: string; options: { v: T; label: string }[]; value?: T; onChange: (v?: T) => void; typical?: T }) {
   return (
     <section className="q">
       {n && <span className="q-num">{tr("Question {n}", { n })}</span>}
       <h2 className="form-head">{title}</h2>
       <div className="qgrid" role="group" aria-label={title}>
         {options.map((o) => (
-          <button key={o.v} className={`qopt ${value === o.v ? "on" : ""}`} aria-pressed={value === o.v}
-            onClick={() => onChange(value === o.v ? undefined : o.v)}>{tr(o.label)}</button>
+          <button key={o.v} className={`qopt ${value === o.v ? "on" : ""} ${typical === o.v ? "typical" : ""}`} aria-pressed={value === o.v}
+            onClick={() => onChange(value === o.v ? undefined : o.v)}>
+            {tr(o.label)}{typical === o.v && <span className="qopt-typical">{tr("Typical")}</span>}
+          </button>
         ))}
       </div>
     </section>
@@ -163,6 +167,9 @@ export function TastingForm() {
   const showExpert = expert ?? (expertDefault || hasExpert);
   const enjoy = enjoyOf(t.rating);
   const feels = feelLabels(style);
+  const expect = expectedOf({ type: w.type, grapes: w.grapes, country: w.country, region: w.region, name: w.name,
+    body: (w as { body?: string }).body, acidity: (w as { acidity?: string }).acidity });
+  const throughLabel = (v: string) => tr(THROUGH.find((x) => x.v === v)!.label).toLowerCase();
   const hasMoment = !!(t.place || t.people || t.food || t.occasion || t.date !== today());
   const showServe = serveOpen;
   const showMoment = moment ?? hasMoment;
@@ -207,8 +214,18 @@ export function TastingForm() {
           onChange={(v) => { setHalf(false); setError(""); set({ rating: v === undefined ? 0 : ENJOY[Number(v)].rating }); }} />
         {error && <span className="small" style={{ color: "var(--danger)" }}>{error}</span>}
       </div>
+      {expect && (
+        <div className="expect-card" role="note">
+          <span className="caps">{tr("What to expect")}</span>
+          <span style={{ fontSize: 15, lineHeight: 1.4 }} dir="auto">
+            {tr("Usually {feel}, with {through}.", { feel: tr(feels[expect.feel]).toLowerCase(), through: throughLabel(expect.through) })}
+            {expect.aromas.length > 0 && <> {tr("Look for {aromas}.", { aromas: expect.aromas.join(", ") })}</>}
+          </span>
+          <span className="tiny muted">{tr("Every bottle is different: answer what you taste. Typical marks the usual answer.")}</span>
+        </div>
+      )}
       <Question n={2} title={tr("How did it feel in your mouth?")} value={t.feel} options={FEELS.map((f) => ({ v: f, label: feels[f] }))}
-        onChange={(v) => set({ feel: v })} />
+        onChange={(v) => set({ feel: v })} typical={expect?.feel} />
       <Question n={3} title={tr("What did you have with it?")} value={t.meal} options={MEALS}
         onChange={(v) => set({ meal: v, ...(v === "none" || !v ? { match: undefined } : {}) })} />
       {t.meal && t.meal !== "none" && (
@@ -241,7 +258,7 @@ export function TastingForm() {
         <span className="tiny muted">{tr("1 Poor · 2 Acceptable · 3 Good · 4 Very good · 5 Outstanding (WSET quality). Question 1 sets them; fine-tune here.")}</span>
       </div>
 
-      <Question title={tr("What came through most?")} value={t.through} options={THROUGH} onChange={(v) => set({ through: v })} />
+      <Question title={tr("What came through most?")} value={t.through} options={THROUGH} onChange={(v) => set({ through: v })} typical={expect?.through} />
 
       <section className="stack gap-10">
         <h2 className="form-head">{tr("Nose: aromas")}</h2>

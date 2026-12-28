@@ -135,6 +135,10 @@ const typeSearch = async (text) => {
     await page.getByRole('link', { name: 'Taste & rate' }).click();
     await page.getByRole('button', { name: 'Save tasting' }).click();
     await page.getByText(/Answer the first question/).waitFor();
+    // what this wine usually tastes like: a hint, with the usual answer marked but not picked
+    await page.locator('.expect-card').getByText(/^Usually /).waitFor();
+    if (await page.locator('.qopt.typical').count() < 1) throw new Error('no typical answer marked');
+    if (await page.locator('.qopt.typical.on').count()) throw new Error('typical answer picked for the taster');
     await page.getByRole('button', { name: 'Liked it' }).click();
     await page.getByRole('button', { name: 'Smooth and soft' }).click();
     if (await page.getByRole('button', { name: 'Perfect match' }).count()) throw new Error('match question before a meal');
