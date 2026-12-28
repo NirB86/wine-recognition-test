@@ -340,3 +340,49 @@ export function bottleColumns(boxes: [number, number][][], width: number): { x0:
   const kept = cols.filter((c) => c.n >= 2);
   return kept.length >= 2 && kept.length <= 6 ? kept.map(({ x0, x1, y0, y1 }) => ({ x0, x1, y0, y1 })) : [];
 }
+
+type TessLine = { text: string; bbox: { x0: number; y0: number; x1: number; y1: number } };
+/** A wine list, line by line with where each line is: the label reader for Latin letters (1800 px on the long
+ * side, menus have small print) and, with `hebrew`, the Hebrew reader too. Lines without letters are dropped. */
+type ListLine = { text: string; box: [number, number][] };
+export async function readListLines(photo: Blob, hebrewToo: boolean, onProgress: Progress = () => {}): Promise<{ latin: ListLine[]; hebrew: ListLine[] }> {
+  const bmp = await createImageBitmap(photo, { imageOrientation: "from-image" });
+  const s = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(bmp.width * s));
+  c.height = Math.max(1, Math.round(bmp.height * s));
+  const g = c.getContext("2d", { willReadFrequently: true })!;
+  g.drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close?.();
+  onProgress("reading", 0.1);
+  const latin = (await readPicture(g.getImageData(0, 0, c.width, c.height)).catch(() => []))
+    .filter((l) => /\p{L}{2,}/u.test(l.text) && !/[\u3000-\u9fff\uac00-\ud7af]/.test(l.text))
+    .map((l) => ({ text: l.text, box: l.box }));
+  if (!hebrewToo) return { latin, hebrew: [] };
+  onProgress("reading", 0.5);
+  report = onProgress;
+  try {
+    const w = await getHebrewWorker();
+    const { data } = await w.recognize(c, {}, { blocks: true });
+    const lines: TessLine[] = (data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines as unknown as TessLine[]));
+    // Clear Hebrew lines only: the Hebrew reader turns Latin print into Hebrew-looking noise.
+    const clear = (l: TessLine & { confidence?: number }) => (l.confidence ?? 0) >= 65
+      && (l.text.match(/[\u05d0-\u05ea]/g) ?? []).length >= 0.6 * (l.text.match(/\p{L}/gu) ?? []).length;
+    const he = lines.filter((l) => HEBREW_WORD.test(l.text) && clear(l)).map((l) => ({
+      text: l.text.trim(),
+      box: [[l.bbox.x0, l.bbox.y0], [l.bbox.x1, l.bbox.y0], [l.bbox.x1, l.bbox.y1], [l.bbox.x0, l.bbox.y1]] as [number, number][],
+    }));
+    // and none where an English line was read: that is the Hebrew reader misreading English print
+    const span = (b: [number, number][]) => ({ x0: Math.min(...b.map((p) => p[0])), x1: Math.max(...b.map((p) => p[0])), y0: Math.min(...b.map((p) => p[1])), y1: Math.max(...b.map((p) => p[1])) });
+    const over = (a: [number, number][], b: [number, number][]) => {
+      const p = span(a), q = span(b);
+      const w = Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0), h = Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0);
+      return w > 0 && h > 0 && (w * h) / Math.max(1, (p.x1 - p.x0) * (p.y1 - p.y0)) > 0.3;
+    };
+    return { latin, hebrew: he.filter((h) => !latin.some((l) => over(h.box, l.box))) };
+  } catch {
+    return { latin, hebrew: [] };
+  } finally {
+    report = () => {};
+  }
+}

@@ -16,6 +16,7 @@ import { VintagePicker } from "./Scan";
 import { BackIcon, BookmarkIcon, CameraIcon, SearchIcon, ShareIcon } from "../components/Icons";
 import { Photo, Spinner, stars } from "../components/bits";
 import { TastingLine, WineAnswer } from "./Result";
+import { becauseText, fitColour, useFit } from "../components/Fit";
 import { useExtras } from "../lib/extras";
 import { FriendsOnWine } from "../components/FriendsBits";
 import { AiError, shrinkImage, wineSummary } from "../lib/ai";
@@ -425,6 +426,7 @@ function WineStatus({ w, year, tastings, vintages, controls }: { w: AnyWine; yea
   const other = avg(tastings.map((t) => t.rating));
   const y = year ?? vintages.find((v) => (v.bottles ?? 0) > 0)?.year ?? 0;
   const inYear = vintages.find((v) => v.year === y)?.bottles ?? 0;
+  const fit = useFit({ key: w.key, type: w.type, grapes: w.grapes, country: w.country, region: w.region });
   return (
     <div className="wine-status" role="group" aria-label={tr("You and this wine")}>
       <div className="wine-status-box">
@@ -444,6 +446,14 @@ function WineStatus({ w, year, tastings, vintages, controls }: { w: AnyWine; yea
         <span className="tiny muted">{r !== null ? plural(here.length, "1 tasting", "{n} tastings")
           : other !== null ? tr("★ {n} for other vintages", { n: num(other) }) : tr("Stars come when you taste it")}</span>
       </div>
+      {tastings.length === 0 && fit && (
+        <div className="wine-status-box fit-box">
+          <span className="caps">{tr("Will you like it?")}</span>
+          <b style={{ color: fitColour(fit.pct) }}>{tr("{pct}% your style", { pct: fit.pct })}</b>
+          {fit.because.map((b, i) => <span key={i} className="tiny muted" dir="auto">{becauseText(b)}</span>)}
+          <span className="tiny muted">{tr("A guess from your own stars, not a rating of the wine.")}</span>
+        </div>
+      )}
     </div>
   );
 }

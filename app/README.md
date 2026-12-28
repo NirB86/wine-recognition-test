@@ -195,6 +195,20 @@ The numbers above come from catalogue photos. To see how it does in real life:
 - **Claude reading:** built but off, and not measured on real photos.
 - **Two-phone sync test:** `tests/sync-e2e.cjs` (now with a currency step) needs Docker and a local Supabase.
 
+### Wine lists and "your style" (28 Dec 2026)
+
+- **Scan a wine list** (`#/list`, from Home and More): photograph a restaurant's list. The phone reads it
+  line by line (`readListLines` in `src/lib/ocr.ts`: the label reader for English, the Hebrew reader too for
+  Hebrew lists), `src/lib/wineList.ts` turns lines into rows (joins words at one height, removes prices, dots
+  and headings, splits glued words, tries a wine written on two lines as one) and each row is looked up.
+  Shown: the wines you've tasted with your stars, then the rest by how well they fit you; lines not matched
+  can be searched by hand. Nothing is saved. Test picture: `tests/fixtures/wine-list.jpg` (drawn from
+  `wine-list.html`).
+- **Your style %** (`src/lib/match.ts`): a guess of how much you'll like a wine, from your own ratings of
+  wines like it (same colour, grapes, region, country), pulled toward your usual rating when few are alike.
+  Needs 3 rated wines and at least one similar one. On the wine page ("Will you like it?") for wines you
+  haven't tasted, and on scanned wine lists, always with its reason ("You gave Cabernet Sauvignon ★ 4.3").
+
 ### New screens (28 Dec 2026)
 
 - **Tab bar**: Home · My wines · (camera) · Tastings · More. The round camera in the middle opens the scanner from every tab.

@@ -1,3 +1,4 @@
+import { WineList } from "./screens/WineList";
 import { Start } from "./screens/Start";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useState } from "react";
@@ -90,6 +91,7 @@ function Shell() {
         <Route path="/more" element={<More />} />
         <Route path="/scan/:photoId" element={<Scan />} />
         <Route path="/capture" element={<Capture />} />
+        <Route path="/list" element={<WineList />} />
         <Route path="/find" element={<Find />} />
         <Route path="/add" element={<PrivateWine />} />
         <Route path="/settings" element={<Settings />} />

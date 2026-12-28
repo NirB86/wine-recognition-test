@@ -52,6 +52,18 @@ export function Start() {
           </span>
         </button>
 
+        <Link to="/list" className="start-list-link">
+          <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" style={{ flexShrink: 0, color: "var(--gold)" }}>
+            <rect x="4" y="2.5" width="18" height="21" rx="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
+            <path d="M8 8h10M8 12h10M8 16h7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          </svg>
+          <span className="stack" style={{ gap: 1 }}>
+            <b>{tr("At a restaurant? Scan the wine list")}</b>
+            <span className="tiny muted">{tr("See what you've tasted, and what fits your taste")}</span>
+          </span>
+          <span aria-hidden="true" style={{ marginInlineStart: "auto" }}>›</span>
+        </Link>
+
         {items && all.length === 0 && (
           <div className="stack gap-10">
             <p style={{ fontSize: 16, lineHeight: 1.45, margin: 0 }}>{tr("Find a wine to see if you've had it, then rate it so you remember.")}</p>

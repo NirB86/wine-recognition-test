@@ -7,6 +7,7 @@ import { InstallHelp } from "../components/InstallTip";
 import { tk, tr } from "../lib/i18n";
 
 const ROWS: [string, string, string][] = [
+  ["/list", tk("Scan a wine list"), tk("At a restaurant: what you've tasted, and what fits your taste")],
   ["/map", tk("Map"), tk("Where your wines come from")],
   ["/profile", tk("Taste profile"), tk("What you like, by grape, country and style")],
   ["/find", tk("Find by style"), tk("Browse by colour, country and grape")],

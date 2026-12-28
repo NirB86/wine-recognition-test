@@ -659,6 +659,20 @@ const typeSearch = async (text) => {
     if (await page.getByText('Origem Merlot').count()) throw new Error('duplicate still listed');
   });
 
+  await step('wine list: a photo of a restaurant list finds its wines', async () => {
+    // tests/fixtures/wine-list.jpg is drawn from wine-list.html: 7 English wines, 3 Hebrew, one made-up
+    await page.goto(BASE + '#/'); await page.waitForTimeout(800);
+    await page.getByRole('link', { name: /Scan the wine list/ }).click();
+    await page.waitForURL(/#\/list/);
+    await page.setInputFiles('input[type=file]:not([capture])', path.join(__dirname, 'fixtures', 'wine-list.jpg'));
+    await page.locator('.list-row').first().waitFor({ timeout: 180000 });
+    const rows = (await page.locator('.list-row').allInnerTexts()).join(' / ');
+    for (const w of ['Cloudy Bay', 'Penfolds', 'Tignanello', 'Riscal', 'Chablis']) if (!rows.includes(w)) throw new Error('missing ' + w + ': ' + rows);
+    if (/Zzyzx/.test(rows)) throw new Error('matched a made-up wine');
+    await page.getByRole('button', { name: /Lines we couldn't match/ }).click();
+    await page.getByRole('link', { name: /Zzyzx/ }).waitFor();
+  });
+
   await step('text size', async () => {
     await page.goto(BASE + '#/settings');
     await page.getByRole('button', { name: 'Larger' }).click();

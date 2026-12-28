@@ -39,7 +39,10 @@ export function Home() {
   const justSaved = /[?&]done=/.test(location.hash);
   if (justSaved) memo.set("home-q", "");
   // A link to one list (?tab=, from home) shows that list, not a search left open earlier.
-  const [q, setQ] = useState(() => (/[?&]tab=/.test(location.hash) ? "" : memo.get("home-q") ?? ""));
+  const [q, setQ] = useState(() => {
+    const given = new URLSearchParams(location.hash.split("?")[1] ?? "").get("q"); // a line from a wine list
+    return given ?? (/[?&]tab=/.test(location.hash) ? "" : memo.get("home-q") ?? "");
+  });
   const [hits, setHits] = useState<ScoredEntry[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState(() => memo.get("home-filter") ?? "All");
