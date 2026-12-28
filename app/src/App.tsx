@@ -1,3 +1,4 @@
+import { useAppBadge } from "./components/DueCard";
 import { WineList } from "./screens/WineList";
 import { Start } from "./screens/Start";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -111,6 +112,7 @@ function Shell() {
 }
 
 export function App() {
+  useAppBadge();
   return (
     // Hash URLs work on any static host and when opened from the home screen.
     <HashRouter>

@@ -1,4 +1,5 @@
 // Notes: the tasting journal. Every wine tasted or wanted, newest first, with filters, sort and text search.
+import { windowFor } from "../lib/drinkWindow";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -23,6 +24,8 @@ export interface CollItem {
   bottles: number;
   /** The earliest "drink by" year among the vintages you own; null if none is set. */
   drinkBy: number | null;
+  /** drinkBy is the usual window for its style (lib/drinkWindow.ts), not a year you set. */
+  drinkByEstimated: boolean;
   /** Price a bottle and where from: the bottles you own first, else where you saw it (want list). */
   price: number | null;
   shop: string;
@@ -46,11 +49,15 @@ export function useCollection(): CollItem[] | undefined {
     for (const t of tastings) byWine.set(t.wineKey, [...(byWine.get(t.wineKey) ?? []), t]);
     const wants = new Set(vintages.filter((v) => v.want).map((v) => v.wineKey));
     const stock = new Map<string, number>();
-    const drinkBy = new Map<string, number>();
+    const drinkBy = new Map<string, { to: number; estimated: boolean }>();
+    const wineOf = new Map(wines.map((w) => [w.key, w]));
     for (const v of vintages) {
       if ((v.bottles ?? 0) <= 0) continue;
       stock.set(v.wineKey, (stock.get(v.wineKey) ?? 0) + v.bottles!);
-      if (v.drinkTo) drinkBy.set(v.wineKey, Math.min(drinkBy.get(v.wineKey) ?? Infinity, v.drinkTo));
+      const w = wineOf.get(v.wineKey);
+      const win = w ? windowFor(w, v) : null;
+      const had = drinkBy.get(v.wineKey);
+      if (win?.to && (!had || win.to < had.to)) drinkBy.set(v.wineKey, { to: win.to, estimated: win.estimated });
     }
     return wines
       .filter((w) => byWine.has(w.key) || wants.has(w.key) || stock.has(w.key))
@@ -59,7 +66,7 @@ export function useCollection(): CollItem[] | undefined {
         const vs = vintages.filter((v) => v.wineKey === w.key).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
         return {
           ...priceOf(vs),
-          w, tastings: ts, want: wants.has(w.key), bottles: stock.get(w.key) ?? 0, drinkBy: drinkBy.get(w.key) ?? null, rating: avg(ts.map((t) => t.rating)),
+          w, tastings: ts, want: wants.has(w.key), bottles: stock.get(w.key) ?? 0, drinkBy: drinkBy.get(w.key)?.to ?? null, drinkByEstimated: drinkBy.get(w.key)?.estimated ?? false, rating: avg(ts.map((t) => t.rating)),
           lastYear: ts[0]?.year ?? vs[0]?.year ?? null,
           last: [ts[0]?.date ?? "", vs[0]?.updatedAt ?? "", w.createdAt].sort().reverse()[0],
         };

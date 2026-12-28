@@ -90,9 +90,10 @@ export function WineList() {
       <Link key={f.w.key} to={`/wine/${encodeURIComponent(f.w.key)}${f.year ? `?v=${f.year}` : ""}`} className="list-row">
         <div className="bar" style={{ background: colourDot(f.w.type) }} />
         <div className="grow stack gap-4" style={{ minWidth: 0 }}>
-          <span className="ellipsis" dir="auto" style={{ fontWeight: 600 }}>{f.w.winery} {f.w.name}{f.year ? ` ${vintageLabel(f.year)}` : ""}</span>
-          <span className="tiny muted ellipsis">{[[f.w.region, countryName(f.w.country)].filter(Boolean).join(", "), f.w.type && tr(f.w.type), f.price].filter(Boolean).join(" · ")}</span>
-          {!s?.tasted && fit?.because[0] && <span className="tiny muted ellipsis" dir="auto">{becauseText(fit.because[0])}</span>}
+          <b><bdi>{f.w.winery}</bdi></b>
+          <span><bdi>{f.w.name}{f.year ? ` ${vintageLabel(f.year)}` : ""}</bdi></span>
+          <span className="tiny muted">{[[f.w.region, countryName(f.w.country)].filter(Boolean).join(", "), f.w.type && tr(f.w.type), f.price].filter(Boolean).join(" · ")}</span>
+          {!s?.tasted && fit?.because[0] && <span className="tiny muted"><bdi>{becauseText(fit.because[0])}</bdi></span>}
         </div>
         <div className="stack" style={{ alignItems: "flex-end", gap: 2, flexShrink: 0 }}>
           {s?.tasted && s.avg !== null ? <b className="gold">★ {num(s.avg)}</b>

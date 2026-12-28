@@ -56,7 +56,7 @@ export function WineRow({ item, isNew, mode = "all" }: { item: CollItem; isNew?:
         )}
         {item.drinkBy !== null && (() => {
           const tone = drinkTone(undefined, item.drinkBy)!;
-          return <span className="tiny" style={{ color: TONE_COLOUR[tone], fontWeight: tone === "ready" ? 400 : 600 }}>{tr("drink by {year}", { year: item.drinkBy })}</span>;
+          return <span className="tiny" style={{ color: TONE_COLOUR[tone], fontWeight: tone === "ready" ? 400 : 600 }}>{item.drinkByEstimated ? tr("usually by {year}", { year: item.drinkBy }) : tr("drink by {year}", { year: item.drinkBy })}</span>;
         })()}
       </div>
     </Link>

@@ -117,7 +117,7 @@ export function LabelCard({ item, isNew }: { item: CollItem; isNew?: boolean }) 
         )}
         {isNew && <span className="new-seal" aria-hidden="true">{tr("New")}</span>}
         {item.bottles > 0 && <span className="bottles-badge" aria-hidden="true">×{item.bottles}</span>}
-        {item.drinkBy !== null && <span className={`drink-tag ${drinkTone(undefined, item.drinkBy) ?? ""}`} aria-hidden="true">{tr("by {year}", { year: item.drinkBy })}</span>}
+        {item.drinkBy !== null && <span className={`drink-tag ${drinkTone(undefined, item.drinkBy) ?? ""}`} aria-hidden="true">{item.drinkByEstimated ? "~" : ""}{tr("by {year}", { year: item.drinkBy })}</span>}
         {item.rating !== null ? <span className="stamp" aria-hidden="true">{stampText(item.rating)}</span>
           : item.want ? <span className="stamp" aria-hidden="true" style={{ fontSize: 9 }}>{tr("try")}</span> : null}
       </div>

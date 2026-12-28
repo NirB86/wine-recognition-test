@@ -602,3 +602,7 @@ body.searching .feedback-tab { display: none; }
 .fit-box { grid-column: 1 / -1; }
 .fit-box b { font-size: 20px; }
 .start-list-link { display: flex; align-items: center; gap: 12px; margin-top: -8px; padding: 12px 16px; border: 1px solid var(--border-2); border-radius: 14px; background: var(--surface); color: var(--text); text-decoration: none; }
+.due-card { padding: 14px 16px; border: 1px solid var(--border-2); border-inline-start: 4px solid var(--gold); border-radius: 14px; background: var(--surface); }
+.due-card h2 { margin: 0; font-family: var(--serif, Fraunces, serif); font-size: 20px; }
+.due-row { display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding-top: 8px; border-top: 1px solid var(--border-2); }
+.due-later { align-self: flex-start; min-height: 36px; padding: 4px 0; background: none; border: 0; color: var(--gold); font: 600 12px/1.25 var(--sans, inherit); text-transform: none; letter-spacing: 0; text-align: start; cursor: pointer; }

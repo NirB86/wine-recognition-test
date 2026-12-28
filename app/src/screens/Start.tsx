@@ -1,6 +1,7 @@
 // Home: scan first, then the two halves of your wine life kept apart: the bottles in your cellar
 // (no stars until you taste one) and what you tasted lately (your stars). The rating glass is one
 // tap away. Drawn after the 28 Dec 2026 mockups.
+import { DueCard } from "../components/DueCard";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { CameraIcon, GearIcon, SearchIcon } from "../components/Icons";
@@ -83,6 +84,8 @@ export function Start() {
           </div>
         )}
 
+        <DueCard />
+
         {all.length > 0 && (
           <section className="stack gap-10" aria-labelledby="h-cellar">
             <div className="start-head">
@@ -123,8 +126,9 @@ export function Start() {
                 {tasted.slice(0, 3).map(({ i, t }) => (
                   <Link key={t.id} to={`/wine/${encodeURIComponent(i.w.key)}?v=${t.year}`} className="start-row">
                     <span className="stack grow" style={{ gap: 2, minWidth: 0 }}>
-                      <b className="ellipsis" dir="auto">{i.w.winery} {i.w.name}{t.year ? ` ${vintageLabel(t.year)}` : ""}</b>
-                      <span className="tiny muted ellipsis" dir="auto">{[fmtDate(t.date, { day: "numeric", month: "short" }), t.people && tr("with {who}", { who: t.people }), t.place].filter(Boolean).join(" · ")}</span>
+                      <b><bdi>{i.w.winery}</bdi></b>
+                      <span><bdi>{i.w.name}{t.year ? ` ${vintageLabel(t.year)}` : ""}</bdi></span>
+                      <span className="tiny muted"><bdi>{[fmtDate(t.date, { day: "numeric", month: "short" }), t.people && tr("with {who}", { who: t.people }), t.place].filter(Boolean).join(" · ")}</bdi></span>
                     </span>
                     <b className="gold" style={{ whiteSpace: "nowrap" }}>★ {num(t.rating)}</b>
                   </Link>

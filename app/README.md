@@ -195,6 +195,19 @@ The numbers above come from catalogue photos. To see how it does in real life:
 - **Claude reading:** built but off, and not measured on real photos.
 - **Two-phone sync test:** `tests/sync-e2e.cjs` (now with a currency step) needs Docker and a local Supabase.
 
+### Drink-window alerts (28 Dec 2026)
+
+- `src/lib/drinkWindow.ts`: the usual best years of a bottle from its style, grapes, region, name
+  (Reserve, Grand Cru, Vintage Port…) and vintage, e.g. Sauvignon Blanc 0-3 years, Cabernet 3-12,
+  Barolo 6-20, vintage port 10-40. Always shown as an estimate; years you set yourself come first.
+  No estimate for non-vintage wines.
+- Home shows **Time to open** (`src/components/DueCard.tsx`) for bottles you own that are past their
+  window or in its last year, with "Remind me next month" (kept on the phone). The wine page shows the
+  usual years; cellar lists show "usually by {year}".
+- The count goes on the app icon (Badging API) where the phone supports it. On iPhone that needs the
+  notification permission, asked only from a button on the card in the installed app. Alerts appear when
+  the app is opened; sending them while it is closed would need a push server, which the app doesn't have.
+
 ### Wine lists and "your style" (28 Dec 2026)
 
 - **Scan a wine list** (`#/list`, from Home and More): photograph a restaurant's list. The phone reads it

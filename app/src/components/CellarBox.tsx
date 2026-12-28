@@ -1,5 +1,6 @@
 // "In your cellar": bottles owned of one vintage, with price, shop, drinking window and, for the
 // want list, who recommended it. Shown on the wine's page for the vintage that is selected.
+import { usualWindow } from "../lib/drinkWindow";
 import { useExtras } from "../lib/extras";
 import { useState } from "react";
 import { changeBottles, ensureVintage, ensureWine } from "../lib/db";
@@ -51,8 +52,12 @@ export function CellarBox({ w, year, v, onPickVintage }: { w: AnyWine; year: num
     );
   }
 
-  const window = drinkWindow(v);
-  const tone = drinkTone(v?.drinkFrom, v?.drinkTo);
+  // your own window, else the usual one for the style and vintage (marked as an estimate)
+  const usual = !v?.drinkFrom && !v?.drinkTo && n > 0 ? usualWindow(w, year) : null;
+  const shownV = usual ? { drinkFrom: usual.from, drinkTo: usual.to } : v;
+  // with the usual years shown below, "Ready to drink" alone (not "drink by" twice)
+  const window = drinkWindow(usual && drinkTone(usual.from, usual.to) === "ready" ? { drinkFrom: usual.from } : shownV);
+  const tone = drinkTone(shownV?.drinkFrom, shownV?.drinkTo);
   const facts = [
     v?.price ? tr("{price} a bottle", { price: money(v.price) }) : "",
     v?.shop ? (n > 0 ? tr("from {shop}", { shop: iso(v.shop) }) : tr("seen at {shop}", { shop: iso(v.shop) })) : "",
@@ -76,6 +81,7 @@ export function CellarBox({ w, year, v, onPickVintage }: { w: AnyWine; year: num
       {(window || facts) && (
         <div className="stack gap-2">
           {window && tone && <span className="small" style={{ fontWeight: 600, color: TONE_COLOUR[tone] }}>{window}</span>}
+          {usual && <span className="tiny muted">{tr("Usually best {from}–{to}, for the style and vintage (our estimate)", { from: usual.from, to: usual.to })}</span>}
           {facts && <span className="tiny muted">{facts}</span>}
         </div>
       )}
@@ -89,7 +95,7 @@ export function CellarBox({ w, year, v, onPickVintage }: { w: AnyWine; year: num
           <button className="chip add" style={{ minHeight: 40 }} onClick={() => setEdit(true)}>{tr("+ Where bought, price")}</button>
         )}
         {n > 0 && !v?.drinkTo && (
-          <button className="chip add" style={{ minHeight: 40 }} onClick={() => setEdit(true)}>{tr("+ Drink by year")}</button>
+          <button className="chip add" style={{ minHeight: 40 }} onClick={() => setEdit(true)}>{usual ? tr("Set your own years") : tr("+ Drink by year")}</button>
         )}
       </div>
       {edit && <BottleDetails w={w} year={year} v={v} onClose={() => setEdit(false)} />}
