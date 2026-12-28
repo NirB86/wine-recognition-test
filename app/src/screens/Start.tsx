@@ -1,6 +1,5 @@
-// Home: scan first, then the two halves of your wine life kept apart: the bottles in your cellar
-// (no stars until you taste one) and what you tasted lately (your stars). The rating glass is one
-// tap away. Drawn after the 28 Dec 2026 mockups.
+// Home: one big Scan button, two shortcuts (wine list, dinner), then your last three wines.
+// Everything else is under My wines and Me. Simplified 28 Dec 2026 (direction A).
 import { readQuiz } from "../lib/quiz";
 import { DueCard } from "../components/DueCard";
 import { useState } from "react";
@@ -9,13 +8,9 @@ import { CameraIcon, GearIcon, SearchIcon } from "../components/Icons";
 import { LogoMark, Wordmark } from "../components/Logo";
 import { SavedBanner } from "../components/SavedBanner";
 import { UnsavedScan } from "../components/UnsavedScan";
-import { Bottle } from "./GlassHome";
 import { useCollection, type CollItem } from "./Collection";
-import { glassFor, liquidColour } from "../lib/glass";
-import { nextToOpen } from "../lib/nextToOpen";
-import { serving } from "../lib/serving";
 import { dropShared, readShared } from "../lib/sharedInbox";
-import { fmtDate, num, plural, tr } from "../lib/i18n";
+import { num, plural, tr } from "../lib/i18n";
 import { vintageLabel } from "../lib/types";
 
 const wineLink = (i: CollItem) => `/wine/${encodeURIComponent(i.w.key)}${i.lastYear !== null ? `?v=${i.lastYear}` : ""}`;
@@ -25,11 +20,8 @@ export function Start() {
   const items = useCollection();
   const [shared, setShared] = useState(readShared);
   const all = items ?? [];
-  const cellar = all.filter((i) => i.bottles > 0).sort((a, b) => b.last.localeCompare(a.last));
-  const bottles = cellar.reduce((n, i) => n + i.bottles, 0);
-  const tasted = all.flatMap((i) => i.tastings.map((t) => ({ i, t }))).sort((a, b) => b.t.date.localeCompare(a.t.date) || (b.t.createdAt ?? "").localeCompare(a.t.createdAt ?? ""));
-  const next = nextToOpen(cellar.map((i) => ({ ...i, key: i.w.key })));
-  const nextTemp = next ? serving({ type: next.item.w.type, grapes: next.item.w.grapes ?? [], name: next.item.w.name, region: next.item.w.region }).temp.c : "";
+  // Your last wines: tasted or kept, newest first (one list, not two).
+  const recent = [...all].sort((a, b) => b.last.localeCompare(a.last)).slice(0, 3);
   const share = shared.find((s) => !all.some((i) => i.w.key === s.key));
 
   return (
@@ -46,13 +38,16 @@ export function Start() {
       <UnsavedScan />
 
       <div className="start-body">
-        <button className="start-scan" onClick={() => nav("/capture")}>
-          <span className="start-scan-icon" aria-hidden="true"><CameraIcon s={28} /></span>
-          <span className="stack" style={{ gap: 2, textAlign: "start" }}>
-            <span className="start-scan-title">{tr("Scan a bottle")}</span>
-            <span className="start-scan-sub">{tr("Point at the label. We find the wine.")}</span>
-          </span>
+        <button className="start-hero" onClick={() => nav("/capture")}>
+          <span className="start-hero-icon" aria-hidden="true"><CameraIcon s={44} /></span>
+          <span className="start-hero-title">{tr("Scan a bottle")}</span>
+          <span className="start-hero-sub">{tr("Point at the label. We find the wine.")}</span>
         </button>
+
+        <div className="start-also">
+          <Link to="/list">{tr("Wine list")}</Link>
+          <Link to="/pair">{tr("Dinner")}</Link>
+        </div>
 
         {items && !readQuiz() && all.filter((i) => i.rating !== null).length < 3 && (
           <Link to="/quiz" className="start-quiz">
@@ -62,38 +57,6 @@ export function Start() {
             </span>
             <span aria-hidden="true" style={{ marginInlineStart: "auto", fontSize: 20 }}>›</span>
           </Link>
-        )}
-
-        <Link to="/list" className="start-list-link">
-          <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" style={{ flexShrink: 0, color: "var(--gold)" }}>
-            <rect x="4" y="2.5" width="18" height="21" rx="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
-            <path d="M8 8h10M8 12h10M8 16h7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-          </svg>
-          <span className="stack" style={{ gap: 1 }}>
-            <b>{tr("At a restaurant? Scan the wine list")}</b>
-            <span className="tiny muted">{tr("See what you've tasted, and what fits your taste")}</span>
-          </span>
-          <span aria-hidden="true" style={{ marginInlineStart: "auto" }}>›</span>
-        </Link>
-        <Link to="/pair" className="start-list-link">
-          <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" style={{ flexShrink: 0, color: "var(--gold)" }}>
-            <circle cx="13" cy="14" r="8.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
-            <circle cx="13" cy="14" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.2" />
-            <path d="M2.5 4v6M1 4v3.5a1.5 1.5 0 003 0V4M24 4c-1.5 1-2 3-2 5h2v8" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-          </svg>
-          <span className="stack" style={{ gap: 1 }}>
-            <b>{tr("What to open with dinner?")}</b>
-            <span className="tiny muted">{tr("Type the dish, see which of your bottles fit")}</span>
-          </span>
-          <span aria-hidden="true" style={{ marginInlineStart: "auto" }}>›</span>
-        </Link>
-
-        {items && all.length === 0 && (
-          <div className="stack gap-10">
-            <p style={{ fontSize: 16, lineHeight: 1.45, margin: 0 }}>{tr("Find a wine to see if you've had it, then rate it so you remember.")}</p>
-            <Link to="/wines?search=1" className="btn">{tr("Type a name")}</Link>
-            <Link to="/glass" className="small">{tr("New to wine? Try the practice glass")}</Link>
-          </div>
         )}
 
         {share && (
@@ -109,61 +72,34 @@ export function Start() {
 
         <DueCard />
 
-        {all.length > 0 && (
-          <section className="stack gap-10" aria-labelledby="h-cellar">
-            <div className="start-head">
-              <h2 id="h-cellar">{tr("In your cellar")}</h2>
-              <Link to="/wines?tab=cellar">{bottles ? `${plural(bottles, "1 bottle", "{n} bottles")} ›` : tr("Open")}</Link>
-            </div>
-            {cellar.length ? (
-              <>
-                <div className="start-shelf">
-                  {cellar.slice(0, 4).map((i) => (
-                    <Link key={i.w.key} to={wineLink(i)} className="start-bottle" aria-label={`${i.w.winery} ${i.w.name}, ${plural(i.bottles, "1 bottle", "{n} bottles")}`}>
-                      <Bottle kind={glassFor(i.w.type, i.w.grapes)} colour={liquidColour(i.w.type, i.w.grapes)} />
-                      <span className="start-bottle-name" dir="auto">{i.w.winery}<br />{i.w.name}</span>
-                      <span className="tiny muted">×{i.bottles}</span>
-                    </Link>
-                  ))}
-                </div>
-                {next && (
-                  <p className="small muted" style={{ margin: 0 }} dir="auto">{tr("Open next:")}{" "}
-                    <Link to={wineLink(next.item)} style={{ color: "var(--text)", fontWeight: 700 }}>{next.item.w.winery} {next.item.w.name}</Link>
-                    {nextTemp ? `, ${nextTemp}` : ""}</p>
-                )}
-              </>
-            ) : (
-              <p className="start-empty small">{tr("No bottles yet. Scanned a bottle you own? On its page, tap + to put it in your cellar.")}</p>
-            )}
-          </section>
+        {items && all.length === 0 && (
+          <div className="stack gap-10">
+            <p style={{ fontSize: 16, lineHeight: 1.45, margin: 0 }}>{tr("Find a wine to see if you've had it, then rate it so you remember.")}</p>
+            <Link to="/wines?search=1" className="btn">{tr("Type a name")}</Link>
+          </div>
         )}
 
-        {all.length > 0 && (
-          <section className="stack gap-8" aria-labelledby="h-tasted">
+        {recent.length > 0 && (
+          <section className="stack gap-10" aria-labelledby="h-recent">
             <div className="start-head">
-              <h2 id="h-tasted">{tr("Recently tasted")}</h2>
-              {tasted.length > 0 && <Link to="/collection">{tr("All {n}", { n: tasted.length })} ›</Link>}
+              <h2 id="h-recent">{tr("Your last wines")}</h2>
+              <Link to="/wines">{tr("See all {n}", { n: all.length })} ›</Link>
             </div>
-            {tasted.length ? (
-              <div className="start-list">
-                {tasted.slice(0, 3).map(({ i, t }) => (
-                  <Link key={t.id} to={`/wine/${encodeURIComponent(i.w.key)}?v=${t.year}`} className="start-row">
-                    <span className="stack grow" style={{ gap: 2, minWidth: 0 }}>
-                      <b><bdi>{i.w.winery}</bdi></b>
-                      <span><bdi>{i.w.name}{t.year ? ` ${vintageLabel(t.year)}` : ""}</bdi></span>
-                      <span className="tiny muted"><bdi>{[fmtDate(t.date, { day: "numeric", month: "short" }), t.people && tr("with {who}", { who: t.people }), t.place].filter(Boolean).join(" · ")}</bdi></span>
-                    </span>
-                    <b className="gold" style={{ whiteSpace: "nowrap" }}>★ {num(t.rating)}</b>
-                  </Link>
-                ))}
-              </div>
-            ) : (
-              <p className="start-empty small">{tr("Nothing rated yet. Drinking a wine? Open it and tap Taste & rate.")}</p>
-            )}
+            <div className="start-list">
+              {recent.map((i) => (
+                <Link key={i.w.key} to={wineLink(i)} className="start-row">
+                  <span className="stack grow" style={{ gap: 2, minWidth: 0 }}>
+                    <b><bdi>{i.w.winery}</bdi></b>
+                    <span><bdi>{i.w.name}{i.lastYear ? ` ${vintageLabel(i.lastYear)}` : ""}</bdi></span>
+                  </span>
+                  {i.rating !== null
+                    ? <b className="gold" style={{ whiteSpace: "nowrap" }}>★ {num(i.rating)}</b>
+                    : i.bottles > 0 ? <span className="small muted" style={{ whiteSpace: "nowrap" }}>{plural(i.bottles, "1 bottle", "{n} bottles")}</span> : null}
+                </Link>
+              ))}
+            </div>
           </section>
         )}
-
-        {all.length > 0 && <Link to="/glass" className="small" style={{ alignSelf: "center" }}>{tr("Rate with the glass: swirl, then pour")}</Link>}
       </div>
     </div>
   );

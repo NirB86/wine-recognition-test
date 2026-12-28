@@ -195,6 +195,14 @@ The numbers above come from catalogue photos. To see how it does in real life:
 - **Claude reading:** built but off, and not measured on real photos.
 - **Two-phone sync test:** `tests/sync-e2e.cjs` (now with a currency step) needs Docker and a local Supabase.
 
+### Simpler screens (28 Dec 2026)
+
+Three tabs with icons: **Home** (one big Scan button, Wine list and Dinner shortcuts, your last three
+wines), **My wines** (cellar, tasted, want to try) and **Me** (taste profile, quiz, map, settings). The
+wine page leads with your answer, your cellar and your tastings; serving, about the wine, similar wines
+and share/buy/remove are folded one line each. Every wine page has a Home button, and the app is
+portrait only.
+
 ### Taste quiz (28 Dec 2026)
 
 `#/quiz` (Home for new users until they've rated 3 wines, Taste profile, More). Five everyday questions

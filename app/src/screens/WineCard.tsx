@@ -218,6 +218,7 @@ export function WineCard() {
   const vq = picked !== null ? `?v=${picked}` : "";
   const vintage = vintages.find((v) => v.year === year);
   const labelId = vintage?.labelPhotoId ?? (w as { labelPhotoId?: string }).labelPhotoId;
+  const serveLine = (() => { try { return serving({ type: w.type, grapes: w.grapes ?? [], name: w.name, region: w.region, body: (w as WineEntry).body }).temp.c; } catch { return ""; } })();
   const style = [(w as WineEntry).body && tr((w as WineEntry).body!), w.type && tr(w.type)].filter(Boolean).join(" · ");
   const food = (w as WineEntry).food ?? [];
   const buy = `https://www.google.com/search?q=${encodeURIComponent(`${w.winery} ${w.name} ${year ? vintageLabel(year) : ""} buy`.trim())}`;
@@ -247,7 +248,7 @@ export function WineCard() {
   return (
     <div className="screen">
       <div style={{ position: "relative" }}>
-        <RegionHero theme={theme} height={230} />
+        <RegionHero theme={theme} height={170} />
         <button onClick={() => exit("back")} className="icon-btn" aria-label={tr("Back")}
           style={{ position: "absolute", top: "calc(16px + env(safe-area-inset-top))", insetInlineEnd: 16 }}><BackIcon /></button>
         <button onClick={() => labelRef.current?.click()} aria-label={labelId ? tr("Replace label photo") : tr("Add a label photo")}
@@ -302,12 +303,40 @@ export function WineCard() {
         {(stored || picked !== null) && <div id="cellar-box" />}
         {(stored || picked !== null) && <CellarBox w={w} year={year} v={vintage} onPickVintage={() => setPickVintage(true)} />}
 
-        <EstimateNote e={w.estimated} />
-        <div id="serve">
+        {tastings.length > 0 && (
+          <div className="stack gap-10">
+            <h2 className="rule-head">{tr("Your tastings")}</h2>
+            <div className="card stack gap-10" style={{ paddingTop: 6 }}>
+              {tastings.map((t) => (
+                <Link key={t.id} to={`/wine/${encodeURIComponent(key)}/taste?v=${t.year}&id=${t.id}`} style={{ color: "inherit" }}>
+                  <TastingLine t={t} showYear />
+                  {(t.people || t.food || t.aromas.length > 0) && (
+                    <p className="tiny muted" style={{ marginTop: 4 }}>
+                      {[t.people && tr("With {people}", { people: t.people }), t.food, t.aromas.slice(0, 4).map((a) => tr(a)).join(", ")].filter(Boolean).join(" · ")}
+                    </p>
+                  )}
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Everything else stays folded: open what you need. */}
+        <div className="wfolds">
+          <details className="wfold" id="serve">
+            <summary><span><b>{tr("Serve")}</b>{serveLine ? <span className="muted"> · <bdi dir="ltr">{serveLine}</bdi></span> : null}</span></summary>
+            <div className="wfold-body">
+        <div>
           <ServeGuide wine={{ type: w.type, grapes: w.grapes ?? [], body: (w as WineEntry).body, acidity: (w as WineEntry).acidity,
-            abv: w.abv, food, year, name: w.name, region: w.region }} />
+            abv: w.abv, food, year, name: w.name, region: w.region }} bare />
         </div>
 
+            </div>
+          </details>
+          <details className="wfold">
+            <summary><span><b>{tr("About this wine")}</b><span className="muted"> · {tr("grape, region, map")}</span></span></summary>
+            <div className="wfold-body stack gap-22">
+        <EstimateNote e={w.estimated} />
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 1, background: "var(--border)", borderRadius: 0, overflow: "hidden" }}>
           <Fact k="Grape" v={w.grapes?.length ? w.grapes.slice(0, 2).join(", ") + (w.grapes.length > 2 ? "…" : "") : "—"} />
           <Fact k="Style" v={style || "—"} />
@@ -334,26 +363,17 @@ export function WineCard() {
           </Link>
         )}
 
-        {tastings.length > 0 && (
-          <div className="stack gap-10">
-            <h2 className="rule-head">{tr("Your tastings")}</h2>
-            <div className="card stack gap-10" style={{ paddingTop: 6 }}>
-              {tastings.map((t) => (
-                <Link key={t.id} to={`/wine/${encodeURIComponent(key)}/taste?v=${t.year}&id=${t.id}`} style={{ color: "inherit" }}>
-                  <TastingLine t={t} showYear />
-                  {(t.people || t.food || t.aromas.length > 0) && (
-                    <p className="tiny muted" style={{ marginTop: 4 }}>
-                      {[t.people && tr("With {people}", { people: t.people }), t.food, t.aromas.slice(0, 4).map((a) => tr(a)).join(", ")].filter(Boolean).join(" · ")}
-                    </p>
-                  )}
-                </Link>
-              ))}
             </div>
-          </div>
-        )}
-
-        {!justSaved && likeBlock}
-
+          </details>
+          {!justSaved && (
+            <details className="wfold">
+              <summary><span><b>{tr("Similar wines")}</b><span className="muted"> · {tr("if you liked this")}</span></span></summary>
+              <div className="wfold-body">{likeBlock}</div>
+            </details>
+          )}
+          <details className="wfold">
+            <summary><span><b>{tr("Share, buy, remove")}</b></span></summary>
+            <div className="wfold-body stack gap-10">
         <button className="btn" onClick={() => setSharing(true)}><ShareIcon s={16} /> {tr("Share with a friend")}</button>
         {sharing && (() => {
           const mineT = tastings.filter((t) => year === null || t.year === year).sort((a, b) => b.date.localeCompare(a.date)).find((t) => t.rating > 0);
@@ -370,6 +390,9 @@ export function WineCard() {
             <button className="btn link" style={{ color: "var(--danger)" }} onClick={() => setAskRemove(true)}>{tr("Remove from my cellar")}</button>
           </div>
         )}
+            </div>
+          </details>
+        </div>
         {merging && (
           <MergeWine fromKey={w.key} fromName={`${w.winery} ${w.name}`} onClose={() => setMerging(false)}
             onDone={(k) => { setMerging(false); nav(`/wine/${encodeURIComponent(k)}`, { replace: true }); }} />
@@ -440,7 +463,7 @@ function WineStatus({ w, year, tastings, vintages, controls }: { w: AnyWine; yea
   const fit = useFit({ key: w.key, type: w.type, grapes: w.grapes, country: w.country, region: w.region });
   return (
     <div className="wine-status" role="group" aria-label={tr("You and this wine")}>
-      <div className="wine-status-box">
+      {controls && <div className="wine-status-box">
         <span className="caps">{tr("Your cellar")}</span>
         <b style={{ color: bottles ? "var(--green)" : "var(--text)" }}>{bottles ? plural(bottles, "1 bottle", "{n} bottles") : tr("None")}</b>
         {controls ? (
@@ -450,7 +473,7 @@ function WineStatus({ w, year, tastings, vintages, controls }: { w: AnyWine; yea
           </div>
         ) : <button className="btn link tiny" style={{ height: 36, padding: 0, alignSelf: "flex-start" }}
           onClick={() => document.getElementById("cellar-box")?.scrollIntoView({ behavior: "smooth", block: "center" })}>{tr("Change below")}</button>}
-      </div>
+      </div>}
       <div className="wine-status-box">
         <span className="caps">{tr("Your rating")}</span>
         {r !== null ? <b className="gold">★ {num(r)}</b> : <b>{tr("Not tasted yet")}</b>}

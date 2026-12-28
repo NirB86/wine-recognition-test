@@ -1,4 +1,4 @@
-// More: everything beyond "my wines" and "my tastings", one tap away and out of the way.
+// Me: your taste, then everything else, one tap away and out of the way. Wine list and dinner are on Home.
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronIcon } from "../components/Icons";
@@ -7,12 +7,11 @@ import { InstallHelp } from "../components/InstallTip";
 import { tk, tr } from "../lib/i18n";
 
 const ROWS: [string, string, string][] = [
-  ["/quiz", tk("Taste quiz"), tk("Five quick questions: which wines will you like?")],
-  ["/pair", tk("Food and wine"), tk("Type the dish, see which of your bottles fit")],
-  ["/list", tk("Scan a wine list"), tk("At a restaurant: what you've tasted, and what fits your taste")],
-  ["/map", tk("Map"), tk("Where your wines come from")],
   ["/profile", tk("Taste profile"), tk("What you like, by grape, country and style")],
+  ["/quiz", tk("Taste quiz"), tk("Five quick questions: which wines will you like?")],
+  ["/map", tk("Map"), tk("Where your wines come from")],
   ["/find", tk("Find by style"), tk("Browse by colour, country and grape")],
+  ["/glass", tk("Practice glass"), tk("Rate by swirling a glass")],
   ["/settings#friends", tk("Friends and sharing"), tk("Invite friends, see their ratings")],
   ["/settings", tk("Settings"), tk("Account, language, backup")],
 ];
@@ -22,7 +21,7 @@ export function More() {
   const [install, setInstall] = useState(false);
   return (
     <div className="screen with-nav">
-      <div className="pad top"><h1 className="display" style={{ fontSize: 32 }}>{tr("More")}</h1></div>
+      <div className="pad top"><h1 className="display" style={{ fontSize: 32 }}>{tr("Me")}</h1></div>
       <div className="pad stack" style={{ paddingTop: 12 }}>
         <div className="list">
           {ROWS.map(([to, title, sub]) => (

@@ -54,13 +54,13 @@ const typeSearch = async (text) => {
     if (await guide.count()) throw new Error('guide shown again');
   });
 
-  await step('home: scan first, then cellar and tastings', async () => {
+  await step('home: one big scan button, three tabs', async () => {
     await page.goto(BASE);
     await page.getByRole('heading', { name: 'Home', exact: true }).waitFor();
     await page.getByRole('button', { name: /Scan a bottle/ }).first().waitFor();
     await page.getByRole('link', { name: 'Type a name' }).waitFor();
-    // the centre of the tab bar is the camera
-    await page.locator('.nav a.nav-scan').waitFor();
+    // three tabs: Home, My wines, Me
+    for (const t of ['Home', 'My wines', 'Me']) await page.locator('.nav').getByRole('link', { name: t, exact: true }).waitFor();
     await page.screenshot({ path: S + '00b-home-new.png' });
   });
 
@@ -91,11 +91,11 @@ const typeSearch = async (text) => {
     await page.getByText("Find a wine to see if you've had it").waitFor();
   });
 
-  await step('More tab, feedback, install help', async () => {
+  await step('Me tab, feedback, install help', async () => {
     let sent = null;
     await page.route('**/rest/v1/feedback*', (r) => { sent = r.request().postDataJSON(); r.fulfill({ status: 201, body: '' }); });
-    await page.getByRole('link', { name: 'More' }).click();
-    await page.getByRole('heading', { name: 'More' }).waitFor();
+    await page.locator('.nav').getByRole('link', { name: 'Me', exact: true }).click();
+    await page.getByRole('heading', { name: 'Me' }).waitFor();
     for (const t of ['Map', 'Taste profile', 'Friends and sharing', 'Settings']) await page.getByRole('link', { name: new RegExp(t) }).waitFor();
     await page.screenshot({ path: S + '01b-more.png' });
     await page.getByRole('button', { name: /Put Cépage on your home screen/ }).click();
@@ -208,9 +208,8 @@ const typeSearch = async (text) => {
   });
 
   await step('same vintage → tasted this vintage', async () => {
-    // home: no bottles yet, so the cellar says how to add one; the tasting is under Recently tasted
+    // home: the tasting is under Your last wines, with its stars
     await page.goto(BASE + '#/');
-    await page.getByText('No bottles yet.', { exact: false }).waitFor();
     await page.locator('.start-row', { hasText: 'Origem Merlot' }).getByText('★ 4').waitFor();
     await page.screenshot({ path: S + '05d-home-tasted.png' });
     // My wines: no bottles, so it opens on Tasted; the latest wine has a NEW tag
@@ -222,7 +221,6 @@ const typeSearch = async (text) => {
     await page.waitForURL(/#\/wine\//);
     const status = page.getByRole('group', { name: 'You and this wine' });
     await status.getByText('★ 4').waitFor();
-    await status.getByText('None', { exact: true }).waitFor(); // no bottles: stars came from the tasting only
     await page.getByRole('group', { name: 'Vintage' }).getByRole('button', { name: /^2019/ }).click();
     await status.getByText('1 tasting').waitFor();
     await page.screenshot({ path: S + '06-result-tasted.png' });
@@ -328,6 +326,7 @@ const typeSearch = async (text) => {
     await page.getByRole('button', { name: 'Add “Chenin Blanc”' }).click();
     await page.getByRole('button', { name: 'Save changes' }).click();
     await page.getByText('Edit details').waitFor();
+    await page.locator('details.wfold summary', { hasText: 'About this wine' }).click(); // grapes are folded under About this wine
     await page.getByText('Chenin Blanc').first().waitFor();
     await page.screenshot({ path: S + '12b-private-edited.png' });
   });
@@ -446,10 +445,9 @@ const typeSearch = async (text) => {
     await page.locator('.wine-row', { hasText: 'Origem Merlot' }).getByText('you gave it ★ 4').waitFor();
     await page.getByRole('button', { name: 'Labels', exact: true }).click();
     if (await page.getByLabel('Sort the wall').count()) throw new Error('sort shown for a single wine');
-    // home: the bottles on the cellar shelf, and one to open next with its serving temperature
+    // home: the wine under Your last wines, with its stars
     await page.goto(BASE + '#/');
-    await page.locator('.start-bottle', { hasText: 'Origem Merlot' }).getByText('×2').waitFor();
-    await page.getByText(/Open next:.*Origem Merlot.*°C/).waitFor();
+    await page.locator('.start-row', { hasText: 'Origem Merlot' }).getByText('★ 4').waitFor();
     await page.screenshot({ path: S + '18-home-cellar.png' });
     await page.goto(BASE + '#/wines');
     // Drink by: this year makes it "drink soon" on the wine page, the wall and the filter.
@@ -521,6 +519,7 @@ const typeSearch = async (text) => {
     await page.getByText('Origem Merlot').first().click();
     await page.waitForURL(/#\/wine\/[^/?]+(\?.*)?$/);
     await page.evaluate(() => { window.__copied = ''; navigator.share = undefined; navigator.clipboard.writeText = (t) => { window.__copied = t; return Promise.resolve(); }; });
+    await page.getByText('Share, buy, remove').click(); // folded on the wine page
     await page.getByRole('button', { name: 'Share with a friend' }).click();
     const sheet = page.getByRole('dialog', { name: 'Share with a friend' });
     if (!(await sheet.getByRole('checkbox', { name: 'Include my stars and a note' }).isChecked())) throw new Error('stars should be included');
@@ -622,6 +621,7 @@ const typeSearch = async (text) => {
   await step('remove a wine from the cellar', async () => {
     await page.goto(BASE + '#/collection');
     await page.getByText('Domaine Imaginaire Cuvee Zzyzx').first().click();
+    await page.getByText('Share, buy, remove').click(); // folded on the wine page
     await page.getByRole('button', { name: 'Remove from my cellar' }).click();
     await page.locator('.sheet').getByRole('button', { name: 'Remove from my cellar' }).click();
     await page.getByRole('heading', { name: 'My wines' }).waitFor();
@@ -647,6 +647,7 @@ const typeSearch = async (text) => {
   await step('merge a duplicate wine', async () => {
     await page.goto(BASE + '#/collection');
     await page.getByText('Origem Merlot').first().click();
+    await page.getByText('Share, buy, remove').click(); // folded on the wine page
     await page.getByRole('button', { name: 'Merge with another wine' }).click();
     await page.getByLabel('Search for the wine it duplicates').fill('casa valduga terroir merlot');
     await page.getByRole('button', { name: /Terroir Merlot/ }).first().click();
@@ -662,7 +663,7 @@ const typeSearch = async (text) => {
   await step('wine list: a photo of a restaurant list finds its wines', async () => {
     // tests/fixtures/wine-list.jpg is drawn from wine-list.html: 7 English wines, 3 Hebrew, one made-up
     await page.goto(BASE + '#/'); await page.waitForTimeout(800);
-    await page.getByRole('link', { name: /Scan the wine list/ }).click();
+    await page.getByRole('link', { name: 'Wine list', exact: true }).click();
     await page.waitForURL(/#\/list/);
     await page.setInputFiles('input[type=file]:not([capture])', path.join(__dirname, 'fixtures', 'wine-list.jpg'));
     await page.locator('.list-row').first().waitFor({ timeout: 180000 });
@@ -685,7 +686,7 @@ const typeSearch = async (text) => {
 
   await step('food and wine: a typed dish is read and paired', async () => {
     await page.goto(BASE + '#/'); await page.waitForTimeout(800);
-    await page.getByRole('link', { name: /What to open with dinner/ }).click();
+    await page.getByRole('link', { name: 'Dinner', exact: true }).click();
     await page.waitForURL(/#\/pair/);
     await page.fill('#dish', 'sushi');
     await page.getByText('Seafood and sushi', { exact: true }).waitFor();
