@@ -116,18 +116,26 @@ export function WineList() {
           <h1 className="display" style={{ fontSize: 30, lineHeight: 1.1 }}>{tr("Scan a wine list")}</h1>
         </div>
       </div>
-      <div className="pad stack gap-14" style={{ paddingTop: 12, paddingBottom: 32 }}>
+      <div className="pad stack" style={{ gap: state ? 14 : 24, paddingTop: 16, paddingBottom: 32 }}>
         {state === "" && (
           <>
-            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.45 }}>{tr("Photograph the wine list. We show the wines on it you've tasted, with your stars, and how well the others fit your taste.")}</p>
+            <p style={{ margin: "4px 0 0", fontSize: 16, lineHeight: 1.5 }}>{tr("A long wine list, and no idea what to order? Take one photo and let Corkino read it for you.")}</p>
+            <section className="wl-why" aria-label={tr("What you get")}>
+              <h2 className="wl-why-title">{tr("What you get")}</h2>
+              <ol className="wl-steps">
+                <li><b>{tr("The wines you already know")}</b><span>{tr("Tasted before? You see your own stars next to it.")}</span></li>
+                <li><b>{tr("Your best match")}</b><span>{tr("Each new wine gets a score for how well it fits your taste.")}</span></li>
+                <li><b>{tr("No guessing, no embarrassment")}</b><span>{tr("Order with confidence, even from a list you can't pronounce.")}</span></li>
+              </ol>
+            </section>
             {!enoughRated && <p className="small muted" style={{ margin: 0 }}>{tr("To see how well each wine fits you, rate 3 wines or")}{" "}<Link to="/quiz">{tr("take the 30-second taste quiz")}</Link>.</p>}
-            <span className="tiny muted">{tr("Tip: one page at a time, flat, in good light. Read on your phone; nothing is saved.")}</span>
           </>
         )}
         <div className="row gap-8">
           <button className="btn primary" style={{ flex: 1 }} onClick={() => camRef.current?.click()} disabled={state === "reading"}><CameraIcon s={18} /> {state ? tr("Another photo") : tr("Take a photo")}</button>
           <button className="btn" style={{ flex: 1 }} onClick={() => fileRef.current?.click()} disabled={state === "reading"}>{tr("Choose a photo")}</button>
         </div>
+        {state === "" && <span className="small muted" style={{ textAlign: "center" }}>{tr("Tip: one page at a time, flat, in good light. Read on your phone; nothing is saved.")}</span>}
         <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { read(e.target.files?.[0]); e.target.value = ""; }} />
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { read(e.target.files?.[0]); e.target.value = ""; }} />
 

@@ -29,9 +29,9 @@ export function TonightButton({ items, className = "start-tonight", children }: 
               <span className="tiny muted">{plural(p.item.bottles, "1 bottle", "{n} bottles")}{picks.length > 1 ? ` · ${tr("{a} of {b}", { a: (at % picks.length) + 1, b: picks.length })}` : ""}</span>
             </div>
             <Link className="btn primary" to={`/wine/${encodeURIComponent(p.item.w.key)}${p.item.stockYear ? `?v=${p.item.stockYear}` : ""}`} onClick={() => setOpen(false)}>{tr("Open this one")}</Link>
-            <div className="row gap-8">
-              {picks.length > 1 && <button className="btn" style={{ flex: 1 }} onClick={() => setAt((n) => n + 1)}>{tr("Another")}</button>}
-              <Link className="btn" style={{ flex: 1 }} to="/pair" onClick={() => setOpen(false)}>{tr("Cooking something? Pair it")}</Link>
+            <div className="row gap-8" style={{ alignItems: "stretch" }}>
+              {picks.length > 1 && <button className="btn" style={{ flex: 1, height: "auto", minHeight: 52 }} onClick={() => setAt((n) => n + 1)}>{tr("Another")}</button>}
+              <Link className="btn" style={{ flex: 1, height: "auto", minHeight: 52, paddingBlock: 8, textAlign: "center", lineHeight: 1.2 }} to="/pair" onClick={() => setOpen(false)}>{tr("Pair with food")}</Link>
             </div>
           </div>
         </Sheet>

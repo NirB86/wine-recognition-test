@@ -961,3 +961,13 @@ h1.display { font-size: 28px !important; line-height: 1.15 !important; }
 [dir="rtl"] .privacy[open] .privacy-chev { transform: rotate(-90deg); }
 .privacy-list { margin: 0; padding: 4px 20px 16px 36px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.45; color: var(--text); }
 [dir="rtl"] .privacy-list { padding: 4px 36px 16px 20px; }
+
+/* Wine list scan: why it's worth a photo */
+.wl-why { background: var(--surface); border: 1px solid var(--line, #E7DED6); border-radius: 18px; padding: 18px 18px 6px; }
+.wl-why-title { margin: 0 0 6px; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted, #6B6560); }
+.wl-steps { list-style: none; margin: 0; padding: 0; counter-reset: wl; }
+.wl-steps li { counter-increment: wl; display: grid; grid-template-columns: 32px 1fr; column-gap: 12px; padding: 12px 0; border-top: 1px solid var(--line, #EFE7E0); }
+.wl-steps li:first-child { border-top: 0; }
+.wl-steps li::before { content: counter(wl); grid-row: span 2; width: 28px; height: 28px; border-radius: 50%; background: var(--green, #143A2E); color: #fff; font-weight: 700; font-size: 14px; display: grid; place-items: center; }
+.wl-steps b { font-size: 16px; }
+.wl-steps span { font-size: 14px; color: var(--muted, #6B6560); line-height: 1.4; }
