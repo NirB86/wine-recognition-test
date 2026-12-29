@@ -49,7 +49,7 @@ export const search = {
     call<{ entry: WineEntry; reason: string }[]>("similar", { key, inCollection }),
   likeThis: (key: string, answers: TasteAnswers, inCollection: string[]) =>
     call<{ entry: WineEntry; reason: string }[]>("likeThis", { key, answers, inCollection }),
-  criteria: (c: { type?: string; country?: string; grape?: string }) =>
+  criteria: (c: { type?: string; country?: string; grape?: string; n?: number }) =>
     call<{ count: number; results: WineEntry[] }>("criteria", c),
   facets: () => call<{ countries: string[]; grapes: string[] }>("facets"),
   /** Body, food, alcohol… for a wine the list knows little about, from its relatives (lib/estimate.ts). */

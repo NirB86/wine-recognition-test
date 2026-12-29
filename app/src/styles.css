@@ -775,3 +775,16 @@ i, em, .display i, .display em { font-style: normal !important; font-weight: inh
 .hero-with-back > div:last-child { padding-inline-start: 76px !important; padding-inline-end: 24px !important; }
 .top-actions { display: flex; align-items: center; gap: 6px; }
 .top-actions .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; color: var(--text); }
+
+/* Ask the sommelier: questions as big buttons, answered ones folded to a line, then three cards */
+.somm-q { font: 600 17px/1.3 var(--sans); }
+.somm-answer { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 12px; text-align: start;
+  padding: 10px 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; }
+.somm-answer > .tiny:first-child { grid-column: 1; }
+.somm-answer > b { grid-column: 1; font-weight: 600; }
+.somm-answer > .gold { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+.somm-card { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 1px solid var(--border); background: var(--surface); }
+.somm-card.insists { border: 1.5px solid var(--gold); }
+.somm-card .eyebrow { color: var(--gold); }
+.somm-quote { font-size: 14px; line-height: 1.45; font-style: italic; }
+.somm-next { align-self: flex-start; background: none; border: 0; padding: 4px 0; color: var(--gold); font: 600 13px/1.3 var(--sans); text-decoration: underline; text-underline-offset: 3px; }

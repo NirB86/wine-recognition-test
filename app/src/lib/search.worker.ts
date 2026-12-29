@@ -133,7 +133,7 @@ function similar(key: string, exclude: Set<string>) {
   return out;
 }
 
-function criteria(c: { type?: string; country?: string; grape?: string }) {
+function criteria(c: { type?: string; country?: string; grape?: string; n?: number }) {
   if (!xw) return { count: 0, results: [] as WineEntry[] };
   const g = c.grape ? norm(c.grape) : "";
   const pool = g ? (byGrape.get(g) ?? []).map((i) => xw!.entries[i]) : xw.entries;
@@ -144,7 +144,7 @@ function criteria(c: { type?: string; country?: string; grape?: string }) {
   // A wine mostly of that grape before a blend that has a little of it.
   const main = (e: WineEntry) => (g && e.grapes.length && norm(e.grapes[0]) === g ? (e.grapes.length === 1 ? 2 : 1) : 0);
   res.sort((a, b) => main(b) - main(a) || (b.pop ?? 0) - (a.pop ?? 0));
-  return { count: res.length, results: res.slice(0, 10) };
+  return { count: res.length, results: res.slice(0, c.n ?? 10) };
 }
 
 // Suggestions while typing a producer, region, country or grape: names that start with (or have a

@@ -1,0 +1,146 @@
+// "Ask the sommelier": the occasion, the food and (only if we don't know it yet) your taste, one tap
+// each; then three wines to buy, each with why and how to serve it. Rules in lib/sommelier.ts.
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { Spinner, colourDot } from "../components/bits";
+import { useRated, useRealRated } from "../components/Fit";
+import { useDataset } from "../lib/hooks";
+import { search, type WineEntry } from "../lib/searchClient";
+import { serving } from "../lib/serving";
+import { countryName, ltr, tk, tr } from "../lib/i18n";
+import { readQuiz } from "../lib/quiz";
+import { FOODS, OCCASIONS, TASTES, countryFromZone, recommend, youWhy, type Answers, type Occasion, type Taste } from "../lib/sommelier";
+
+const COUNTRY_KEY = "cepage-somm-country";
+const store = {
+  get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* not allowed */ } },
+};
+
+type Card = { role: "you" | "insists" | "classic"; wine: WineEntry; why: string[]; local: boolean; alts: WineEntry[] };
+const ROLE = { you: tk("Made for you"), insists: tk("The sommelier insists"), classic: tk("The classic") } as const;
+
+export function Sommelier() {
+  const { ready } = useDataset();
+  const rated = useRated();
+  const real = useRealRated();
+  const [occasion, setOccasion] = useState<Occasion | null>(null);
+  const [food, setFood] = useState<string | null>(null);
+  const [taste, setTaste] = useState<Taste | null>(null);
+  const [country, setCountry] = useState(() => store.get(COUNTRY_KEY) ?? countryFromZone());
+  const [countries, setCountries] = useState<string[]>([]);
+  const [cards, setCards] = useState<Card[] | null>(null);
+  const [turn, setTurn] = useState<Record<string, number>>({});
+  const scrolled = useRef(false); // the answer scrolls into view once
+  // your taste is known from 3 rated wines or the taste quiz; else ask
+  const knowsTaste = (real?.length ?? 0) >= 3 || !!readQuiz();
+  const done = !!occasion && !!food && (knowsTaste || !!taste);
+
+  useEffect(() => { if (ready) search.facets().then((f) => setCountries(f.countries)); }, [ready]);
+
+  useEffect(() => {
+    if (!done || !ready || !rated) return setCards(null);
+    let alive = true;
+    const a: Answers = { occasion: occasion!, food: food!, taste: taste ?? undefined };
+    const r = recommend(a, rated);
+    const skip = new Set((real ?? []).map((x) => x.key));
+    (async () => {
+      const used = new Set<string>(), usedKinds = new Set<string>();
+      // a wine of this kind: from your country when it makes one, the best known first
+      const find = async (kind: (typeof r.you)[number]) => {
+        for (const c of country ? [country, ""] : [""]) {
+          const res = await search.criteria({ type: kind.type, grape: kind.grape, country: c || undefined, n: 30 });
+          const ok = res.results.filter((w) => !skip.has(w.key) && !used.has(w.key) && w.name && w.winery);
+          if (ok.length) return { wine: ok[0], alts: ok.slice(1, 6), local: !!c };
+        }
+        return null;
+      };
+      const out: Card[] = [];
+      const take = async (role: Card["role"], options: { kind: (typeof r.you)[number]; why: string[] }[]) => {
+        for (const o of options) {
+          if (usedKinds.has(o.kind.id)) continue;
+          const f = await find(o.kind);
+          if (!f) continue;
+          used.add(f.wine.key); usedKinds.add(o.kind.id);
+          out.push({ role, ...f, why: o.why });
+          return;
+        }
+      };
+      await take("you", r.you.map((k) => ({ kind: k, why: youWhy(k, a, rated) })));
+      await take("insists", r.insists.map((x) => ({ kind: x.kind, why: [x.why] })));
+      await take("classic", r.classic.map((k) => ({ kind: k, why: [tk("The textbook pairing: what most sommeliers would pour.")] })));
+      if (alive) setCards(out);
+    })();
+    return () => { alive = false; };
+  }, [done, ready, rated, real, occasion, food, taste, country]);
+
+  const reset = () => { scrolled.current = false; scrollTo({ top: 0 }); setOccasion(null); setFood(null); setTaste(null); setTurn({}); };
+  const options = <T extends string>(list: { v: T; label: string }[], on: T | null, pick: (v: T) => void, label: string) => (
+    <div className="qgrid" role="group" aria-label={label}>
+      {list.map((o) => <button key={o.v} className={`qopt ${on === o.v ? "on" : ""}`} aria-pressed={on === o.v} onClick={() => pick(o.v)}>{tr(o.label)}</button>)}
+    </div>
+  );
+  // An answered question shrinks to one line; tap it to change the answer.
+  const answered = (q: string, a: string, change: () => void) => (
+    <button className="somm-answer" onClick={change}><span className="tiny muted">{q}</span><b>{a}</b><span className="tiny gold">{tr("Change")}</span></button>
+  );
+  const label = <T extends string>(list: { v: T; label: string }[], v: T) => tr(list.find((o) => o.v === v)!.label);
+
+  return (
+    <div className="screen with-nav">
+      <div className="pad top stack gap-4">
+        <span className="eyebrow">{tr("Ask the sommelier")}</span>
+        <h1 className="display" style={{ fontSize: 30, lineHeight: 1.1 }}>{tr("Which wine tonight?")}</h1>
+        <label className="row gap-8 small muted" style={{ alignItems: "center" }}>
+          {tr("Where are you?")}
+          <select className="sort-select" value={country} onChange={(e) => { setCountry(e.target.value); store.set(COUNTRY_KEY, e.target.value); }}>
+            <option value="">{tr("Anywhere")}</option>
+            {[...new Set([country, ...countries])].filter(Boolean).map((c) => <option key={c} value={c}>{countryName(c)}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="pad stack" style={{ gap: 18, paddingTop: 16, paddingBottom: 32 }}>
+        {!occasion ? (
+          <section className="stack gap-8"><h2 className="somm-q">{tr("What's the occasion?")}</h2>{options(OCCASIONS, occasion, setOccasion, tr("What's the occasion?"))}</section>
+        ) : answered(tr("The occasion"), label(OCCASIONS, occasion), () => { setOccasion(null); setFood(null); })}
+        {occasion && (!food ? (
+          <section className="stack gap-8"><h2 className="somm-q">{tr("What are you eating?")}</h2>{options(FOODS, food, setFood, tr("What are you eating?"))}</section>
+        ) : answered(tr("The food"), label(FOODS, food), () => setFood(null)))}
+        {occasion && food && !knowsTaste && (!taste ? (
+          <section className="stack gap-8">
+            <h2 className="somm-q">{tr("What do you like in a wine?")}</h2>
+            {options(TASTES, taste, setTaste, tr("What do you like in a wine?"))}
+            <Link className="small gold" to="/quiz">{tr("Or take the 1-minute taste quiz")}</Link>
+          </section>
+        ) : taste && answered(tr("Your taste"), label(TASTES, taste), () => setTaste(null)))}
+
+        {done && (cards === null ? <div className="row gap-8 small muted"><Spinner /> {tr("The sommelier is thinking…")}</div> : (
+          <section className="stack gap-12" aria-live="polite" ref={(el) => { if (el && !scrolled.current) { scrolled.current = true; el.scrollIntoView({ behavior: "smooth", block: "start" }); } }}>
+            {cards.length === 0 && <p className="small">{tr("No wine found for this. Try another answer.")}</p>}
+            {cards.map((c) => {
+              const n = turn[c.role] ?? 0;
+              const list = [c.wine, ...c.alts];
+              const w = list[n % list.length];
+              const s = serving({ type: w.type, grapes: w.grapes ?? [], name: w.name, region: w.region });
+              return (
+                <article key={c.role} className={`somm-card ${c.role}`}>
+                  <span className="eyebrow">{tr(ROLE[c.role])}</span>
+                  <Link to={`/wine/${encodeURIComponent(w.key)}`} className="stack gap-2" style={{ textDecoration: "none", color: "inherit" }}>
+                    <span className="row gap-8" style={{ alignItems: "baseline" }}><span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: 9, flexShrink: 0, background: colourDot(w.type) }} /><b><bdi>{w.winery}</bdi></b></span>
+                    <span><bdi>{w.name}</bdi></span>
+                    <span className="tiny muted">{[(w.grapes ?? []).slice(0, 2).join(", "), w.region, countryName(w.country)].filter(Boolean).join(" · ")}</span>
+                  </Link>
+                  <p className={c.role === "insists" ? "somm-quote" : "small"} style={{ margin: 0 }}>{c.why.map((x) => tr(x)).join(" ")}</p>
+                  <span className="tiny muted">{[tr("Serve at {temp}", { temp: ltr(s.temp.c) }), s.decantShort].filter(Boolean).join(" · ")}</span>
+                  {list.length > 1 && <button className="somm-next" onClick={() => setTurn((t) => ({ ...t, [c.role]: n + 1 }))}>{tr("Another wine like this")}</button>}
+                </article>
+              );
+            })}
+            {country && cards.some((c) => c.local) && <p className="tiny muted">{tr("Wines from {country} first: the easiest to find where you are.", { country: countryName(country) })}</p>}
+            <button className="btn" onClick={reset}>{tr("Ask again")}</button>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}

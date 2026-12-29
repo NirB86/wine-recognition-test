@@ -1,5 +1,6 @@
 import { Quiz } from "./screens/Quiz";
 import { Pair } from "./screens/Pair";
+import { Sommelier } from "./screens/Sommelier";
 import { useAppBadge, usePushSync } from "./components/DueCard";
 import { WineList } from "./screens/WineList";
 import { Receipt } from "./screens/Receipt";
@@ -82,7 +83,7 @@ function Shell() {
     window.addEventListener("cepage:prefs-from-account", f);
     return () => window.removeEventListener("cepage:prefs-from-account", f);
   }, []);
-  const tabs = pathname === "/" || pathname === "/glass" || pathname === "/wines" || pathname === "/collection" || pathname === "/more" || pathname === "/map";
+  const tabs = pathname === "/" || pathname === "/glass" || pathname === "/wines" || pathname === "/collection" || pathname === "/more" || pathname === "/sommelier" || pathname === "/map";
   return (
     <div className="app">
       {import.meta.env.VITE_PREVIEW && (
@@ -106,6 +107,7 @@ function Shell() {
         <Route path="/list" element={<WineList />} />
         <Route path="/receipt" element={<Receipt />} />
         <Route path="/pair" element={<Pair />} />
+        <Route path="/sommelier" element={<Sommelier />} />
         <Route path="/quiz" element={<Quiz />} />
         <Route path="/find" element={<Find />} />
         <Route path="/add" element={<PrivateWine />} />
