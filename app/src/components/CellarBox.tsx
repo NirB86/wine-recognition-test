@@ -1,5 +1,6 @@
 // "In your cellar": bottles owned of one vintage, with price, shop, drinking window and, for the
 // want list, who recommended it. Shown on the wine's page for the vintage that is selected.
+import { Moment } from "./Moments";
 import { usualWindow } from "../lib/drinkWindow";
 import { useExtras } from "../lib/extras";
 import { useState } from "react";
@@ -80,7 +81,9 @@ export function CellarBox({ w, year, v, onPickVintage }: { w: AnyWine; year: num
       </div>
       {(window || facts) && (
         <div className="stack gap-2">
-          {window && tone && <span className="small" style={{ fontWeight: 600, color: TONE_COLOUR[tone] }}>{window}</span>}
+          {window && tone && (tone === "wait"
+            ? <span className="moment-row small" style={{ fontWeight: 600, color: TONE_COLOUR[tone] }}><Moment kind="nap" size={36} /><span>{tr("Shh, it's napping.")} {window}</span></span>
+            : <span className="small" style={{ fontWeight: 600, color: TONE_COLOUR[tone] }}>{window}</span>)}
           {usual && <span className="tiny muted">{tr("Usually best {from}–{to}, for the style and vintage (our estimate)", { from: usual.from, to: usual.to })}</span>}
           {facts && <span className="tiny muted">{facts}</span>}
         </div>

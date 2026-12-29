@@ -1,5 +1,6 @@
 // Drink-window alerts: bottles in your cellar that are past their best years or in their last one,
 // on Home, with "remind me next month". The count also goes on the app icon where the phone allows it.
+import { Moment } from "./Moments";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -88,7 +89,7 @@ export function DueCard() {
   // Compact: two bottles at most, each winery over name, with when and a small "Later" on the side.
   return (
     <section className="due-card due-compact" aria-labelledby="h-due">
-      <h2 id="h-due">{tr("Time to open")}</h2>
+      <h2 id="h-due" className="moment-row"><Moment kind="hop" size={36} />{tr("Time to open")}</h2>
       {due.slice(0, 2).map((d) => {
         const w = wines.get(d.key);
         if (!w) return null;

@@ -11,6 +11,7 @@ import { UnsavedScan } from "../components/UnsavedScan";
 import { CameraIcon } from "../components/Icons";
 import { HomeExtras } from "./Start";
 import { TonightButton } from "../components/Tonight";
+import { Moment, MomentToast, type MomentKind } from "../components/Moments";
 import { useRated, useRealRated } from "../components/Fit";
 import { useDataset } from "../lib/hooks";
 import { search, type WineEntry } from "../lib/searchClient";
@@ -101,6 +102,7 @@ export function Sommelier() {
     const t = setTimeout(() => setPopping(false), 1400);
     return () => clearTimeout(t);
   }, [done, occasion, food, taste]);
+  const [moment, setMoment] = useState<{ kind: MomentKind; text: string } | null>(null);
   const [shops, setShops] = useState<Set<string>>(new Set());
   useEffect(() => {
     if (!ready) return;
@@ -210,7 +212,7 @@ export function Sommelier() {
             <span className="small">{tr("A few quick taps and I'll pick 3 wines for you.")}</span>
           </div>
           <span className="blendi-art" aria-hidden="true">
-            <Cork size={64} mood="wink" />
+            <Moment kind="wave" size={64} />
             <svg width="44" height="96" viewBox="0 0 44 96"><path d="M4 4h36c0 22-8 34-18 34S4 26 4 4z" fill="none" stroke="#fff" strokeWidth="3" /><path d="M6 16h32c-1 12-7 20-16 20S7 28 6 16z" fill="#7B1E2E" /><path d="M22 38v52M10 92h24" stroke="#fff" strokeWidth="3" strokeLinecap="round" /></svg>
           </span>
         </div>
@@ -309,6 +311,7 @@ export function Sommelier() {
         )}
         {!done && <HomeExtras />}
         {done && (cards === null || popping) && <CorkLoader />}
+        {moment && <MomentToast kind={moment.kind} text={moment.text} onDone={() => setMoment(null)} />}
         {done && cards !== null && (
           <section className="stack gap-12" aria-live="polite" ref={(el) => { if (el && !scrolled.current) { scrolled.current = true; el.scrollIntoView({ behavior: "smooth", block: "start" }); } }}>
             {cards.length > 0 && <div className="say"><span className="say-face" aria-hidden="true"><Cork size={36} /></span><p>{tr("Here's what I'd pour. Tap a wine to see more.")}</p></div>}
@@ -374,9 +377,9 @@ export function Sommelier() {
                   <div className="row gap-12" style={{ alignItems: "center", flexWrap: "wrap" }}>
                     {mine?.want.has(w.key)
                       ? <Link className="small gold" to="/wines?tab=want" style={{ fontWeight: 600 }}>{tr("✓ On your Want to try list")}</Link>
-                      : <button className="btn small" onClick={async () => { await ensureWine(w); await ensureVintage(w.key, 0, { want: true, recommendedBy: tr("The sommelier") }); gotIt(w.key); }}>{tr("I'll get this one")}</button>}
+                      : <button className="btn small" onClick={async () => { await ensureWine(w); await ensureVintage(w.key, 0, { want: true, recommendedBy: tr("The sommelier") }); gotIt(w.key); setMoment({ kind: "cheers", text: tr("Cheers! It's on your shopping list.") }); }}>{tr("I'll get this one")}</button>}
                     {list.length > 1 && <button className="somm-next" onClick={() => setTurn((t) => ({ ...t, [c.role]: n + 1 }))}>{tr("Another wine like this")}</button>}
-                    <button className="somm-next muted" onClick={() => { sayNo(c.kind); setNoes(noList()); setHidden((h) => new Set(h).add(c.kind)); setTurn((t) => ({ ...t, [c.role]: 0 })); }}>{tr("Not for me")}</button>
+                    <button className="somm-next muted" onClick={() => { setMoment({ kind: "sulk", text: tr("Noted. I won't bring it up again.") }); sayNo(c.kind); setNoes(noList()); setHidden((h) => new Set(h).add(c.kind)); setTurn((t) => ({ ...t, [c.role]: 0 })); }}>{tr("Not for me")}</button>
                   </div>
                 </article>
               );

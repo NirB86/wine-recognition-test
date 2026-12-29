@@ -135,7 +135,8 @@ const typeSearch = async (text) => {
     await page.screenshot({ path: S + '03a-result-no-vintage.png' });
     await page.getByRole('button', { name: 'Set vintage' }).click();
     await page.getByRole('button', { name: '2019' }).first().click();
-    await page.getByRole('group', { name: 'You and this wine' }).getByText('New to you', { exact: true }).waitFor();
+    // with a vintage picked the card says "Not tasted yet" (the same answer)
+    await page.getByRole('group', { name: 'You and this wine' }).getByText(/^(New to you|Not tasted yet)$/).waitFor();
     await page.screenshot({ path: S + '03-result-new.png' });
   });
 

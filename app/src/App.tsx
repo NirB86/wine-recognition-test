@@ -39,6 +39,7 @@ import { FeedbackButton } from "./components/FeedbackButton";
 import { More } from "./screens/More";
 import { InstallTip } from "./components/InstallTip";
 import { FriendInvite } from "./screens/FriendInvite";
+import { OfflineNote } from "./components/Moments";
 
 /** Private wines are searchable like X-Wines wines: keep the search worker's copy current. */
 function PrivateSync() {
@@ -92,6 +93,7 @@ function Shell() {
       )}
       <ScrollTop />
       <FeedbackButton />
+      <OfflineNote />
       <Routes key={prefsRev}>
         <Route path="/" element={<Sommelier />} />
         <Route path="/glass" element={<GlassHome />} />

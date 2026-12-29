@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { CameraIcon, CheckIcon, CloseIcon, PlusIcon, SearchIcon } from "../components/Icons";
 import { Photo, Spinner, colourDot } from "../components/bits";
+import { Moment } from "../components/Moments";
 import { StatusBadge } from "./Home";
 import { AiError, readLabel, shrinkImage } from "../lib/ai";
 import { db, ensureVintage, ensureWine } from "../lib/db";
@@ -353,6 +354,7 @@ export function Scan() {
         <div className="row gap-12" style={{ alignItems: "flex-start" }}>
           <Photo id={photoId} alt={tr("Your label photo")} style={{ width: 84, height: 112, borderRadius: 0, border: "1px solid var(--border)" }} />
           <div className="grow stack gap-6">
+            {!reading && !error && <span className="scan-moment"><Moment kind="scan" size={56} /></span>}
             {!reading && !error && (
               <Spinner label={
                 !noClaude ? tr("Reading producer, name and vintage…")
@@ -398,6 +400,7 @@ export function Scan() {
 
         {error && (
           <div className="notice error stack gap-8">
+            <span className="moment-row" style={{ color: "var(--text)" }}><Moment kind="spill" size={40} /><b>{tr("Oops, I spilled that one.")}</b></span>
             <span>{error.message}</span>
             {error instanceof AiError && (error.kind === "setup" || error.kind === "auth") && <Link to="/settings">{tr("Open Settings")}</Link>}
             <Link to="/wines?search=1" onClick={leaveToSearch}>{tr("Type the name instead")}</Link>
@@ -406,7 +409,7 @@ export function Scan() {
 
         {hits && blocked && (
           <div className="notice stack gap-10">
-            <span style={{ fontWeight: 600 }}>{tr("This doesn't look like a wine label.")}</span>
+            <span className="moment-row"><Moment kind="spill" size={40} /><span style={{ fontWeight: 600 }}>{tr("Oops, I spilled that one.")} {tr("This doesn't look like a wine label.")}</span></span>
             <span className="small">{notWine.instead
               ? tr("The photo says “{word}”. Photograph the front label of a wine bottle.", { word: notWine.instead })
               : tr("No wine words could be read. Photograph the front label of a wine bottle, close up and in good light.")}</span>

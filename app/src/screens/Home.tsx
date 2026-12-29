@@ -1,6 +1,7 @@
 // Home: your cellar as a wall of labels, with search, paste and the camera docked at the bottom.
 // Tapping the search opens a search view with the field at the top, so the phone's keyboard never
 // covers it or shoves the page around (iPhones scroll the whole page to reach a field at the bottom).
+import { Moment } from "../components/Moments";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { cleanPasted } from "../lib/text";
@@ -205,7 +206,8 @@ export function Home() {
       {items && all.length === 0 ? (
         <div className="pad stack gap-12" style={{ paddingTop: 22 }}>
           {/* New here: the two ways in, big. Everything else comes once there's a wine. */}
-          <p style={{ fontSize: 17, lineHeight: 1.4 }}>{tr("Find a wine to see if you've had it, then rate it so you remember.")}</p>
+          <div className="moment-row"><Moment kind="echo" size={56} /><span className="small muted">{tr("Hello… hello… It echoes in here. Let's add a wine.")}</span></div>
+          <p style={{ fontSize: 16, lineHeight: 1.4 }}>{tr("Find a wine to see if you've had it, then rate it so you remember.")}</p>
           <button className="btn primary big-action" onClick={() => nav("/capture")}><CameraIcon s={22} />{tr("Scan a bottle")}</button>
           <button className="btn big-action" onClick={openSearch}><SearchIcon />{tr("Type a name")}</button>
           {sync && (sync.state === "signed-out" || sync.state === "off") && (
