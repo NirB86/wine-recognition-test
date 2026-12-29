@@ -1,4 +1,4 @@
-// Fun moments (Sauvi): small drawings with a little movement, each next to what you do next,
+// Fun moments (Corkino): small drawings with a little movement, each next to what you do next,
 // never in its place. Motion stops for people who turn it off (styles.css, .mo-*).
 import { useEffect, useState } from "react";
 import { corkSvg, type Mood } from "./Logo";

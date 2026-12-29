@@ -1,7 +1,7 @@
 import { NavLink, useLocation } from "react-router-dom";
 import { tr } from "../lib/i18n";
 
-// Three tabs (Sauvi, 29 Dec 2026): Sommelier is Home (which wine tonight, and scanning a bottle),
+// Three tabs (Corkino, 29 Dec 2026): Sommelier is Home (which wine tonight, and scanning a bottle),
 // My wines (cellar, tasted, want to try) and Me (taste profile, quiz, map, settings…).
 const BottleI = () => <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d="M9.5 3h5M10.5 3v5l-3 4v9h9v-9l-3-4V3" /></svg>;
 const SommI = () => <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d="M7 3h10c0 5-2 8-5 8s-5-3-5-8zM12 11v8M8 21h8M7.5 6.5h9" /></svg>;

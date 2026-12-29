@@ -134,7 +134,7 @@ function TurnUpright() {
     <div className="turn-upright" role="alert">
       <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><rect x="18" y="6" width="20" height="38" rx="4" fill="none" stroke="currentColor" strokeWidth="2.4" /><path d="M8 40a20 20 0 0 0 16 12M20 52l4 0 0-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
       <b>{tr("Turn your phone upright")}</b>
-      <span className="small">{tr("Sauvi works in portrait.")}</span>
+      <span className="small">{tr("Corkino works in portrait.")}</span>
     </div>
   );
 }

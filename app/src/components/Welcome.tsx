@@ -1,4 +1,4 @@
-// The welcome: one page the first time Sauvi opens on a device (with an empty cellar): what it is,
+// The welcome: one page the first time Corkino opens on a device (with an empty cellar): what it is,
 // the language, Start. Opened again from
 // Settings → About. Seen-or-not is kept on the device only (localStorage), not synced.
 import { useEffect, useState } from "react";
@@ -49,7 +49,7 @@ export function Welcome() {
   // One page: what it is, the language, start. (It used to be three; friends found the app easier
   // to learn by using it, so the how-to now lives in Home's two big buttons.)
   return (
-    <div className="welcome" role="dialog" aria-modal="true" aria-label={tr("Welcome to Sauvi")}>
+    <div className="welcome" role="dialog" aria-modal="true" aria-label={tr("Welcome to Corkino")}>
       <div className="welcome-track">
         <section className="welcome-page">
           <Sunset type="Red" height={270}>

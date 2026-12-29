@@ -71,7 +71,7 @@ export function SharedWine() {
           <span className="shared-avatar" aria-hidden="true">{(who || "?").slice(0, 1).toUpperCase()}</span>
           <span className="stack" style={{ gap: 2 }}>
             <b style={{ fontSize: 17 }} dir="auto">{who ? tr("{name} recommends this wine", { name: who }) : tr("A friend recommends this wine")}</b>
-            <span className="small" style={{ opacity: 0.9 }}>{tr("Sent to you with Sauvi")}</span>
+            <span className="small" style={{ opacity: 0.9 }}>{tr("Sent to you with Corkino")}</span>
           </span>
         </div>
         {(x.rating || x.note) && (

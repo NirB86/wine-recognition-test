@@ -416,7 +416,7 @@ export function WineCard() {
         {w.source === "xwines" && <p className="tiny muted">{
           w.origin === 1 ? tr("Wine facts: Wine Enthusiast reviews dataset (CC BY-NC-SA 4.0). Map: Natural Earth; places © OpenStreetMap contributors.")
             : w.origin === 2 ? tr("Wine facts: Open Food Facts (ODbL). Map: Natural Earth; places © OpenStreetMap contributors.")
-            : w.origin === 4 ? tr("Wine facts: Sauvi's list of Israeli wines. Map: Natural Earth; places © OpenStreetMap contributors.")
+            : w.origin === 4 ? tr("Wine facts: Corkino's list of Israeli wines. Map: Natural Earth; places © OpenStreetMap contributors.")
             : w.origin === 5 ? tr("Wine facts: Israeli supermarkets' price lists, published by law. Map: Natural Earth; places © OpenStreetMap contributors.")
             : w.origin === 6 ? tr("Wine facts: the OU's guide to kosher-for-Passover products. Map: Natural Earth; places © OpenStreetMap contributors.")
             : w.origin === 7 ? tr("Wine facts: Royal Wine's catalogue of kosher wines. Map: Natural Earth; places © OpenStreetMap contributors.")
