@@ -37,7 +37,7 @@ export function More() {
             </Link>
           ))}
           <button className="list-row" style={{ color: "var(--text)", textAlign: "start" }} onClick={() => setInstall(true)}>
-            <span className="grow stack gap-2"><span style={{ fontSize: 16, fontWeight: 600 }}>{tr("Put Cépage on your home screen")}</span><span className="tiny muted">{tr("Opens like an app, full screen")}</span></span>
+            <span className="grow stack gap-2"><span style={{ fontSize: 16, fontWeight: 600 }}>{tr("Put Blendi on your home screen")}</span><span className="tiny muted">{tr("Opens like an app, full screen")}</span></span>
             <span className="gold row"><ChevronIcon /></span>
           </button>
           <button className="list-row" style={{ color: "var(--text)", textAlign: "start" }} onClick={() => setFeedback(true)}>

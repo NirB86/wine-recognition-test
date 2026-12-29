@@ -50,24 +50,25 @@ const typeSearch = async (text) => {
 
   await step('welcome guide on first open', async () => {
     await page.goto(BASE);
-    const guide = page.getByRole('dialog', { name: 'Welcome to Cépage' });
-    await guide.getByText('Your wine notebook').waitFor();
+    const guide = page.getByRole('dialog', { name: 'Welcome to Blendi' });
+    await guide.getByText('Your pocket sommelier').waitFor();
     await page.screenshot({ path: S + '00-welcome-1.png' });
     await guide.getByRole('button', { name: 'Start' }).click();
     await guide.waitFor({ state: 'detached' });
     await page.reload();
-    await page.getByRole('heading', { name: 'Home', exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Which wine tonight?', exact: true }).waitFor();
     await page.waitForTimeout(800);
     if (await guide.count()) throw new Error('guide shown again');
   });
 
-  await step('home: one big scan button, three tabs', async () => {
+  await step('home: the sommelier, the three bottle rows, three tabs', async () => {
     await page.goto(BASE);
-    await page.getByRole('heading', { name: 'Home', exact: true }).waitFor();
-    await page.getByRole('button', { name: /Scan a bottle/ }).first().waitFor();
+    await page.getByRole('heading', { name: 'Which wine tonight?', exact: true }).waitFor();
+    await page.getByRole('link', { name: /In a shop/ }).waitFor();
+    await page.getByRole('link', { name: /Restaurant/ }).waitFor();
     await page.getByRole('link', { name: 'Type a name' }).waitFor();
-    // three tabs: Home, My wines, Me
-    for (const t of ['Home', 'My wines', 'Me']) await page.locator('.nav').getByRole('link', { name: t, exact: true }).waitFor();
+    // three tabs: Sommelier (Home), My wines, Me
+    for (const t of ['Sommelier', 'My wines', 'Me']) await page.locator('.nav').getByRole('link', { name: t, exact: true }).waitFor();
     await page.screenshot({ path: S + '00b-home-new.png' });
   });
 
@@ -105,8 +106,8 @@ const typeSearch = async (text) => {
     await page.getByRole('heading', { name: 'Me' }).waitFor();
     for (const t of ['Map', 'Taste profile', 'Friends and sharing', 'Settings']) await page.getByRole('link', { name: new RegExp(t) }).waitFor();
     await page.screenshot({ path: S + '01b-more.png' });
-    await page.getByRole('button', { name: /Put Cépage on your home screen/ }).click();
-    await page.getByRole('dialog', { name: 'Put Cépage on your home screen' }).getByText(/Install app|Add to home screen/).first().waitFor();
+    await page.getByRole('button', { name: /Put Blendi on your home screen/ }).click();
+    await page.getByRole('dialog', { name: 'Put Blendi on your home screen' }).getByText(/Install app|Add to home screen/).first().waitFor();
     await page.getByRole('button', { name: 'Not now' }).click();
     await page.locator('.feedback-tab').click();
     const fb = page.getByRole('dialog', { name: 'Feedback' });
@@ -327,7 +328,7 @@ const typeSearch = async (text) => {
     await page.getByRole('group', { name: 'Grapes' }).getByRole('button', { name: 'Merlot', exact: true }).click();
     await page.locator('.expect-card').getByText(/Serve at/).waitFor();
     // suggesting it for everyone is the taster's choice: unticked, then asked once after saving
-    if (await page.getByRole('checkbox', { name: /Help Cépage grow/ }).isChecked()) throw new Error('suggestion ticked by default');
+    if (await page.getByRole('checkbox', { name: /Help Blendi grow/ }).isChecked()) throw new Error('suggestion ticked by default');
     await page.getByRole('button', { name: 'Save wine' }).click();
     await page.getByText('Wine saved', { exact: true }).waitFor(); // home, with the banner
     // only the wine's details go (feedback is stubbed in this test)
@@ -564,7 +565,7 @@ const typeSearch = async (text) => {
     const text = await page.evaluate(() => window.__copied);
     const link = text.split('\n').pop();
     if (!/Try this wine: Casa Valduga Origem Merlot/.test(text) || !link.includes('#/shared?w=')) throw new Error('copied: ' + text);
-    // The friend: a fresh browser, first time in Cépage.
+    // The friend: a fresh browser, first time in Blendi.
     const other = await b.newContext({ viewport: { width: 390, height: 844 } });
     const f = await other.newPage();
     await f.goto(link);
@@ -572,11 +573,11 @@ const typeSearch = async (text) => {
     await f.getByText(/★ 4\.5 from Dana/).waitFor();
     await f.getByText('Great with lamb — שווה!').waitFor();
     await f.getByText("You haven't tasted or saved this wine. Nothing is added until you choose below.").waitFor();
-    if (await f.getByRole('dialog', { name: 'Welcome to Cépage' }).count()) throw new Error('guide covers the shared wine');
+    if (await f.getByRole('dialog', { name: 'Welcome to Blendi' }).count()) throw new Error('guide covers the shared wine');
     await f.screenshot({ path: S + '20c-shared-wine.png' });
     // home remembers it until it's saved
     await f.goto(link.split('#')[0] + '#/');
-    const hello = f.getByRole('dialog', { name: 'Welcome to Cépage' });
+    const hello = f.getByRole('dialog', { name: 'Welcome to Blendi' });
     await hello.getByRole('button', { name: 'Start' }).click({ timeout: 5000 }).catch(() => {}); // first visit on this phone
     await f.getByText('Dana shared Casa Valduga Origem Merlot with you.').waitFor();
     await f.getByRole('link', { name: 'See it' }).click();
@@ -698,7 +699,7 @@ const typeSearch = async (text) => {
   await step('wine list: a photo of a restaurant list finds its wines', async () => {
     // tests/fixtures/wine-list.jpg is drawn from wine-list.html: 7 English wines, 3 Hebrew, one made-up
     await page.goto(BASE + '#/'); await page.waitForTimeout(800);
-    await page.getByRole('link', { name: 'Wine list', exact: true }).click();
+    await page.getByRole('link', { name: /Restaurant/ }).click();
     await page.waitForURL(/#\/list/);
     await page.setInputFiles('input[type=file]:not([capture])', path.join(__dirname, 'fixtures', 'wine-list.jpg'));
     await page.locator('.list-row').first().waitFor({ timeout: 180000 });
@@ -720,9 +721,7 @@ const typeSearch = async (text) => {
   });
 
   await step('food and wine: a typed dish is read and paired', async () => {
-    await page.goto(BASE + '#/'); await page.waitForTimeout(800);
-    await page.getByRole('link', { name: 'Dinner', exact: true }).click();
-    await page.waitForURL(/#\/pair/);
+    await page.goto(BASE + '#/pair'); await page.waitForTimeout(800);
     await page.fill('#dish', 'sushi');
     await page.getByText('Seafood and sushi', { exact: true }).waitFor();
     await page.getByText(/Look for: Sauvignon Blanc/).waitFor();
@@ -745,7 +744,7 @@ const typeSearch = async (text) => {
 
   await step('tonight: one bottle from the cellar, with why', async () => {
     await page.goto(BASE + '#/');
-    await page.getByRole('button', { name: 'Tonight', exact: true }).click();
+    await page.getByRole('button', { name: /At home/ }).click();
     const sheet = page.getByRole('dialog', { name: 'Tonight, from your cellar' });
     await sheet.getByRole('link', { name: 'Open this one' }).waitFor();
     await page.screenshot({ path: S + '22c-tonight.png' });

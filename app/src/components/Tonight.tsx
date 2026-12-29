@@ -1,5 +1,5 @@
-// Home's "Tonight" button: one bottle from your cellar to open now, with why; "Another" for the next.
-import { useState } from "react";
+// Home's "At home" row (Blendi) or "Tonight" button: one bottle from your cellar to open now, with why; "Another" for the next.
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Sheet } from "./Sheet";
 import { useRated } from "./Fit";
@@ -8,7 +8,7 @@ import { plural, tr } from "../lib/i18n";
 import { vintageLabel } from "../lib/types";
 import type { CollItem } from "../screens/Collection";
 
-export function TonightButton({ items }: { items: CollItem[] }) {
+export function TonightButton({ items, className = "start-tonight", children }: { items: CollItem[]; className?: string; children?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState(0);
   const rated = useRated() ?? [];
@@ -18,7 +18,7 @@ export function TonightButton({ items }: { items: CollItem[] }) {
   const p = picks[at % Math.max(1, picks.length)];
   return (
     <>
-      <button className="start-tonight" onClick={() => { setAt(0); setOpen(true); }}>{tr("Tonight")}</button>
+      <button className={className} onClick={() => { setAt(0); setOpen(true); }}>{children ?? tr("Tonight")}</button>
       {open && p && (
         <Sheet title={tr("Tonight, from your cellar")} onClose={() => setOpen(false)}>
           <div className="stack gap-12 tonight">

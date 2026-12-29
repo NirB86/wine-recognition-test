@@ -33,9 +33,9 @@ function devApi(): Plugin {
 
 // The install sheet shows the app's description: one manifest per language, swapped in by i18n.ts.
 const MANIFEST_TEXT: Record<string, { description: string; dir?: "rtl" }> = {
-  he: { description: "טעמתי את זה? יומן הטעימות והמרתף שלכם, זן אחר זן.", dir: "rtl" },
-  es: { description: "¿Lo he probado? Tu diario de catas y tu bodega, uva a uva." },
-  fr: { description: "Je l'ai déjà goûté ? Votre carnet de dégustation et votre cave, cépage par cépage." },
+  he: { description: "הסומלייה שבכיס: איזה יין הערב, והאם הבקבוק הזה מתאים לכם?", dir: "rtl" },
+  es: { description: "Tu sumiller de bolsillo: qué vino esta noche y si esta botella es para ti." },
+  fr: { description: "Votre sommelier de poche : quel vin ce soir, et cette bouteille est-elle pour vous ?" },
 };
 function langManifests(): Plugin {
   let outDir = "dist";
@@ -72,11 +72,11 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"],
       manifest: {
-        name: "Cépage",
-        short_name: "Cépage",
-        description: "Have I tasted it? Your tasting journal and cellar, grape by grape.",
-        theme_color: "#F4EEE3",
-        background_color: "#F4EEE3",
+        name: "Blendi",
+        short_name: "Blendi",
+        description: "Your pocket sommelier: which wine tonight, and is this bottle right for you?",
+        theme_color: "#123C30",
+        background_color: "#123C30",
         display: "standalone",
         orientation: "portrait",
         start_url: "./",

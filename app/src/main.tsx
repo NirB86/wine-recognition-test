@@ -1,13 +1,6 @@
-import "@fontsource/fraunces/500.css";
-import "@fontsource/fraunces/600.css";
-import "@fontsource/fraunces/600-italic.css";
-import "@fontsource/fraunces/900.css";
-import "@fontsource/fraunces/900-italic.css";
-import "@fontsource/instrument-sans/400.css";
-import "@fontsource/instrument-sans/500.css";
-import "@fontsource/instrument-sans/600.css";
-import "@fontsource/instrument-sans/700.css";
-import "@fontsource/caveat/500.css";
+import "@fontsource/manrope/400.css";
+import "@fontsource/manrope/600.css";
+import "@fontsource/manrope/800.css";
 import "leaflet/dist/leaflet.css";
 import "./styles.css";
 import { StrictMode } from "react";

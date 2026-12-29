@@ -135,7 +135,7 @@ export function GlassHome() {
         </div>
         {/* What the glass is for, in plain words: not everyone guesses it. */}
         <p className="glass-what">{practice
-          ? tr("This glass is how you rate a wine in Cépage: swirl it to smell, then pour to say how much you liked it.")
+          ? tr("This glass is how you rate a wine in Blendi: swirl it to smell, then pour to say how much you liked it.")
           : tr("Drinking this wine now? Swirl the glass to smell it, then pour to say how much you liked it. It's saved with your wines.")}</p>
 
         <div className="glass-modes" role="group" aria-label={tr("What your finger does")}>
@@ -223,7 +223,7 @@ export function GlassHome() {
 const GUIDE: Record<Step, { title: string; body: string; bodyOwn?: string }> = {
   swirl: { title: tk("Swirl"), body: tk("Draw circles on the glass with your finger. Swirling lets air into the wine, so it smells stronger. Smell first, then sip.") },
   pour: { title: tk("Pour to rate"), body: tk("Tap “Pour to rate”, then drag up or down. The fuller the glass, the more you liked it. No wine knowledge needed.") },
-  own: { title: tk("Your own bottle"), body: tk("Tap the dashed bottle and point the camera at a wine label. Cépage finds the wine and puts it on your shelf.") },
+  own: { title: tk("Your own bottle"), body: tk("Tap the dashed bottle and point the camera at a wine label. Blendi finds the wine and puts it on your shelf.") },
 };
 
 function Guide({ step, n, practice, glass, onSkip, onScan }: { step: Step; n: number; practice: boolean; glass: string; onSkip: () => void; onScan: () => void }) {

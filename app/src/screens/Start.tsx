@@ -1,17 +1,10 @@
-// Home: one big Scan button, two shortcuts (wine list, dinner), then your last three wines.
-// Everything else is under My wines and Me. Simplified 28 Dec 2026 (direction A).
-import { HowWasIt } from "../components/HowWasIt";
+// Home is the sommelier (screens/Sommelier.tsx, Blendi 29 Dec 2026). What Home showed before the
+// sommelier became Home, under its questions: a shared wine, reminders, the quiz, your last wines.
 import { readQuiz } from "../lib/quiz";
 import { DueCard } from "../components/DueCard";
 import { BackupNudge } from "../components/BackupNudge";
-import { TonightButton } from "../components/Tonight";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { CameraIcon } from "../components/Icons";
-import { TopActions } from "../components/TopActions";
-import { LogoMark, Wordmark } from "../components/Logo";
-import { SavedBanner } from "../components/SavedBanner";
-import { UnsavedScan } from "../components/UnsavedScan";
+import { Link } from "react-router-dom";
 import { useCollection, type CollItem } from "./Collection";
 import { dropShared, readShared } from "../lib/sharedInbox";
 import { num, plural, tr } from "../lib/i18n";
@@ -19,8 +12,8 @@ import { vintageLabel } from "../lib/types";
 
 const wineLink = (i: CollItem) => `/wine/${encodeURIComponent(i.w.key)}${i.lastYear !== null ? `?v=${i.lastYear}` : ""}`;
 
-export function Start() {
-  const nav = useNavigate();
+/** Home's own notes under the sommelier: a wine a friend shared, reminders, the quiz, your last wines. */
+export function HomeExtras() {
   const items = useCollection();
   const [shared, setShared] = useState(readShared);
   const [showQuiz, setShowQuiz] = useState(() => { try { return !localStorage.getItem("cepage-quiz-skip"); } catch { return true; } });
@@ -30,30 +23,7 @@ export function Start() {
   const share = shared.find((s) => !all.some((i) => i.w.key === s.key));
 
   return (
-    <div className="screen with-nav start">
-      <header className="start-top">
-        <span className="row gap-8" style={{ alignItems: "center" }}><LogoMark size={34} /><Wordmark size={28} /></span>
-        <TopActions />
-      </header>
-      <h1 className="sr-only">{tr("Home")}</h1>
-      <SavedBanner />
-      <UnsavedScan />
-      <div className="pad how-slot"><HowWasIt /></div>
-
-      <div className="start-body">
-        <button className="start-hero" onClick={() => nav("/capture")}>
-          <span className="start-hero-icon" aria-hidden="true"><CameraIcon s={44} /></span>
-          <span className="start-hero-title">{tr("Scan a bottle")}</span>
-          <span className="start-hero-sub">{tr("Point at the label. We find the wine.")}</span>
-        </button>
-
-        <div className={`start-also ${all.some((i) => i.bottles > 0) ? "four" : ""}`}>
-          <TonightButton items={all} />
-          <Link to="/glasses">{tr("Glasses")}</Link>
-          <Link to="/list">{tr("Wine list")}</Link>
-          <Link to="/pair">{tr("Dinner")}</Link>
-        </div>
-
+    <>
         {items && showQuiz && !readQuiz() && all.filter((i) => i.rating !== null).length < 3 && (
           <div className="start-quiz-wrap">
             <Link to="/quiz" className="start-quiz">
@@ -66,7 +36,6 @@ export function Start() {
             <button className="start-quiz-skip" onClick={() => { try { localStorage.setItem("cepage-quiz-skip", "1"); } catch { /* private mode */ } setShowQuiz(false); }}>{tr("No thanks")}</button>
           </div>
         )}
-
         {share && (
           <div className="start-note" role="status">
             <span className="small grow" dir="auto">{share.from
@@ -109,7 +78,6 @@ export function Start() {
             </div>
           </section>
         )}
-      </div>
-    </div>
+    </>
   );
 }

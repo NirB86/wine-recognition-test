@@ -65,7 +65,7 @@ export function Settings() {
     const t = await (await exportAll()).text();
     try {
       await navigator.clipboard.writeText(t);
-      setMsg(tr("Copied. Now open Cépage where you want the wines, go to Settings → Backup → Copy and paste, and tap “Paste a backup”."));
+      setMsg(tr("Copied. Now open Blendi where you want the wines, go to Settings → Backup → Copy and paste, and tap “Paste a backup”."));
       setManual(null);
     } catch {
       setText(t);
@@ -263,7 +263,7 @@ function ReminderSetting() {
               if (e.target.checked) {
                 const r = await turnOnReminders();
                 rem.setOn(r === "on");
-                setNote(r === "on" ? "" : r === "denied" ? tr("Notifications are off for Cépage in your phone's settings.") : tr("Couldn't turn reminders on. Try again later."));
+                setNote(r === "on" ? "" : r === "denied" ? tr("Notifications are off for Blendi in your phone's settings.") : tr("Couldn't turn reminders on. Try again later."));
               } else { await disablePush(); rem.setOn(false); setNote(""); }
             }} />
           <span className="stack gap-2">

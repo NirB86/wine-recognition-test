@@ -16,7 +16,7 @@ async function run() {
   };
   await step('opens, with the welcome', async () => {
     await page.goto(BASE);
-    await page.getByRole('dialog', { name: 'Welcome to Cépage' }).getByRole('button', { name: 'Start' }).click();
+    await page.getByRole('dialog', { name: 'Welcome to Blendi' }).getByRole('button', { name: 'Start' }).click();
     await page.getByRole('button', { name: 'Scan a bottle' }).waitFor();
   });
   await step('finds a wine by typing (the wine list loads)', async () => {

@@ -106,7 +106,7 @@ export function DueCard() {
       {due.length > 2 && <Link to="/wines?tab=cellar" className="small">{tr("And {n} more in your cellar", { n: due.length - 2 })} ›</Link>}
       {rem.offer && !rem.on && (
         <button className="btn link tiny" style={{ alignSelf: "flex-start", minHeight: 44, padding: 0 }}
-          onClick={async () => { const r = await turnOnReminders(); if (r === "on") rem.setOn(true); setNote(r === "on" ? tr("Reminders on: we'll let you know when a bottle should be opened.") : r === "denied" ? tr("Notifications are off for Cépage in your phone's settings.") : tr("Couldn't turn reminders on. Try again later.")); }}>
+          onClick={async () => { const r = await turnOnReminders(); if (r === "on") rem.setOn(true); setNote(r === "on" ? tr("Reminders on: we'll let you know when a bottle should be opened.") : r === "denied" ? tr("Notifications are off for Blendi in your phone's settings.") : tr("Couldn't turn reminders on. Try again later.")); }}>
           🔔 {tr("Remind me on this phone")}</button>
       )}
       {!rem.offer && askIcon && (

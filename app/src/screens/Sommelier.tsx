@@ -1,13 +1,21 @@
-// "Ask the sommelier": the occasion, the food and (only if we don't know it yet) your taste, one tap
+// Home (Blendi, 29 Dec 2026): the sommelier is the app's first screen. "Ask the sommelier": the occasion, the food and (only if we don't know it yet) your taste, one tap
 // each; then three wines to buy, each with why and how to serve it. Rules in lib/sommelier.ts.
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Spinner, colourDot } from "../components/bits";
+import { colourDot } from "../components/bits";
+import { CorkLoader } from "../components/CorkLoader";
+import { Cork, Wordmark } from "../components/Logo";
+import { TopActions } from "../components/TopActions";
+import { SavedBanner } from "../components/SavedBanner";
+import { UnsavedScan } from "../components/UnsavedScan";
+import { CameraIcon } from "../components/Icons";
+import { HomeExtras } from "./Start";
+import { TonightButton } from "../components/Tonight";
 import { useRated, useRealRated } from "../components/Fit";
 import { useDataset } from "../lib/hooks";
 import { search, type WineEntry } from "../lib/searchClient";
 import { serving } from "../lib/serving";
-import { countryName, ltr, money, tk, tr } from "../lib/i18n";
+import { countryName, ltr, money, plural, tk, tr } from "../lib/i18n";
 import { readQuiz } from "../lib/quiz";
 import { priceyBecause } from "../lib/pricey";
 import { norm } from "../lib/normalize";
@@ -32,6 +40,12 @@ const store = {
 // tier: 0 your area, 1 next door, 2 elsewhere in your country, 3 abroad
 type Card = { role: "you" | "insists" | "classic"; kind: string; wine: WineEntry; why: string[]; local: boolean; tier: number; alts: WineEntry[] };
 const ROLE = { you: tk("Made for you"), insists: tk("The sommelier insists"), classic: tk("The classic") } as const;
+
+/** "Good evening. Thirsty?": by the phone's clock. */
+function greeting() {
+  const h = new Date().getHours();
+  return h >= 5 && h < 12 ? tr("Good morning. Thirsty?") : h >= 12 && h < 18 ? tr("Good afternoon. Thirsty?") : tr("Good evening. Thirsty?");
+}
 
 export function Sommelier() {
   const { ready } = useDataset();
@@ -79,6 +93,14 @@ export function Sommelier() {
   const placed = where !== null && (!areas.length || area !== null);
   const done = placed && !!wineCountries && !!occasion && !!food && (knowsTaste || !!taste);
 
+  // the cork pops for a moment at least, so the answer doesn't flash in
+  const [popping, setPopping] = useState(false);
+  useEffect(() => {
+    if (!done) return;
+    setPopping(true);
+    const t = setTimeout(() => setPopping(false), 1400);
+    return () => clearTimeout(t);
+  }, [done, occasion, food, taste]);
   const [shops, setShops] = useState<Set<string>>(new Set());
   useEffect(() => {
     if (!ready) return;
@@ -179,11 +201,23 @@ export function Sommelier() {
 
   return (
     <div className="screen with-nav">
-      <div className="pad top stack gap-4">
-        <span className="eyebrow">{tr("Ask the sommelier")}</span>
-        <h1 className="display" style={{ fontSize: 30, lineHeight: 1.1 }}>{tr("Which wine tonight?")}</h1>
-      </div>
-      <div className="pad stack" style={{ gap: 18, paddingTop: 16, paddingBottom: 32 }}>
+      <header className="blendi-top">
+        <div className="blendi-bar"><Wordmark size={24} color="#fff" /><TopActions /></div>
+        <div className="blendi-hero">
+          <div className="grow">
+            <span className="small">{greeting()}</span>
+            <h1>{tr("Which wine tonight?")}</h1>
+            <span className="small">{tr("A few quick taps and I'll pick 3 wines for you.")}</span>
+          </div>
+          <span className="blendi-art" aria-hidden="true">
+            <Cork size={64} mood="wink" />
+            <svg width="44" height="96" viewBox="0 0 44 96"><path d="M4 4h36c0 22-8 34-18 34S4 26 4 4z" fill="none" stroke="#fff" strokeWidth="3" /><path d="M6 16h32c-1 12-7 20-16 20S7 28 6 16z" fill="#7B1E2E" /><path d="M22 38v52M10 92h24" stroke="#fff" strokeWidth="3" strokeLinecap="round" /></svg>
+          </span>
+        </div>
+      </header>
+      <div className="blendi-sheet pad stack" style={{ gap: 18, paddingTop: 22, paddingBottom: 32 }}>
+        <SavedBanner />
+        <UnsavedScan />
         <HowWasIt />
         {where === null ? (
           <section className="stack gap-8">
@@ -257,8 +291,27 @@ export function Sommelier() {
           </section>
         ) : taste && answered(tr("Your taste"), label(TASTES, taste), () => setTaste(null)))}
 
-        {done && (cards === null ? <div className="row gap-8 small muted"><Spinner /> {tr("The sommelier is thinking…")}</div> : (
+        {!done && (
+          <section className="stack gap-10" aria-labelledby="h-bottle">
+            <h2 id="h-bottle" className="somm-q">{tr("Already looking at a bottle?")}</h2>
+            <div className="blendi-tiles">
+              <Link to="/capture" className="blendi-tile"><span className="blendi-tile-icon" aria-hidden="true"><CameraIcon s={20} /></span><b>{tr("In a shop")}</b><span className="small">{tr("Is it right for you?")}</span></Link>
+              {(() => {
+                // with bottles at home: one to open tonight, with why; else your wines
+                const bottles = (items ?? []).reduce((n, i) => n + i.bottles, 0);
+                const inner = <><span className="blendi-tile-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M3 11l9-7 9 7M5.5 9.5V20h13V9.5" /></svg></span>
+                  <b>{tr("At home")}</b><span className="small">{bottles ? `${tr("Open one tonight")} · ${plural(bottles, "1 bottle", "{n} bottles")}` : tr("My cellar")}</span></>;
+                return bottles ? <TonightButton items={items ?? []} className="blendi-tile">{inner}</TonightButton> : <Link to="/wines" className="blendi-tile">{inner}</Link>;
+              })()}
+              <Link to="/list" className="blendi-tile"><span className="blendi-tile-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6M9 12h6M9 16h4" /></svg></span><b>{tr("Restaurant")}</b><span className="small">{tr("Scan the wine list")}</span></Link>
+            </div>
+          </section>
+        )}
+        {!done && <HomeExtras />}
+        {done && (cards === null || popping) && <CorkLoader />}
+        {done && cards !== null && (
           <section className="stack gap-12" aria-live="polite" ref={(el) => { if (el && !scrolled.current) { scrolled.current = true; el.scrollIntoView({ behavior: "smooth", block: "start" }); } }}>
+            {cards.length > 0 && <div className="say"><span className="say-face" aria-hidden="true"><Cork size={36} /></span><p>{tr("Here's what I'd pour. Tap a wine to see more.")}</p></div>}
             {season && <p className="small muted" style={{ margin: 0 }}>{season === "summer"
               ? tr("Warm season in {country}: the sommelier leans to fresher wines.", { country: countryName(country) })
               : tr("Cold season in {country}: the sommelier leans to fuller, warming wines.", { country: countryName(country) })}</p>}
@@ -346,7 +399,7 @@ export function Sommelier() {
             )}
             <button className="btn" onClick={reset}>{tr("Ask again")}</button>
           </section>
-        ))}
+        )}
       </div>
     </div>
   );

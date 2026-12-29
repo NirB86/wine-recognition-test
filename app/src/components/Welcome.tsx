@@ -1,4 +1,4 @@
-// The welcome: one page the first time Cépage opens on a device (with an empty cellar): what it is,
+// The welcome: one page the first time Blendi opens on a device (with an empty cellar): what it is,
 // the language, Start. Opened again from
 // Settings → About. Seen-or-not is kept on the device only (localStorage), not synced.
 import { useEffect, useState } from "react";
@@ -49,7 +49,7 @@ export function Welcome() {
   // One page: what it is, the language, start. (It used to be three; friends found the app easier
   // to learn by using it, so the how-to now lives in Home's two big buttons.)
   return (
-    <div className="welcome" role="dialog" aria-modal="true" aria-label={tr("Welcome to Cépage")}>
+    <div className="welcome" role="dialog" aria-modal="true" aria-label={tr("Welcome to Blendi")}>
       <div className="welcome-track">
         <section className="welcome-page">
           <Sunset type="Red" height={270}>
@@ -59,8 +59,8 @@ export function Welcome() {
             </div>
           </Sunset>
           <div className="welcome-body">
-            <h2 className="display welcome-title">{tr("Your wine notebook")}</h2>
-            <p>{tr("Scan or type a wine to see if you've had it. Rate it, and it's remembered.")}</p>
+            <h2 className="display welcome-title">{tr("Your pocket sommelier")}</h2>
+            <p>{tr("Tell me the occasion and the food, and I'll pick 3 wines. Scan a bottle to see if it's right for you.")}</p>
             <div className="stack gap-8" style={{ marginTop: 8 }}>
               <span className="label">{tr("Language")}</span>
               <div className="row gap-8" role="group" aria-label={tr("Language")} style={{ flexWrap: "wrap" }}>

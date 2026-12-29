@@ -1,4 +1,4 @@
-// "Help Cépage grow": a wine someone added that the list doesn't have, sent to us so it can be checked
+// "Help Blendi grow": a wine someone added that the list doesn't have, sent to us so it can be checked
 // and added for everyone. Only the wine's own details: no notes, photos, ratings or who sent it.
 // It goes the way feedback goes (the feedback table), and waits on the phone while offline.
 import { sendFeedback } from "./sync";

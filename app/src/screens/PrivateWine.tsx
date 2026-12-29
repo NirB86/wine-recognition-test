@@ -146,7 +146,7 @@ export function PrivateWine() {
       <div className="pad top screen-head">
         <button onClick={() => (history.length > 1 ? nav(-1) : nav("/"))} className="icon-btn" aria-label={tr("Back")}><BackIcon /></button>
         <div className="stack gap-4">
-          <span className="eyebrow">{editing ? tr("Private wine") : tr("New to Cépage")}</span>
+          <span className="eyebrow">{editing ? tr("Private wine") : tr("New to Blendi")}</span>
           <h1 className="display" style={{ fontSize: 30, lineHeight: 1.1 }}>{editing ? tr("Edit wine") : tr("Help us get to know this wine")}</h1>
         </div>
       </div>
@@ -245,7 +245,7 @@ export function PrivateWine() {
           <label className="row gap-10 add-share">
             <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} style={{ width: 20, height: 20, flexShrink: 0, marginTop: 2 }} />
             <span className="stack gap-2">
-              <span style={{ fontWeight: 600 }}>{tr("Help Cépage grow: suggest this wine for everyone")}</span>
+              <span style={{ fontWeight: 600 }}>{tr("Help Blendi grow: suggest this wine for everyone")}</span>
               <span className="tiny muted">{tr("Sends only the wine's details above (name, producer, colour, grapes, where from). Never your notes, photos or name.")}</span>
             </span>
           </label>

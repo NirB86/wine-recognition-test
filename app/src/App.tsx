@@ -4,7 +4,6 @@ import { Sommelier } from "./screens/Sommelier";
 import { useAppBadge, usePushSync } from "./components/DueCard";
 import { WineList } from "./screens/WineList";
 import { Receipt } from "./screens/Receipt";
-import { Start } from "./screens/Start";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useState } from "react";
 import { HashRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -94,7 +93,7 @@ function Shell() {
       <ScrollTop />
       <FeedbackButton />
       <Routes key={prefsRev}>
-        <Route path="/" element={<Start />} />
+        <Route path="/" element={<Sommelier />} />
         <Route path="/glass" element={<GlassHome />} />
         <Route path="/glasses" element={<Glasses />} />
         <Route path="/wines" element={<Home />} />
@@ -118,7 +117,7 @@ function Shell() {
         <Route path="/wine/:key" element={<WineCard />} />
         <Route path="/wine/:key/details" element={<WineCard />} />
         <Route path="/wine/:key/taste" element={<TastingForm />} />
-        <Route path="*" element={<Start />} />
+        <Route path="*" element={<Sommelier />} />
       </Routes>
       {tabs && <BottomNav />}
       <Welcome />
@@ -133,7 +132,7 @@ function TurnUpright() {
     <div className="turn-upright" role="alert">
       <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><rect x="18" y="6" width="20" height="38" rx="4" fill="none" stroke="currentColor" strokeWidth="2.4" /><path d="M8 40a20 20 0 0 0 16 12M20 52l4 0 0-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
       <b>{tr("Turn your phone upright")}</b>
-      <span className="small">{tr("Cépage works in portrait.")}</span>
+      <span className="small">{tr("Blendi works in portrait.")}</span>
     </div>
   );
 }
