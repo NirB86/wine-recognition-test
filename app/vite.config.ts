@@ -72,8 +72,8 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"],
       manifest: {
-        name: "Blendi",
-        short_name: "Blendi",
+        name: "Sauvi",
+        short_name: "Sauvi",
         description: "Your pocket sommelier: which wine tonight, and is this bottle right for you?",
         theme_color: "#123C30",
         background_color: "#123C30",

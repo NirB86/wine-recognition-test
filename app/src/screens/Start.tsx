@@ -1,4 +1,4 @@
-// Home is the sommelier (screens/Sommelier.tsx, Blendi 29 Dec 2026). What Home showed before the
+// Home is the sommelier (screens/Sommelier.tsx, Sauvi 29 Dec 2026). What Home showed before the
 // sommelier became Home, under its questions: a shared wine, reminders, the quiz, your last wines.
 import { readQuiz } from "../lib/quiz";
 import { DueCard } from "../components/DueCard";

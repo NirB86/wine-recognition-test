@@ -35,9 +35,9 @@ export function FriendsBox() {
     if (!name.trim()) return setMsg(tr("Add your name first, so friends know who is asking."));
     await saveName();
     const url = inviteLink(uid, name.trim());
-    const text = tr("Let's share our wines on Blendi: {url}", { url });
+    const text = tr("Let's share our wines on Sauvi: {url}", { url });
     try {
-      if (navigator.share) await navigator.share({ title: "Blendi", text });
+      if (navigator.share) await navigator.share({ title: "Sauvi", text });
       else { await navigator.clipboard.writeText(url); setMsg(tr("Invite link copied.")); }
     } catch { /* closed the share sheet */ }
   }

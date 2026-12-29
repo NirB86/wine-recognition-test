@@ -1,4 +1,4 @@
-// Home (Blendi, 29 Dec 2026): the sommelier is the app's first screen. "Ask the sommelier": the occasion, the food and (only if we don't know it yet) your taste, one tap
+// Home (Sauvi, 29 Dec 2026): the sommelier is the app's first screen. "Ask the sommelier": the occasion, the food and (only if we don't know it yet) your taste, one tap
 // each; then three wines to buy, each with why and how to serve it. Rules in lib/sommelier.ts.
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";

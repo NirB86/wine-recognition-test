@@ -50,7 +50,7 @@ const typeSearch = async (text) => {
 
   await step('welcome guide on first open', async () => {
     await page.goto(BASE);
-    const guide = page.getByRole('dialog', { name: 'Welcome to Blendi' });
+    const guide = page.getByRole('dialog', { name: 'Welcome to Sauvi' });
     await guide.getByText('Your pocket sommelier').waitFor();
     await page.screenshot({ path: S + '00-welcome-1.png' });
     await guide.getByRole('button', { name: 'Start' }).click();
@@ -106,8 +106,8 @@ const typeSearch = async (text) => {
     await page.getByRole('heading', { name: 'Me' }).waitFor();
     for (const t of ['Map', 'Taste profile', 'Friends and sharing', 'Settings']) await page.getByRole('link', { name: new RegExp(t) }).waitFor();
     await page.screenshot({ path: S + '01b-more.png' });
-    await page.getByRole('button', { name: /Put Blendi on your home screen/ }).click();
-    await page.getByRole('dialog', { name: 'Put Blendi on your home screen' }).getByText(/Install app|Add to home screen/).first().waitFor();
+    await page.getByRole('button', { name: /Put Sauvi on your home screen/ }).click();
+    await page.getByRole('dialog', { name: 'Put Sauvi on your home screen' }).getByText(/Install app|Add to home screen/).first().waitFor();
     await page.getByRole('button', { name: 'Not now' }).click();
     await page.locator('.feedback-tab').click();
     const fb = page.getByRole('dialog', { name: 'Feedback' });
@@ -329,7 +329,7 @@ const typeSearch = async (text) => {
     await page.getByRole('group', { name: 'Grapes' }).getByRole('button', { name: 'Merlot', exact: true }).click();
     await page.locator('.expect-card').getByText(/Serve at/).waitFor();
     // suggesting it for everyone is the taster's choice: unticked, then asked once after saving
-    if (await page.getByRole('checkbox', { name: /Help Blendi grow/ }).isChecked()) throw new Error('suggestion ticked by default');
+    if (await page.getByRole('checkbox', { name: /Help Sauvi grow/ }).isChecked()) throw new Error('suggestion ticked by default');
     await page.getByRole('button', { name: 'Save wine' }).click();
     await page.getByText('Wine saved', { exact: true }).waitFor(); // home, with the banner
     // only the wine's details go (feedback is stubbed in this test)
@@ -566,7 +566,7 @@ const typeSearch = async (text) => {
     const text = await page.evaluate(() => window.__copied);
     const link = text.split('\n').pop();
     if (!/Try this wine: Casa Valduga Origem Merlot/.test(text) || !link.includes('#/shared?w=')) throw new Error('copied: ' + text);
-    // The friend: a fresh browser, first time in Blendi.
+    // The friend: a fresh browser, first time in Sauvi.
     const other = await b.newContext({ viewport: { width: 390, height: 844 } });
     const f = await other.newPage();
     await f.goto(link);
@@ -574,11 +574,11 @@ const typeSearch = async (text) => {
     await f.getByText(/★ 4\.5 from Dana/).waitFor();
     await f.getByText('Great with lamb — שווה!').waitFor();
     await f.getByText("You haven't tasted or saved this wine. Nothing is added until you choose below.").waitFor();
-    if (await f.getByRole('dialog', { name: 'Welcome to Blendi' }).count()) throw new Error('guide covers the shared wine');
+    if (await f.getByRole('dialog', { name: 'Welcome to Sauvi' }).count()) throw new Error('guide covers the shared wine');
     await f.screenshot({ path: S + '20c-shared-wine.png' });
     // home remembers it until it's saved
     await f.goto(link.split('#')[0] + '#/');
-    const hello = f.getByRole('dialog', { name: 'Welcome to Blendi' });
+    const hello = f.getByRole('dialog', { name: 'Welcome to Sauvi' });
     await hello.getByRole('button', { name: 'Start' }).click({ timeout: 5000 }).catch(() => {}); // first visit on this phone
     await f.getByText('Dana shared Casa Valduga Origem Merlot with you.').waitFor();
     await f.getByRole('link', { name: 'See it' }).click();

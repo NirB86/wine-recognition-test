@@ -1,4 +1,4 @@
-// "Put Blendi on your home screen": most people open the link in Safari or Chrome and never install
+// "Put Sauvi on your home screen": most people open the link in Safari or Chrome and never install
 // it, so the app feels like a web page. Shown once, on a later visit (not over the welcome), only in a
 // browser tab; also from More. Android's own install prompt is used when the browser offers one.
 import { useEffect, useState } from "react";
@@ -41,7 +41,7 @@ export function InstallHelp({ onClose }: { onClose: () => void }) {
       <div className="sheet stack gap-12" role="dialog" aria-modal="true" aria-labelledby="inst-head" onClick={(e) => e.stopPropagation()}>
         <div className="row gap-12">
           <LogoMark size={44} />
-          <h2 id="inst-head" className="serif" style={{ fontSize: 22, margin: 0 }}>{tr("Put Blendi on your home screen")}</h2>
+          <h2 id="inst-head" className="serif" style={{ fontSize: 22, margin: 0 }}>{tr("Put Sauvi on your home screen")}</h2>
         </div>
         {installed ? (
           <p>{tr("It's already on your home screen. You're using the app.")}</p>
@@ -52,7 +52,7 @@ export function InstallHelp({ onClose }: { onClose: () => void }) {
               <ol className="install-steps">
                 <li>{tr("In Safari, tap the Share button (the square with an arrow, at the bottom).")}</li>
                 <li>{tr("Scroll down and tap \"Add to Home Screen\".")}</li>
-                <li>{tr("Tap \"Add\". Open Blendi from its icon from now on.")}</li>
+                <li>{tr("Tap \"Add\". Open Sauvi from its icon from now on.")}</li>
               </ol>
             ) : deferred ? (
               <button className="btn primary" onClick={install}>{tr("Add to home screen")}</button>
@@ -60,7 +60,7 @@ export function InstallHelp({ onClose }: { onClose: () => void }) {
               <ol className="install-steps">
                 <li>{tr("Open the browser's menu (⋮ at the top right).")}</li>
                 <li>{tr("Tap \"Add to Home screen\" or \"Install app\".")}</li>
-                <li>{tr("Open Blendi from its icon from now on.")}</li>
+                <li>{tr("Open Sauvi from its icon from now on.")}</li>
               </ol>
             )}
             {p === "ios" && <p className="tiny muted">{tr("On iPhone this works in Safari. In another browser, open the link in Safari first.")}</p>}

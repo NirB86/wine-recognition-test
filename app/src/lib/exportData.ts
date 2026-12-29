@@ -29,9 +29,9 @@ export async function importAll(file: Blob | string): Promise<{ wines: number; t
   try {
     data = JSON.parse(typeof file === "string" ? file : await file.text());
   } catch {
-    throw new Error(tr("This is not a Blendi (or Vendange) export."));
+    throw new Error(tr("This is not a Sauvi (or Vendange) export."));
   }
-  if (data?.format !== FORMAT) throw new Error(tr("This is not a Blendi (or Vendange) export."));
+  if (data?.format !== FORMAT) throw new Error(tr("This is not a Sauvi (or Vendange) export."));
   // Stamp everything as changed now, so it goes up to the account on the next sync,
   // even records this phone already had with an older timestamp.
   const at = new Date().toISOString();

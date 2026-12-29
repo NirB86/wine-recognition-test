@@ -803,7 +803,7 @@ i, em, .display i, .display em { font-style: normal !important; font-weight: inh
 .somm-area { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .somm-local { font-size: 14px; font-weight: 600; color: var(--green, #2f5e4e); }
 
-/* ================= Blendi (29 Dec 2026): bottle green, rosé and cork ================= */
+/* ================= Sauvi (29 Dec 2026): bottle green, rosé and cork ================= */
 /* One typeface (Manrope) and three text sizes: 28 titles, 16 text, 14 small print. */
 :root {
   --bg: #FFFBF8; --surface: #FFFFFF; --surface-2: #FCEFEB; --input: #FFFFFF;
@@ -829,7 +829,7 @@ h1.display { font-size: 28px !important; line-height: 1.15 !important; }
 .nameplate-rule { border-top: 1px solid var(--border); border-bottom: 0; height: 1px; }
 .wordmark { direction: ltr; unicode-bidi: isolate; font-family: var(--sans); font-style: normal; font-weight: 800; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; }
 .wordmark-i { position: relative; display: inline-block; width: .13em; height: .53em; margin-inline-start: .06em; background: currentColor; border-radius: .05em; }
-.wordmark-i::after { content: ""; position: absolute; left: 50%; top: -.36em; transform: translateX(-50%); width: .24em; height: .24em; border-radius: 50%; background: linear-gradient(135deg, #B33A4E, #F6D9D1); }
+.wordmark-i::after { content: ""; position: absolute; left: 50%; top: -.36em; transform: translateX(-50%); width: .24em; height: .24em; border-radius: 50%; background: linear-gradient(90deg, #E3C65A 50%, #B33A4E 50%); }
 .mag-mast .wordmark { font-weight: 800; }
 
 /* Buttons, chips and fields: soft pills. */

@@ -1,4 +1,4 @@
-// The cork loader (Blendi): the cork pops out of a wine bottle while the sommelier picks, with a
+// The cork loader (Sauvi): the cork pops out of a wine bottle while the sommelier picks, with a
 // light line that changes every few seconds. Still for people who turn motion off.
 import { useEffect, useState } from "react";
 import { corkSvg } from "./Logo";

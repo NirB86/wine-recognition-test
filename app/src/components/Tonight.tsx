@@ -1,4 +1,4 @@
-// Home's "At home" row (Blendi) or "Tonight" button: one bottle from your cellar to open now, with why; "Another" for the next.
+// Home's "At home" row (Sauvi) or "Tonight" button: one bottle from your cellar to open now, with why; "Another" for the next.
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Sheet } from "./Sheet";

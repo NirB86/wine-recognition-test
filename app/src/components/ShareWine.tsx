@@ -29,7 +29,7 @@ export function ShareWine({ wine, mine, onClose }: { wine: SharedWine; mine?: { 
 
   return (
     <Sheet title={tr("Share with a friend")} onClose={onClose}>
-      <p className="small muted">{tr("Your friend gets a link that opens this wine in Blendi, no account needed, and can keep it on their list.")}</p>
+      <p className="small muted">{tr("Your friend gets a link that opens this wine in Sauvi, no account needed, and can keep it on their list.")}</p>
       <div className="notice stack gap-4">
         <b dir="auto">{wine.winery} <i>{wine.name}</i>{wine.year !== null ? ` · ${vintageLabel(wine.year)}` : ""}</b>
         {withMine && mine && <span className="gold small">{stars(mine.rating)}</span>}
