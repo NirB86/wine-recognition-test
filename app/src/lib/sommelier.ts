@@ -6,7 +6,7 @@
 //    you haven't tried yet, with the reason in their words.
 //  - "The classic": the textbook pairing, whatever your taste.
 // No internet or AI: the rules are here and in lib/pairing.ts.
-import { DISHES, pairScore, type DishKind } from "./pairing";
+import { DISHES, dishKinds, pairScore, type DishKind } from "./pairing";
 import { fitOf, type Rated } from "./match";
 import { tk } from "./i18n";
 
@@ -165,6 +165,34 @@ const INSISTS: Record<string, { id: string; why: string }[]> = {
     { id: "gamay", why: tk("Serve this red a little chilled: light, juicy, you'll finish the bottle without noticing.") },
     { id: "albarino", why: tk("A glass by itself: salty, fresh and full of citrus.") },
   ],
+  stew: [
+    { id: "nebbiolo", why: tk("Slow-cooked meat and Nebbiolo: the long braise softens its grip, and its roses and tar lift the sauce.") },
+    { id: "touriga", why: tk("Portugal's best red grape, dark and floral. Deep enough for a long-cooked stew.") },
+  ],
+  duck: [
+    { id: "pinot", why: tk("Duck and Pinot Noir: its cherry and acidity cut the rich fat. A pairing sommeliers never tire of.") },
+    { id: "gamay", why: tk("Serve this red a little chilled: light and juicy, its bright fruit loves duck.") },
+  ],
+  pork: [
+    { id: "chenin", why: tk("Pork and apple are old friends: Chenin brings the apple, with honey and freshness.") },
+    { id: "gamay", why: tk("A light, juicy red served cool: just right for pork.") },
+  ],
+  creamy: [
+    { id: "chenin", why: tk("Its bright acidity cuts through the cream, its honey loves the butter.") },
+    { id: "viognier", why: tk("Round and soft like the dish, with peach and blossom.") },
+  ],
+  mushroom: [
+    { id: "nebbiolo", why: tk("Earthy like the mushrooms: Nebbiolo with truffle is Piedmont's own feast.") },
+    { id: "pinot", why: tk("Forest floor in the glass, mushrooms on the plate: they were made for each other.") },
+  ],
+  richfish: [
+    { id: "pinot", why: tk("A red with salmon or tuna: silky, light Pinot Noir is a sommelier's favourite surprise.") },
+    { id: "rose", why: tk("A dry rosé has the body for salmon and the freshness for fish.") },
+  ],
+  dessert: [
+    { id: "moscato", why: tk("Light, sweet and gently fizzy, it makes any fruit dessert sing.") },
+    { id: "riesling", why: tk("A sweet Riesling's acidity keeps cream and fruit fresh. The wine should be sweeter than the dessert.") },
+  ],
   date: [{ id: "pinot", why: tk("Silky, aromatic, never heavy: the most romantic red there is.") }, { id: "nebbiolo", why: tk("Roses and tar: a wine to talk about all evening.") }],
   party: [{ id: "prosecco", why: tk("Everyone smiles when the cork pops. Easy, fruity and light.") }, { id: "gamay", why: tk("A red to drink a little chilled: light, juicy and loved by everyone.") }],
   celebrate: [{ id: "sparkling", why: tk("Real celebrations deserve bubbles made like Champagne: fine, long and toasty.") }],
@@ -199,10 +227,68 @@ const SEASON: Record<Season, (k: Kind) => number> = {
 export const seasonBonus = (k: Kind, season: Season = "") => SEASON[season](k);
 export interface Pick { role: "you" | "insists" | "classic"; kind: Kind; why: string }
 
-const dishOf = (food: string): DishKind[] => {
+/** The food answer as dish kinds: a button's id, "none", or a dish typed in words ("lamb curry"). */
+export const dishOf = (food: string): DishKind[] => {
+  if (!food || food === "none") return [];
   const d = DISHES.find((x) => x.id === food);
-  return d ? [d] : [];
+  return d ? [d] : dishKinds(food);
 };
+// Dish kinds without lines of their own take the nearest one's ("lamb" goes as red meat)
+const NEAR: Record<string, string> = { lamb: "steak", bbq: "steak", fried: "none", starter: "none", hardcheese: "cheese", softcheese: "cheese", bluecheese: "cheese" };
+const insistKey = (food: string) => { const id = dishOf(food)[0]?.id ?? "none"; return NEAR[id] ?? id; };
+
+// The sommelier's word on each kind of wine: what it is like, and why it earns its place.
+const VOICE: Record<string, string> = {
+  cab: tk("Cabernet Sauvignon: blackcurrant, cedar and firm tannin. Structure that stands up to anything rich."),
+  syrah: tk("Syrah: dark berries, black pepper and smoke. Generous, but with a savoury edge."),
+  malbec: tk("Malbec: plush plum and violet, soft and round. Easy to love from the first sip."),
+  merlot: tk("Merlot: ripe plum, smooth and velvety. The red that pleases everyone at the table."),
+  pinot: tk("Pinot Noir: cherry, forest floor, silky and light. Elegance rather than power."),
+  tempranillo: tk("Tempranillo: cherry, leather and vanilla from the oak. Spain's great red, warm and savoury."),
+  sangiovese: tk("Sangiovese: sour cherry, herbs and lively acidity. Made to be drunk with food."),
+  grenache: tk("Grenache: strawberry and spice, juicy and warm, with soft tannin."),
+  nebbiolo: tk("Nebbiolo: roses, tar and firm tannin. Pale in colour, never light in character."),
+  zinfandel: tk("Zinfandel: jammy blackberry and spice. Big, ripe and fun."),
+  gamay: tk("Gamay: crunchy red fruit and almost no tannin. A red you can serve cool."),
+  cabfranc: tk("Cabernet Franc: raspberry, violet and a leafy freshness. Fragrant and never heavy."),
+  carignan: tk("Carignan: dark fruit and Mediterranean herbs, from old vines that give it depth."),
+  tannat: tk("Tannat: very dark and very firm. Made for meat."),
+  barbera: tk("Barbera: bright cherry and high acidity with soft tannin. Fresh and very food friendly."),
+  nerodavola: tk("Nero d'Avola: ripe black cherry and spice, warm like Sicily."),
+  touriga: tk("Touriga Nacional: blackberry and violet, deep and floral."),
+  sauvblanc: tk("Sauvignon Blanc: citrus, cut grass and zing. Crisp and refreshing."),
+  chardonnay: tk("Chardonnay: from crisp apple to buttery and toasty when oaked. Round and generous."),
+  riesling: tk("Riesling: lime, peach and racy acidity, sometimes a touch of sweetness. Endlessly versatile."),
+  pinotgrigio: tk("Pinot Grigio: pear and lemon, light and clean. Never in the way."),
+  gewurz: tk("Gewürztraminer: lychee, rose and ginger. Exotic and perfumed."),
+  chenin: tk("Chenin Blanc: apple, honey and bright acidity. From bone dry to sweet."),
+  albarino: tk("Albariño: peach, citrus and a salty sea breeze."),
+  assyrtiko: tk("Assyrtiko: lemon and stone, bone dry and mineral."),
+  gruner: tk("Grüner Veltliner: green apple and white pepper, crisp and savoury."),
+  viognier: tk("Viognier: apricot and blossom, full and soft."),
+  rose: tk("Rosé: red fruit with the freshness of a white. It goes with almost everything."),
+  sparkling: tk("Bubbles: fresh, lively and festive. The fizz cleans your palate after each bite."),
+  prosecco: tk("Prosecco: pear and apple with light, frothy bubbles. Easy and cheerful."),
+  moscato: tk("Moscato: grapes and orange blossom, sweet and gently fizzy."),
+  port: tk("Port: rich, sweet and strong, with dark fruit and spice. For the end of the meal."),
+};
+export const voiceOf = (id: string) => VOICE[id] ?? "";
+
+// The classic pairing's reason when there's no food: what the moment asks for.
+const MOMENT_WHY: Record<Occasion, string> = {
+  dinner: tk("A dinner at home wants a wine that is easy to like and goes with most dishes."),
+  date: tk("For a date: elegant and aromatic, never heavy."),
+  party: tk("For a crowd: fruity, fresh and easy to drink, a wine nobody has to think about."),
+  outdoors: tk("Outdoors: something you can chill, fresh and light."),
+  celebrate: tk("A celebration calls for bubbles."),
+  gift: tk("A gift should be a classic name, something that impresses."),
+  relax: tk("For a quiet evening: the style you enjoy most."),
+};
+/** Why "The classic": the food's own sommelier rule (or the moment's), then the wine itself. */
+export function classicWhy(k: Kind, a: Answers): string[] {
+  const d = dishOf(a.food)[0];
+  return [d ? d.why : MOMENT_WHY[a.occasion], voiceOf(k.id)].filter(Boolean);
+}
 
 /** How well a kind goes with the food: 0-3 (snacks or no food: 1.5, most wines do). */
 export function foodScore(k: Kind, food: string): number {
@@ -243,7 +329,7 @@ export function recommend(a: Answers, rated: Rated[]): { you: Kind[]; insists: {
   const tried = triedKinds(rated);
   const ok = new Set(scored.map((x) => x.k.id));
   // with food, the food's pairing first; without, the moment's (a gift, a date) first
-  const byFood = INSISTS[a.food] ?? [], byMoment = INSISTS[a.occasion] ?? [];
+  const byFood = INSISTS[insistKey(a.food)] ?? [], byMoment = INSISTS[a.occasion] ?? [];
   const lines = (a.food === "none" ? [...byMoment, ...byFood] : [...byFood, ...byMoment]).filter((x) => ok.has(x.id) || a.food === "none");
   // not tried first, then the rest; not the "for you" first choice
   const insists = [...lines.filter((x) => !tried.has(x.id)), ...lines.filter((x) => tried.has(x.id))]
@@ -260,6 +346,7 @@ export function youWhy(k: Kind, a: Answers, rated: Rated[]): string[] {
     fit && fit.stars >= 3.8 ? tk("Close to the wines you rate highly.") : a.taste && TASTE[a.taste](k) > 0.5 ? tk("The style you like.") : "",
     MOMENT[a.occasion](k) >= 1 ? tk("Right for the moment.") : "",
     seasonBonus(k, a.season) >= 0.4 ? (a.season === "summer" ? tk("Fresh for the warm weather.") : tk("Warming for the cold season.")) : "",
+    voiceOf(k.id),
   ].filter(Boolean);
   return out.length ? out : [tk("A safe choice for the moment.")];
 }
@@ -273,7 +360,7 @@ export function kindOfWine(w: { type: string; grapes?: string[] }): Kind | null 
 
 /** A bottle you own that fits the moment: how well, 0 when it doesn't. */
 export function cellarScore(w: { type: string; grapes?: string[]; name?: string; region?: string }, a: Answers): number {
-  const kinds = DISHES.filter((d) => d.id === a.food);
+  const kinds = dishOf(a.food);
   const food = kinds.length ? pairScore({ type: w.type, grapes: w.grapes ?? [], name: w.name, region: w.region }, kinds).score : 1.5;
   if (kinds.length && food < 1.8) return 0; // a cellar bottle is offered only when it really goes with the food
   const k = kindOfWine(w);

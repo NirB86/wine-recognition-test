@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KINDS, cellarScore, foodScore, seasonOf, recommend, triedKinds } from "../src/lib/sommelier";
+import { KINDS, cellarScore, classicWhy, dishOf, foodScore, seasonOf, voiceOf, youWhy, recommend, triedKinds } from "../src/lib/sommelier";
 
 const redLover = [
   { type: "Red", grapes: ["Cabernet Sauvignon"], country: "Israel", region: "", rating: 4.5 },
@@ -48,5 +48,18 @@ describe("sommelier", () => {
     expect(cellarScore({ type: "Red", grapes: ["Merlot"] }, { occasion: "dinner", food: "steak" })).toBeGreaterThan(0);
     expect(cellarScore({ type: "Red", grapes: ["Cabernet Sauvignon"] }, { occasion: "dinner", food: "spicy" })).toBe(0);
     expect(cellarScore({ type: "Sparkling", grapes: [] }, { occasion: "celebrate", food: "none" })).toBeGreaterThan(0);
+  });
+  it("reads a typed dish", () => {
+    expect(dishOf("lamb curry").map((d) => d.id)).toEqual(expect.arrayContaining(["spicy", "lamb"]));
+    expect(dishOf("none")).toEqual([]);
+    const r = recommend({ occasion: "dinner", food: "lamb curry" }, []);
+    for (const k of r.you) expect(foodScore(k, "lamb curry")).toBeGreaterThanOrEqual(1);
+    expect(recommend({ occasion: "dinner", food: "duck breast" }, []).insists[0]).toBeTruthy();
+  });
+  it("gives every kind the sommelier's own words, on every card", () => {
+    for (const k of KINDS) expect(voiceOf(k.id)).not.toBe("");
+    const a = { occasion: "dinner" as const, food: "steak" }, r = recommend(a, []);
+    expect(youWhy(r.you[0], a, [])).toContain(voiceOf(r.you[0].id));
+    expect(classicWhy(r.classic[0], a)).toHaveLength(2);
   });
 });

@@ -14,7 +14,7 @@ import { norm } from "../lib/normalize";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, ensureVintage, ensureWine } from "../lib/db";
 import { useCollection } from "./Collection";
-import { FOODS, OCCASIONS, TASTES, cellarScore, recommend, seasonOf, youWhy, type Answers, type Occasion, type Taste } from "../lib/sommelier";
+import { FOODS, OCCASIONS, TASTES, cellarScore, classicWhy, dishOf, recommend, seasonOf, youWhy, type Answers, type Occasion, type Taste } from "../lib/sommelier";
 
 const COUNTRY_KEY = "cepage-somm-country";
 // Countries that make little wine but where people buy it (the wine list's own countries come from it)
@@ -36,6 +36,7 @@ export function Sommelier() {
   const [occasion, setOccasion] = useState<Occasion | null>(null);
   const [food, setFood] = useState<string | null>(null);
   const [taste, setTaste] = useState<Taste | null>(null);
+  const [dish, setDish] = useState(""); // a dish typed in words
   // where you are: the first question, asked once and remembered ("*": not listed, wines from anywhere)
   const [where, setWhere] = useState<string | null>(() => store.get(COUNTRY_KEY));
   const country = where && where !== "*" ? where : "";
@@ -103,13 +104,13 @@ export function Sommelier() {
       };
       await take("you", r.you.map((k) => ({ kind: k, why: youWhy(k, a, rated) })));
       await take("insists", r.insists.map((x) => ({ kind: x.kind, why: [x.why] })));
-      await take("classic", r.classic.map((k) => ({ kind: k, why: [tk("The textbook pairing: what most sommeliers would pour.")] })));
+      await take("classic", r.classic.map((k) => ({ kind: k, why: classicWhy(k, a) })));
       if (alive) setCards(out);
     })();
     return () => { alive = false; };
   }, [done, ready, rated, real, occasion, food, taste, country, season, shops]);
 
-  const reset = () => { scrolled.current = false; scrollTo({ top: 0 }); setOccasion(null); setFood(null); setTaste(null); setTurn({}); };
+  const reset = () => { scrolled.current = false; scrollTo({ top: 0 }); setOccasion(null); setFood(null); setDish(""); setTaste(null); setTurn({}); };
   const options = <T extends string>(list: { v: T; label: string }[], on: T | null, pick: (v: T) => void, label: string) => (
     <div className="qgrid" role="group" aria-label={label}>
       {list.map((o) => <button key={o.v} className={`qopt ${on === o.v ? "on" : ""}`} aria-pressed={on === o.v} onClick={() => pick(o.v)}>{tr(o.label)}</button>)}
@@ -153,8 +154,20 @@ export function Sommelier() {
           <section className="stack gap-8"><h2 className="somm-q">{tr("What's the occasion?")}</h2>{options(OCCASIONS, occasion, setOccasion, tr("What's the occasion?"))}</section>
         ) : answered(tr("The occasion"), label(OCCASIONS, occasion), () => { setOccasion(null); setFood(null); }))}
         {occasion && (!food ? (
-          <section className="stack gap-8"><h2 className="somm-q">{tr("What are you eating?")}</h2>{options(FOODS, food, setFood, tr("What are you eating?"))}</section>
-        ) : answered(tr("The food"), label(FOODS, food), () => setFood(null)))}
+          <section className="stack gap-8">
+            <h2 className="somm-q">{tr("What are you eating?")}</h2>
+            {/* a dish in words ("lamb curry", "shakshuka"): read into dish kinds by lib/pairing.ts */}
+            <form className="row gap-8" onSubmit={(e) => { e.preventDefault(); if (dishOf(dish).length) setFood(dish.trim()); }}>
+              <input id="somm-dish" className="input grow" dir="auto" autoComplete="off" value={dish} placeholder={tr("Type the dish, e.g. lamb curry")}
+                aria-label={tr("Type the dish")} onChange={(e) => setDish(e.target.value)} />
+              {dish.trim().length >= 3 && <button className="btn primary" disabled={!dishOf(dish).length}>{tr("Ask")}</button>}
+            </form>
+            {dish.trim().length >= 3 && (dishOf(dish).length
+              ? <span className="small muted">{tr("The sommelier reads: {kinds}", { kinds: dishOf(dish).map((d) => tr(d.name).toLowerCase()).join(" + ") })}</span>
+              : <span className="small muted" role="status">{tr("We don't know this dish yet. Pick the closest:")}</span>)}
+            {options(FOODS, food, setFood, tr("What are you eating?"))}
+          </section>
+        ) : answered(tr("The food"), FOODS.some((f) => f.v === food) ? label(FOODS, food) : food, () => { setFood(null); setDish(""); }))}
         {occasion && food && !knowsTaste && (!taste ? (
           <section className="stack gap-8">
             <h2 className="somm-q">{tr("What do you like in a wine?")}</h2>
