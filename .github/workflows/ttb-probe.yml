@@ -25,7 +25,7 @@ jobs:
             curl -sS --cacert ca.pem -A "$ua" -c jar -b jar --max-time 30 "https://www.ttbonline.gov/$p" -o "$f" -w "$p HTTP %{http_code}\n" || true
             sleep 5
           done
-          echo "===== robots.txt"; cat out/robots.txt; echo
+          echo "===== robots.txt"; curl -sS --cacert ca.pem -A "$ua" --max-time 60 https://www.ttbonline.gov/robots.txt -w "\nrobots HTTP %{http_code}\n" || echo "robots fetch failed"; curl -sS --cacert ca.pem -A "$ua" --max-time 60 https://ttbonline.gov/robots.txt -w "\nbare robots HTTP %{http_code}\n" || echo "bare robots failed"
           python3 - <<'PY'
           import re
           for f in ["out/colasonline_publicSearchColasBasic.do", "out/colasonline_publicSearchColasAdvanced.do"]:
