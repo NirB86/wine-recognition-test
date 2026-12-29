@@ -8,8 +8,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { WineGlass } from "../components/WineGlass";
 import { SavedBanner } from "../components/SavedBanner";
 import { UnsavedScan } from "../components/UnsavedScan";
-import { CameraIcon, GearIcon, SearchIcon } from "../components/Icons";
-import { LogoMark, Wordmark } from "../components/Logo";
+import { BackIcon } from "../components/Icons";
 import { GLASSES, POUR, glassFor, liquidColour, stepOfRating, type GlassKind } from "../lib/glass";
 import { aromasFor, styleOf } from "../lib/tasting";
 import { nextToOpen } from "../lib/nextToOpen";
@@ -121,16 +120,10 @@ export function GlassHome() {
 
   return (
     <div className="screen with-nav glass-home">
-      <h1 className="sr-only">{tr("Practice glass")}</h1>
-      <header className="glass-top">
-        <span className="row gap-8" style={{ alignItems: "center" }}><LogoMark size={34} /><Wordmark size={28} /></span>
-        <div className="row" style={{ alignItems: "center" }}>
-          {/* Scanning is the main thing: always in sight, not only on the shelf under the glass. */}
-          <Link to="/capture" className="btn primary glass-scan" aria-label={tr("Scan a bottle")}><CameraIcon s={18} />{tr("Scan")}</Link>
-          <Link to="/wines?search=1" aria-label={tr("Search: have I tasted it?")} className="icon-btn"><SearchIcon /></Link>
-          <Link to="/settings" aria-label={tr("Settings")} className="icon-btn"><GearIcon /></Link>
-        </div>
-      </header>
+      <div className="pad top screen-head">
+        <button onClick={() => (history.length > 1 ? nav(-1) : nav("/more"))} className="icon-btn" aria-label={tr("Back")}><BackIcon /></button>
+        <h1 className="display" style={{ fontSize: 30 }}>{tr("Practice glass")}</h1>
+      </div>
       <SavedBanner />
       <UnsavedScan />
 

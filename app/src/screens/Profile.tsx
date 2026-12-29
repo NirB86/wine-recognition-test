@@ -143,9 +143,9 @@ export function Profile() {
 
   return (
     <div className="screen">
-      <div className="pad top row gap-10" style={{ justifyContent: "space-between" }}>
-        <h1 className="display" style={{ fontSize: 32 }}>{tr("Taste profile")}</h1>
+      <div className="pad top screen-head">
         <button onClick={() => (history.length > 1 ? nav(-1) : nav("/collection"))} className="icon-btn" aria-label={tr("Back")}><BackIcon /></button>
+        <h1 className="display" style={{ fontSize: 32 }}>{tr("Taste profile")}</h1>
       </div>
       {!items.length ? (
         <div className="pad stack gap-10" style={{ paddingTop: 20 }}>

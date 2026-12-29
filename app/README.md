@@ -60,18 +60,18 @@ To use the app: open the site, add it to the home screen (iPhone: Share → *Add
 
 ## Sync with Supabase (optional, free plan)
 
-This repo is already connected to its project (`app/src/lib/syncConfig.ts`), with the schema loaded, so on a deployed site sync only needs **Settings → Create account**. The steps below are for a new project.
+This repo is already connected to its project (`app/src/lib/syncConfig.ts`), with the schema loaded, so on a deployed site sync only needs **Me → Make a free account** (also offered on a friend's invite link). The steps below are for a new project.
 
 1. On supabase.com, create a new project. Any name and region will do.
 2. Open **SQL Editor**, paste all of [`supabase/schema.sql`](supabase/schema.sql), and choose **Run**. This creates one table and a private photo folder, and only your account can read either.
-3. Open **Authentication → URL Configuration** and set **Site URL** to the app's address. The confirmation email links there.
+3. Open **Authentication → URL Configuration**, set **Site URL** to the app's address and add it under **Redirect URLs**. The confirmation and new-password emails link there; the app reads the link, signs the person in, or asks for the new password. To let friends start at once, you can turn off **Authentication → Sign In / Providers → Email → Confirm email**.
 4. Open **Project Settings → API** and copy the **Project URL** and the **anon public** key. The anon key is meant for apps; on its own, it can read nothing of yours.
 5. Choose one way to give the app the URL and key:
    - In Vercel, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, then redeploy. Every phone is then connected already.
    - Or in the app, open ⚙ Settings → *Account and sync* and paste them on each phone.
-6. In ⚙ Settings, choose **Create account** with your email and a password, and confirm the email.
+6. In **Me**, choose **Make a free account** with your name, email and a password, and confirm the email.
 7. On your other phones, choose **Sign in**.
-8. Keep it to yourself: in Supabase, turn off **Authentication → Sign In / Providers → Allow new users to sign up**.
+8. To keep it to yourself instead of sharing with friends, turn off **Authentication → Sign In / Providers → Allow new users to sign up**. Leave it on for friends.
 
 How it works:
 
@@ -80,6 +80,8 @@ How it works:
 - **Conflicts:** if the same tasting is edited on two phones, the later edit wins.
 - **First sign-in:** wines already on a phone go up then.
 - **Signing out:** keeps the wines on the phone.
+- **Friend invites:** a friend who opens an invite link without an account gets the sign-up form right there; the invite waits on the phone and is sent once they are signed in.
+- **Forgot the password:** the sign-in form sends a reset email.
 - **Settings that follow you:** the currency is kept in the account's own profile data (Supabase Auth `user_metadata.prefs`), no table needed. The newer choice wins.
 - **Inactive projects:** a free Supabase project pauses after a week without use. The data is kept, and *Restore* in the Supabase dashboard brings it back. Until then, the app keeps working on the phone.
 

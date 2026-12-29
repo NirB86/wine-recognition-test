@@ -98,7 +98,9 @@ export async function signIn(email: string, password: string) {
 export async function signUp(email: string, password: string): Promise<boolean> {
   const sb = await getClient();
   if (!sb) throw new Error(tr("Sync isn't set up."));
-  const { data, error } = await sb.auth.signUp({ email, password });
+  // The email's link brings them back to this app (when the project allows this address; else its Site URL).
+  const back = typeof location !== "undefined" && /^https:/.test(location.origin) ? location.origin + location.pathname : undefined;
+  const { data, error } = await sb.auth.signUp({ email, password, options: back ? { emailRedirectTo: back } : undefined });
   if (error) throw new Error(error.message);
   if (!data.session) return true;
   await syncNow();
@@ -106,6 +108,15 @@ export async function signUp(email: string, password: string): Promise<boolean> 
 }
 
 /** Sign out. The wines stay on this phone. */
+/** Email a link to set a new password. */
+export async function resetPassword(email: string) {
+  const sb = await getClient();
+  if (!sb) throw new Error(tr("Sync isn't set up."));
+  const back = /^https:/.test(location.origin) ? location.origin + location.pathname : undefined;
+  const { error } = await sb.auth.resetPasswordForEmail(email, back ? { redirectTo: back } : undefined);
+  if (error) throw new Error(error.message);
+}
+
 export async function signOut() {
   const sb = await getClient();
   await sb?.auth.signOut();
@@ -258,7 +269,43 @@ function soon(ms = 3000) {
 
 let started = false;
 /** Called once at start-up: sync now, after local changes, when back online or reopened. */
+// ---- links from our emails (confirm the account, set a new password) ----
+// They come back as #access_token=…&type=… (or #error_description=…), which the app's own # routes would
+// take for a page. Read them before the app starts, put the address back to Home, and sign in with them.
+interface EmailLink { access?: string; refresh?: string; type?: string; error?: string }
+const emailLink: EmailLink | null = (() => {
+  if (typeof location === "undefined") return null;
+  const h = location.hash.slice(1);
+  if (!/(^|&)(access_token|error_description)=/.test(h)) return null;
+  const p = new URLSearchParams(h);
+  history.replaceState(null, "", location.pathname + location.search + "#/");
+  return { access: p.get("access_token") ?? undefined, refresh: p.get("refresh_token") ?? undefined, type: p.get("type") ?? undefined, error: p.get("error_description") ?? undefined };
+})();
+export type LinkResult = { kind: "recovery" | "signed-in" | "error"; message?: string };
+let linkResult: LinkResult | null = null;
+/** What an email link did when the app opened (once), for a note or the new-password form. */
+export const takeLinkResult = () => { const r = linkResult; linkResult = null; return r; };
+async function applyEmailLink() {
+  if (!emailLink) return;
+  const sb = await getClient();
+  if (emailLink.error) linkResult = { kind: "error", message: emailLink.error.replace(/\+/g, " ") };
+  else if (sb && emailLink.access && emailLink.refresh) {
+    const { error } = await sb.auth.setSession({ access_token: emailLink.access, refresh_token: emailLink.refresh });
+    linkResult = error ? { kind: "error", message: error.message } : { kind: emailLink.type === "recovery" ? "recovery" : "signed-in" };
+  }
+  if (linkResult) dispatchEvent(new CustomEvent("cepage:email-link"));
+}
+
+/** After a password-reset link: save the new password. */
+export async function setNewPassword(password: string) {
+  const sb = await getClient();
+  if (!sb) throw new Error(tr("Sync isn't set up."));
+  const { error } = await sb.auth.updateUser({ password });
+  if (error) throw new Error(error.message);
+}
+
 export async function startSync() {
+  await applyEmailLink().catch(() => {});
   if (!started) {
     started = true;
     setLocalChangeListener(() => soon());

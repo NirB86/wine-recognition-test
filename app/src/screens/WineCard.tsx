@@ -249,9 +249,9 @@ export function WineCard() {
   return (
     <div className="screen">
       <div style={{ position: "relative" }}>
-        <RegionHero theme={theme} height={170} />
+        <RegionHero theme={theme} height={170} className="hero-with-back" />
         <button onClick={() => exit("back")} className="icon-btn" aria-label={tr("Back")}
-          style={{ position: "absolute", top: "calc(16px + env(safe-area-inset-top))", insetInlineEnd: 16 }}><BackIcon /></button>
+          style={{ position: "absolute", top: "calc(16px + env(safe-area-inset-top))", insetInlineStart: 16 }}><BackIcon /></button>
         <button onClick={() => labelRef.current?.click()} aria-label={labelId ? tr("Replace label photo") : tr("Add a label photo")}
           style={{ position: "absolute", insetInlineEnd: 20, bottom: -36, width: 72, height: 96, borderRadius: 6, padding: 0, overflow: "hidden",
             background: "var(--surface)", border: labelId ? "3px solid var(--bg)" : "1.5px dashed var(--text)", color: "var(--text)",

@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { friends, myId } from "../lib/sync";
+import { AccountForm } from "../components/AccountForm";
+import { keepInvite } from "../lib/pendingInvite";
 import { tr } from "../lib/i18n";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -14,6 +16,18 @@ export function FriendInvite() {
   const [state, setState] = useState<"idle" | "busy" | "asked" | "friends" | "self" | "error">("idle");
   const [err, setErr] = useState("");
   useEffect(() => { myId().then(setMe); }, []);
+  // Not signed in yet: keep the invite; it is sent by itself once you are (lib/pendingInvite.ts).
+  useEffect(() => { if (me === null && UUID.test(u)) keepInvite({ u, n: name }); }, [me, u, name]);
+  // Sent by the app once you're signed in (InviteSender in App.tsx): show how it went here too.
+  useEffect(() => {
+    const f = (e: Event) => {
+      const r = (e as CustomEvent<string>).detail;
+      setMe("signed-in");
+      setState(r === "friends" ? "friends" : r === "self" ? "self" : r === "asked" ? "asked" : "error");
+    };
+    addEventListener("cepage:invite-sent", f);
+    return () => removeEventListener("cepage:invite-sent", f);
+  }, []);
 
   async function ask() {
     setState("busy");
@@ -37,10 +51,10 @@ export function FriendInvite() {
           <span className="eyebrow">{tr("Invite")}</span>
           <h1 className="display" style={{ fontSize: 30 }}>{tr("{name} wants to share wines with you", { name: who })}</h1>
           <p className="muted">{tr("As friends, you each see the other's stars (and notes, if they choose), on each wine and in your taste profile. Never where, with whom, or photos.")}</p>
-          {me === null && (
+          {me === null && state === "idle" && (
             <>
-              <p className="notice small">{tr("First create an account or sign in, then open the link again.")}</p>
-              <Link to="/settings#account" className="btn primary">{tr("Sign in")}</Link>
+              <p className="small" style={{ margin: 0, fontWeight: 600 }}>{tr("Make a free account to connect with {name}. It takes a minute.", { name: who })}</p>
+              <AccountForm />
             </>
           )}
           {me && state === "idle" && <button className="btn primary" onClick={ask}>{tr("Be friends with {name}", { name: who })}</button>}

@@ -143,12 +143,12 @@ export function PrivateWine() {
 
   return (
     <div className="screen">
-      <div className="pad top row gap-10" style={{ justifyContent: "space-between" }}>
+      <div className="pad top screen-head">
+        <button onClick={() => (history.length > 1 ? nav(-1) : nav("/"))} className="icon-btn" aria-label={tr("Back")}><BackIcon /></button>
         <div className="stack gap-4">
           <span className="eyebrow">{editing ? tr("Private wine") : tr("New to Cépage")}</span>
           <h1 className="display" style={{ fontSize: 30, lineHeight: 1.1 }}>{editing ? tr("Edit wine") : tr("Help us get to know this wine")}</h1>
         </div>
-        <button onClick={() => (history.length > 1 ? nav(-1) : nav("/"))} className="icon-btn" aria-label={tr("Back")}><BackIcon /></button>
       </div>
       <div className="pad stack gap-14" style={{ paddingTop: 14, paddingBottom: 32, gap: 18 }}>
         {!editing && (

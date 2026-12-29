@@ -14,6 +14,10 @@ import { Collection } from "./screens/Collection";
 import { Find } from "./screens/Find";
 import { Home } from "./screens/Home";
 import { GlassHome } from "./screens/GlassHome";
+import { Sheet } from "./components/Sheet";
+import { sendInviteWhenSignedIn } from "./lib/pendingInvite";
+import { setNewPassword, takeLinkResult, type LinkResult } from "./lib/sync";
+import { plainAuthError } from "./components/AccountForm";
 import { Glasses } from "./screens/Glasses";
 import { Wheel } from "./screens/Wheel";
 import { MapScreen } from "./screens/Map";
@@ -136,7 +140,43 @@ export function App() {
     <HashRouter>
       <TurnUpright />
       <PrivateSync />
+      <InviteSender />
+      <EmailLinkNote />
       <Shell />
     </HashRouter>
   );
+}
+
+/** A friend's invite opened before signing in is sent once you are: a short note says so, on any screen. */
+function InviteSender() {
+  const [note, setNote] = useState("");
+  useEffect(() => sendInviteWhenSignedIn((r, p) => {
+    dispatchEvent(new CustomEvent("cepage:invite-sent", { detail: r }));
+    const who = p.n || tr("your friend");
+    setNote(r === "friends" ? tr("You're friends with {name} now.", { name: who }) : r === "asked" ? tr("Asked to be friends with {name}. You'll be connected once they accept.", { name: who }) : "");
+  }), []);
+  useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(""), 7000); return () => clearTimeout(t); }, [note]);
+  return note ? <div className="toast" role="status" onClick={() => setNote("")}>{note}</div> : null;
+}
+
+/** Back from one of our emails: signed in, a form for the new password, or why the link didn't work. */
+function EmailLinkNote() {
+  const [r, setR] = useState<LinkResult | null>(() => takeLinkResult());
+  const [pw, setPw] = useState("");
+  const [msg, setMsg] = useState("");
+  useEffect(() => { const f = () => setR(takeLinkResult()); addEventListener("cepage:email-link", f); return () => removeEventListener("cepage:email-link", f); }, []);
+  useEffect(() => { if (!r || r.kind === "recovery") return; const t = setTimeout(() => setR(null), 9000); return () => clearTimeout(t); }, [r]);
+  if (!r) return null;
+  if (r.kind === "recovery") return (
+    <Sheet title={tr("Choose a new password")} onClose={() => setR(null)}>
+      <form className="stack gap-12" onSubmit={async (e) => { e.preventDefault(); try { await setNewPassword(pw); setR({ kind: "signed-in", message: tr("New password saved. You're signed in.") }); } catch (err) { setMsg(plainAuthError(err instanceof Error ? err.message : String(err))); } }}>
+        <label className="stack gap-6"><span className="label">{tr("New password")}</span>
+          <input className="input" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></label>
+        <span className="tiny muted">{tr("At least 6 characters.")}</span>
+        <button className="btn primary" disabled={pw.length < 6}>{tr("Save")}</button>
+        {msg && <div className="notice small error" role="alert">{msg}</div>}
+      </form>
+    </Sheet>
+  );
+  return <div className="toast" role="status" onClick={() => setR(null)}>{r.kind === "error" ? tr("That email link didn't work: {why}. Sign in with your email and password instead.", { why: r.message ?? "" }) : r.message ?? tr("Your email is confirmed. You're signed in.")}</div>;
 }

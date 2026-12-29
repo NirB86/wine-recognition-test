@@ -18,21 +18,25 @@ async function phone(b, name) {
   await page.goto(BASE);
   return page;
 }
+// Settings is a list of folded sections: open them all.
+const openSettings = (p) => p.evaluate(() => document.querySelectorAll('details.set-sec').forEach((d) => { d.open = true; }));
 async function connect(page, create) {
-  await page.goto(BASE + '#/settings');
+  await page.goto(BASE + '#/settings'); await page.locator('details.set-sec').first().waitFor(); await openSettings(page);
   if (URL_ && KEY) { // projects built in (syncConfig.ts) skip this form
     await page.getByLabel('Project URL').fill(URL_);
     await page.getByLabel('Anon key').fill(KEY);
     await page.getByRole('button', { name: 'Connect' }).click();
   }
+  await page.getByRole('tab', { name: create ? 'New here' : 'I have an account' }).click();
+  if (create) await page.getByLabel('Your name, as friends see it').fill('Test');
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: create ? 'Create account' : 'Sign in' }).click();
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: create ? 'Create my account' : 'Sign in', exact: true }).click();
   await page.getByText(/Signed in as/).waitFor();
   await page.getByText(/Synced /).waitFor();
 }
 async function sync(page) {
-  await page.goto(BASE + '#/settings');
+  await page.goto(BASE + '#/settings'); await page.locator('details.set-sec').first().waitFor(); await openSettings(page);
   await page.getByRole('button', { name: 'Sync now' }).click();
   await page.getByText(/Synced /).waitFor();
   await page.waitForTimeout(300);
@@ -129,15 +133,15 @@ const count = (page, table) => page.evaluate((t) => new Promise((res) => {
     await A.getByRole('button', { name: 'ILS', exact: true }).click();
     await A.waitForTimeout(1500); // the choice syncs on its own soon after
     await sync(A); await sync(B);
-    await B.goto(BASE + '#/settings');
+    await B.goto(BASE + '#/settings'); await B.locator('details.set-sec').first().waitFor(); await openSettings(B);
     await B.getByRole('button', { name: 'ILS', exact: true, pressed: true }).waitFor({ timeout: 5000 })
       .catch(() => { throw new Error("B doesn't show ₪"); });
   });
 
   await step('sign out keeps local data', async () => {
-    await B.goto(BASE + '#/settings');
+    await B.goto(BASE + '#/settings'); await B.locator('details.set-sec').first().waitFor(); await openSettings(B);
     await B.getByRole('button', { name: 'Sign out' }).click();
-    await B.getByRole('button', { name: 'Sign in' }).waitFor();
+    await B.getByRole('tab', { name: 'I have an account' }).waitFor();
     if ((await count(B, 'wines')) < 2) throw new Error('wines gone');
   });
 

@@ -40,13 +40,13 @@ export function Quiz() {
 
   return (
     <div className="screen">
-      <div className="pad top row gap-10" style={{ justifyContent: "space-between" }}>
+      <div className="pad top screen-head">
+        <button onClick={() => (step ? setStep(step - 1) : history.length > 1 ? nav(-1) : nav("/"))} className="icon-btn" aria-label={tr("Back")}><BackIcon /></button>
         <div className="stack gap-4">
           <span className="eyebrow">{tr("Taste quiz · {n} of {of}", { n: step + 1, of: QUESTIONS.length })}</span>
           <h1 className="display" style={{ fontSize: 28, lineHeight: 1.15 }}>{tr(q.title)}</h1>
           {q.hint && <span className="small muted">{tr(q.hint)}</span>}
         </div>
-        <button onClick={() => (step ? setStep(step - 1) : history.length > 1 ? nav(-1) : nav("/"))} className="icon-btn" aria-label={tr("Back")}><BackIcon /></button>
       </div>
       <div className="quiz-dots" aria-hidden="true">{QUESTIONS.map((x, i) => <i key={x.id} className={i <= step ? "on" : ""} />)}</div>
       <div className="pad stack gap-10" style={{ paddingTop: 16, paddingBottom: 32 }}>

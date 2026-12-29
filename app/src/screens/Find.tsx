@@ -61,12 +61,12 @@ export function Find() {
 
   return (
     <div className="screen">
-      <div className="pad top row gap-10" style={{ justifyContent: "space-between" }}>
-        <h1 className="display" style={{ fontSize: 32, lineHeight: 1.1 }}>{tr("Find by style")}</h1>
+      <div className="pad top screen-head">
         <button onClick={() => (history.length > 1 ? nav(-1) : nav("/"))} className="icon-btn" aria-label={tr("Back")}><BackIcon /></button>
+        <h1 className="display" style={{ fontSize: 32, lineHeight: 1.1 }}>{tr("Find by style")}</h1>
       </div>
       <div className="pad stack gap-12" style={{ paddingTop: 16 }}>
-        <div className="noscroll row gap-8" style={{ overflowX: "auto" }}>
+        <div className="chips">
           {WINE_COLOURS.map((c) => (
             <button key={c} className={`chip ${type === c ? "on" : ""}`} aria-pressed={type === c} onClick={() => set("type", type === c ? "" : c)}
               style={{ height: 38, minHeight: 38, fontSize: 13, flexShrink: 0 }}>{tr(c)}</button>

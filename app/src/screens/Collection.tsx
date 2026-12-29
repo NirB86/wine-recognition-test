@@ -2,10 +2,9 @@
 import { windowFor } from "../lib/drinkWindow";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { SearchIcon } from "../components/Icons";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { BackIcon, SearchIcon } from "../components/Icons";
 import { Sheet } from "../components/Sheet";
-import { LogoMark } from "../components/Logo";
 import { SkyView } from "../components/SkyView";
 import { stampText } from "../components/LabelCard";
 import { fmtDate } from "../components/bits";
@@ -83,6 +82,7 @@ const matchesColour = (type: string, c: string) =>
   c === "All" || type === c || (c === "Fortified" && type === "Dessert/Port") || (c === "Dessert" && type === "Dessert/Port");
 
 export function Collection() {
+  const nav = useNavigate();
   const items = useCollection();
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState("");
@@ -136,8 +136,10 @@ export function Collection() {
   );
   const head = (
     <div className="pad top stack gap-12">
-      <div className="masthead" style={{ minHeight: 44 }}><span className="row gap-8"><LogoMark size={26} /><span className="eyebrow">{tr("Cépage · Notes")}</span></span></div>
-      <h1 className="display" style={{ fontSize: 38, lineHeight: 1.05 }}>{tr("Tasting notes")}</h1>
+      <div className="screen-head">
+        <button onClick={() => (history.length > 1 ? nav(-1) : nav("/wines"))} className="icon-btn" aria-label={tr("Back")}><BackIcon /></button>
+        <h1 className="display" style={{ fontSize: 32, lineHeight: 1.05 }}>{tr("Tasting notes")}</h1>
+      </div>
       <span className="mono small muted">{[plural(all.length, "1 wine", "{n} wines"), plural(countries.length, "1 country", "{n} countries"), plural(regions.size, "1 region", "{n} regions")].join(" · ")}</span>
       {switcher}
     </div>
@@ -147,7 +149,10 @@ export function Collection() {
     return (
       <div className="screen with-nav">
         <h1 className="sr-only">{tr("Tasting notes")}</h1>
-        <div className="pad top" style={{ paddingTop: "calc(12px + env(safe-area-inset-top))" }}>{switcher}</div>
+        <div className="pad top screen-head" style={{ paddingTop: "calc(12px + env(safe-area-inset-top))", alignItems: "center" }}>
+          <button onClick={() => (history.length > 1 ? nav(-1) : nav("/wines"))} className="icon-btn" aria-label={tr("Back")}><BackIcon /></button>
+          <div>{switcher}</div>
+        </div>
         {items && <SkyView items={all} />}
       </div>
     );

@@ -41,7 +41,7 @@ export function Glasses() {
 
   return (
     <div className="screen">
-      <div className="pad top row gap-8" style={{ alignItems: "center" }}>
+      <div className="pad top screen-head">
         <button className="icon-btn" onClick={() => nav(-1)} aria-label={tr("Back")}><BackIcon /></button>
         <h1 className="display" style={{ fontSize: 30, margin: 0 }}>{tr("Glasses")}</h1>
       </div>

@@ -1,15 +1,14 @@
 // Settings section: connect to Supabase, sign in, sync status.
 import { useEffect, useState } from "react";
 import { fmtDate } from "./bits";
-import { configFromBuild, getConfig, onStatus, setConfig, signIn, signOut, signUp, syncNow, type SyncStatus } from "../lib/sync";
+import { configFromBuild, getConfig, onStatus, setConfig, signOut, syncNow, type SyncStatus } from "../lib/sync";
+import { AccountForm } from "./AccountForm";
 import { locale, tr } from "../lib/i18n";
 
 export function AccountSync() {
   const [st, setSt] = useState<SyncStatus>({ state: "off" });
   const [url, setUrl] = useState("");
   const [key, setKey] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
 
@@ -57,22 +56,7 @@ export function AccountSync() {
 
       {st.state === "signed-out" && (
         <>
-          <p className="small muted">{tr("Sign in to sync. The first time, create the account with your email and a password.")}</p>
-          <label className="stack gap-6">
-            <span className="label">{tr("Email")}</span>
-            <input className="input" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
-          </label>
-          <label className="stack gap-6">
-            <span className="label">{tr("Password")}</span>
-            <input className="input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-          </label>
-          <div className="row gap-10">
-            <button className="btn primary" style={{ flex: 1 }} disabled={busy || !email || !password} onClick={() => run(() => signIn(email.trim(), password))}>{tr("Sign in")}</button>
-            <button className="btn" style={{ flex: 1 }} disabled={busy || !email || password.length < 6}
-              onClick={() => run(async () => {
-                if (await signUp(email.trim(), password)) setMsg(tr("Check your email to confirm the account, then sign in here."));
-              })}>{tr("Create account")}</button>
-          </div>
+          <AccountForm />
           {!configFromBuild && (
             <button className="btn link" style={{ padding: 0, alignSelf: "flex-start" }} onClick={() => run(() => setConfig(null))}>{tr("Use a different project")}</button>
           )}

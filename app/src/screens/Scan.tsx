@@ -344,9 +344,9 @@ export function Scan() {
 
   return (
     <div className="screen">
-      <div className="pad top row gap-12" style={{ justifyContent: "space-between" }}>
-        <h1 className="display" style={{ fontSize: 30 }}>{!reading ? tr("Reading the label") : bottles ? tr("{n} bottles in this photo. Which one?", { n: bottles }) : blocked ? tr("Not a wine?") : unsure ? tr("Not sure. Is it one of these?") : oneWinery ? tr("Which {winery} wine?", { winery: oneWinery }) : sure ? tr("Recognized") : tr("Is this it?")}</h1>
+      <div className="pad top screen-head">
         <Link to="/" className="icon-btn" aria-label={tr("Close")} style={{ background: "var(--surface)" }}><CloseIcon /></Link>
+        <h1 className="display" style={{ fontSize: 30 }}>{!reading ? tr("Reading the label") : bottles ? tr("{n} bottles in this photo. Which one?", { n: bottles }) : blocked ? tr("Not a wine?") : unsure ? tr("Not sure. Is it one of these?") : oneWinery ? tr("Which {winery} wine?", { winery: oneWinery }) : sure ? tr("Recognized") : tr("Is this it?")}</h1>
       </div>
 
       <div className="pad stack gap-16" style={{ paddingTop: 16, paddingBottom: 32 }}>

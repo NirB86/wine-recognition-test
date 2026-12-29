@@ -6,7 +6,8 @@ import { BackupNudge } from "../components/BackupNudge";
 import { TonightButton } from "../components/Tonight";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { CameraIcon, GearIcon, SearchIcon } from "../components/Icons";
+import { CameraIcon } from "../components/Icons";
+import { TopActions } from "../components/TopActions";
 import { LogoMark, Wordmark } from "../components/Logo";
 import { SavedBanner } from "../components/SavedBanner";
 import { UnsavedScan } from "../components/UnsavedScan";
@@ -31,10 +32,7 @@ export function Start() {
     <div className="screen with-nav start">
       <header className="start-top">
         <span className="row gap-8" style={{ alignItems: "center" }}><LogoMark size={34} /><Wordmark size={28} /></span>
-        <div className="row" style={{ alignItems: "center" }}>
-          <Link to="/wines?search=1" aria-label={tr("Search: have I tasted it?")} className="icon-btn"><SearchIcon /></Link>
-          <Link to="/settings" aria-label={tr("Settings")} className="icon-btn"><GearIcon /></Link>
-        </div>
+        <TopActions />
       </header>
       <h1 className="sr-only">{tr("Home")}</h1>
       <SavedBanner />

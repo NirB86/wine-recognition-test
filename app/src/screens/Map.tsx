@@ -1,6 +1,7 @@
 // Wine passport: where the collection comes from, one dot per region.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { BackIcon } from "../components/Icons";
 import { LeafletMap, type Pin } from "../components/LeafletMap";
 import { stars } from "../components/bits";
 import { useCollection, type CollItem } from "./Collection";
@@ -18,6 +19,7 @@ interface Group {
 const COLOURS = [tk("All"), tk("Red"), tk("White"), tk("Rosé"), tk("Sparkling"), tk("Dessert")];
 
 export function MapScreen() {
+  const nav = useNavigate();
   const items = useCollection();
   const [params] = useSearchParams();
   const [colour, setColour] = useState("All");
@@ -82,14 +84,17 @@ export function MapScreen() {
 
   return (
     <div className="screen with-nav" style={{ position: "relative" }}>
-      <div className="pad top stack gap-8">
-        <span className="eyebrow">{tr("Wine passport")}</span>
-        <div className="row gap-14" style={{ alignItems: "baseline", gap: 14 }}>
-          <h1 className="display" style={{ fontSize: 36, lineHeight: 1 }}>{plural(countries, "1 country", "{n} countries")}</h1>
-          <span className="muted" style={{ fontSize: 14 }}>{plural(regionsN, "1 region", "{n} regions")}</span>
+      <div className="pad top screen-head">
+        <button onClick={() => (history.length > 1 ? nav(-1) : nav("/more"))} className="icon-btn" aria-label={tr("Back")}><BackIcon /></button>
+        <div className="stack gap-4">
+          <span className="eyebrow">{tr("Wine passport")}</span>
+          <div className="row" style={{ alignItems: "baseline", gap: 14 }}>
+            <h1 className="display" style={{ fontSize: 32, lineHeight: 1 }}>{plural(countries, "1 country", "{n} countries")}</h1>
+            <span className="muted" style={{ fontSize: 14 }}>{plural(regionsN, "1 region", "{n} regions")}</span>
+          </div>
         </div>
       </div>
-      <div className="noscroll row gap-8" style={{ overflowX: "auto", padding: "14px 20px 10px" }}>
+      <div className="chips" style={{ padding: "14px 20px 10px" }}>
         {COLOURS.map((c) => (
           <button key={c} className={`chip ${colour === c ? "on" : ""}`} style={{ height: 34, minHeight: 34, fontSize: 13, flexShrink: 0 }} onClick={() => setColour(c)}>{tr(c)}</button>
         ))}

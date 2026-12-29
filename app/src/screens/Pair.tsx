@@ -44,12 +44,12 @@ export function Pair() {
 
   return (
     <div className="screen">
-      <div className="pad top row gap-10" style={{ justifyContent: "space-between" }}>
+      <div className="pad top screen-head">
+        <button onClick={() => (history.length > 1 ? nav(-1) : nav("/"))} className="icon-btn" aria-label={tr("Back")}><BackIcon /></button>
         <div className="stack gap-4">
           <span className="eyebrow">{tr("Food and wine")}</span>
           <h1 className="display" style={{ fontSize: 30, lineHeight: 1.1 }}>{tr("What are you eating?")}</h1>
         </div>
-        <button onClick={() => (history.length > 1 ? nav(-1) : nav("/"))} className="icon-btn" aria-label={tr("Back")}><BackIcon /></button>
       </div>
       <div className="pad stack" style={{ gap: 18, paddingTop: 12, paddingBottom: 32 }}>
         <input id="dish" className="input" dir="auto" value={text} placeholder={tr("e.g. steak, sushi, shakshuka")}

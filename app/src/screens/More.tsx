@@ -5,6 +5,11 @@ import { ChevronIcon } from "../components/Icons";
 import { FeedbackPanel } from "../components/FeedbackButton";
 import { InstallHelp } from "../components/InstallTip";
 import { tk, tr } from "../lib/i18n";
+import { TopActions } from "../components/TopActions";
+import { useEffect } from "react";
+import { onStatus, type SyncStatus } from "../lib/sync";
+import { AccountForm } from "../components/AccountForm";
+import { Sheet } from "../components/Sheet";
 
 const ROWS: [string, string, string][] = [
   ["/glasses", tk("Glasses"), tk("Which glass for which wine, how much to pour, how many swirls")],
@@ -14,7 +19,6 @@ const ROWS: [string, string, string][] = [
   ["/find", tk("Find by style"), tk("Browse by colour, country and grape")],
   ["/glass", tk("Practice glass"), tk("Practise swirling, smelling and rating")],
   ["/settings#friends", tk("Friends and sharing"), tk("Invite friends, see their ratings")],
-  ["/settings", tk("Settings"), tk("Account, language, backup")],
 ];
 
 export function More() {
@@ -22,8 +26,9 @@ export function More() {
   const [install, setInstall] = useState(false);
   return (
     <div className="screen with-nav">
-      <div className="pad top"><h1 className="display" style={{ fontSize: 32 }}>{tr("Me")}</h1></div>
-      <div className="pad stack" style={{ paddingTop: 12 }}>
+      <header className="start-top"><h1 className="display" style={{ fontSize: 30, margin: 0 }}>{tr("Me")}</h1><TopActions /></header>
+      <div className="pad stack gap-12" style={{ paddingTop: 12 }}>
+        <AccountCard />
         <div className="list">
           {ROWS.map(([to, title, sub]) => (
             <Link key={to} to={to} className="list-row" style={{ color: "var(--text)" }}>
@@ -44,5 +49,30 @@ export function More() {
       {feedback && <FeedbackPanel onClose={() => setFeedback(false)} />}
       {install && <InstallHelp onClose={() => setInstall(false)} />}
     </div>
+  );
+}
+
+/** Top of Me: make an account (one tap opens the form), or who you're signed in as. */
+function AccountCard() {
+  const [st, setSt] = useState<SyncStatus>({ state: "off" });
+  const [open, setOpen] = useState(false);
+  useEffect(() => onStatus(setSt), []);
+  if (st.state === "off") return null; // accounts not set up for this site
+  if (st.state === "signed-out") return (
+    <>
+      <div className="account-card">
+        <b style={{ fontSize: 17 }}>{tr("Make a free account")}</b>
+        <span className="small">{tr("Your wines stay safe and the same on every phone, and you can share them with friends.")}</span>
+        <button className="btn primary" onClick={() => setOpen(true)}>{tr("Create account or sign in")}</button>
+      </div>
+      {open && <Sheet title={tr("Your account")} onClose={() => setOpen(false)}><AccountForm onDone={() => setOpen(false)} /></Sheet>}
+    </>
+  );
+  return (
+    <Link to="/settings#account" className="list-row account-on" style={{ color: "var(--text)" }}>
+      <span className="grow stack gap-2"><span style={{ fontWeight: 600 }}>{st.email}</span>
+        <span className="tiny muted">{st.state === "error" ? tr("Sync failed: tap to see why") : st.state === "offline" ? tr("Offline. Changes will sync when you're back online.") : tr("Signed in: your wines are backed up")}</span></span>
+      <span className="gold row"><ChevronIcon /></span>
+    </Link>
   );
 }

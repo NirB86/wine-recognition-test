@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { cleanPasted } from "../lib/text";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { CameraIcon, GearIcon, PlusIcon, SearchIcon } from "../components/Icons";
+import { CameraIcon, PlusIcon, SearchIcon } from "../components/Icons";
+import { TopActions } from "../components/TopActions";
 import { LabelCard } from "../components/LabelCard";
 import { SavedBanner } from "../components/SavedBanner";
 import { UnsavedScan } from "../components/UnsavedScan";
@@ -196,10 +197,7 @@ export function Home() {
     <div className="screen with-nav">
       <header className="start-top">
         <h1 className="display" style={{ fontSize: 30, margin: 0 }}>{tr("My wines")}</h1>
-        <div className="row" style={{ alignItems: "center" }}>
-          <button onClick={openSearch} aria-label={tr("Search: have I tasted it?")} className="icon-btn" style={{ border: 0, background: "none" }}><SearchIcon /></button>
-          <Link to="/settings" aria-label={tr("Settings")} className="icon-btn"><GearIcon /></Link>
-        </div>
+        <TopActions onSearch={openSearch} />
       </header>
       <SavedBanner />
       <UnsavedScan />
@@ -211,7 +209,7 @@ export function Home() {
           <button className="btn primary big-action" onClick={() => nav("/capture")}><CameraIcon s={22} />{tr("Scan a bottle")}</button>
           <button className="btn big-action" onClick={openSearch}><SearchIcon />{tr("Type a name")}</button>
           {sync && (sync.state === "signed-out" || sync.state === "off") && (
-            <p className="small muted">{tr("Your wines are kept on this device.")}{" "}<Link to="/settings">{tr("Sign in to back them up.")}</Link></p>
+            <p className="small muted">{tr("Your wines are kept on this device.")}{" "}<Link to="/settings#account" style={{ display: "inline-block", padding: "8px 0" }}>{tr("Sign in to back them up.")}</Link></p>
           )}
           <Link to="/find" className="small">{tr("Or find a wine by colour, country and grape")}</Link>
           <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />

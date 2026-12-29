@@ -63,9 +63,9 @@ export function SharedWine() {
   return (
     <div className="screen shared">
       <div className="shared-top">
-        <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
+        <div className="row gap-12" style={{ alignItems: "center" }}>
+          <Link to="/" aria-label={tr("Close")} className="icon-btn" style={{ color: "inherit", width: 44, height: 44, display: "grid", placeItems: "center", flexShrink: 0 }}><CloseIcon /></Link>
           <span className="caps" style={{ color: "inherit" }}>{tr("A recommendation for you")}</span>
-          <Link to="/" aria-label={tr("Close")} className="icon-btn" style={{ color: "inherit", width: 44, height: 44, display: "grid", placeItems: "center" }}><CloseIcon /></Link>
         </div>
         <div className="row gap-12" style={{ alignItems: "center" }}>
           <span className="shared-avatar" aria-hidden="true">{(who || "?").slice(0, 1).toUpperCase()}</span>

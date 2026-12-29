@@ -103,9 +103,9 @@ export function Settings() {
 
   return (
     <div className="screen">
-      <div className="pad top row gap-10" style={{ justifyContent: "space-between" }}>
-        <h1 className="display" style={{ fontSize: 32 }}>{tr("Settings")}</h1>
+      <div className="pad top screen-head">
         <button onClick={() => (history.length > 1 ? nav(-1) : nav("/"))} className="icon-btn" aria-label={tr("Back")}><BackIcon /></button>
+        <h1 className="display" style={{ fontSize: 32 }}>{tr("Settings")}</h1>
       </div>
       <div className="pad stack" style={{ gap: 10, paddingTop: 16, paddingBottom: 40 }}>
         <Sec id="account" title={tk("Account and sync")} hint={tk("Sign in to keep your wines on every phone")}><AccountSync /></Sec>

@@ -538,7 +538,7 @@ body.searching .feedback-tab { display: none; }
 .glass-kind b { font-size: 15px; color: var(--text); font-weight: 700; }
 .shelf-now { display: block; text-align: center; margin: -2px 0 8px; font-size: 14px; font-weight: 700; color: var(--text); }
 .bottle { position: relative; width: 72px; min-height: 118px; }
-.bottle-name { max-width: 72px; white-space: normal; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-align: center; min-height: 30px; }
+.bottle-name { max-width: 80px; white-space: normal; line-height: 1.15; text-align: center; min-height: 30px; overflow: visible; overflow-wrap: anywhere; }
 .bottle:not(.on):not(.scan) { opacity: .8; }
 .bottle.on .bottle-name { color: var(--gold); }
 .bottle-mark { position: absolute; bottom: -12px; width: 26px; height: 4px; border-radius: 2px; background: var(--gold); }
@@ -756,3 +756,20 @@ i, em, .display i, .display em { font-style: normal !important; font-weight: inh
 .set-body { padding: 4px 16px 18px; border-top: 1px solid var(--border); }
 .set-body > section > .eyebrow:first-child { display: none; } /* the row above already names it */
 .set-body > section { padding-top: 12px; }
+/* Account form */
+.account-tabs { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--text); border-radius: 12px; overflow: hidden; }
+.account-tabs button { min-height: 46px; border: 0; background: var(--surface); color: var(--text); font-weight: 600; font-size: 15px; }
+.account-tabs button.on { background: var(--text); color: var(--bg); }
+.notice.error { color: var(--danger, #8C2F2B); }
+.toast { position: fixed; z-index: 60; inset-inline: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); padding: 14px 16px; border-radius: 14px; background: var(--text); color: var(--bg); font-size: 15px; box-shadow: 0 8px 24px rgba(0,0,0,0.18); }
+.account-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 16px; background: var(--gold-bg); border: 1px solid var(--gold); }
+.account-on { border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+/* One header on every screen: back first (top left; top right in Hebrew), then the title */
+.screen-head { display: flex; gap: 12px; align-items: flex-start; }
+.screen-head > .icon-btn:first-child { flex-shrink: 0; margin-top: 2px; }
+.screen-head > h1, .screen-head > div { min-width: 0; flex: 1; }
+.screen-head h1 { margin: 0; }
+/* Wine page: the back button sits at the start of the picture header, like every other screen's */
+.hero-with-back > div:last-child { padding-inline-start: 76px !important; padding-inline-end: 24px !important; }
+.top-actions { display: flex; align-items: center; gap: 6px; }
+.top-actions .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; color: var(--text); }
