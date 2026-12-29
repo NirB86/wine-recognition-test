@@ -1,5 +1,6 @@
 // Home: one big Scan button, two shortcuts (wine list, dinner), then your last three wines.
 // Everything else is under My wines and Me. Simplified 28 Dec 2026 (direction A).
+import { HowWasIt } from "../components/HowWasIt";
 import { readQuiz } from "../lib/quiz";
 import { DueCard } from "../components/DueCard";
 import { BackupNudge } from "../components/BackupNudge";
@@ -37,6 +38,7 @@ export function Start() {
       <h1 className="sr-only">{tr("Home")}</h1>
       <SavedBanner />
       <UnsavedScan />
+      <div className="pad how-slot"><HowWasIt /></div>
 
       <div className="start-body">
         <button className="start-hero" onClick={() => nav("/capture")}>

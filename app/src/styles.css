@@ -793,3 +793,10 @@ i, em, .display i, .display em { font-style: normal !important; font-weight: inh
 .somm-cellar { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; background: var(--surface); border: 1px dashed var(--green); color: var(--text); text-decoration: none; }
 .somm-cellar .eyebrow { color: var(--green); }
 .somm-badge { align-self: flex-start; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 4px; background: color-mix(in srgb, var(--green) 14%, transparent); color: var(--green); }
+.how-slot:empty { display: none; }
+.how-slot { padding-top: 12px; }
+.how-was-it .eyebrow { color: var(--gold); }
+.somm-again { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: start; padding: 14px 16px; min-height: 56px;
+  border: 1.5px solid var(--ink); border-radius: 4px; background: var(--surface); color: var(--ink); font: inherit; margin-bottom: 8px; }
+.somm-again b { font-size: 17px; }
+.somm-next.muted { color: var(--muted); text-decoration-color: currentColor; }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KINDS, cellarScore, classicWhy, dishOf, foodScore, seasonOf, voiceOf, youWhy, recommend, triedKinds } from "../src/lib/sommelier";
+import { KINDS, cellarScore, classicWhy, dishOf, fromHome, foodScore, seasonOf, voiceOf, youWhy, recommend, triedKinds } from "../src/lib/sommelier";
 
 const redLover = [
   { type: "Red", grapes: ["Cabernet Sauvignon"], country: "Israel", region: "", rating: 4.5 },
@@ -61,5 +61,18 @@ describe("sommelier", () => {
     const a = { occasion: "dinner" as const, food: "steak" }, r = recommend(a, []);
     expect(youWhy(r.you[0], a, [])).toContain(voiceOf(r.you[0].id));
     expect(classicWhy(r.classic[0], a)).toHaveLength(2);
+  });
+  it("listens to not for me", () => {
+    const a = { occasion: "dinner" as const, food: "steak" };
+    const first = recommend(a, []).you[0];
+    const once = recommend(a, [], { [first.id]: 1 });
+    expect(once.insists.map((x) => x.kind.id)).not.toContain(first.id);
+    const twice = recommend(a, [], { [first.id]: 2 });
+    expect([...twice.you, ...twice.classic].map((k) => k.id)).not.toContain(first.id);
+  });
+  it("names a grape's home only for a bottle from there", () => {
+    expect(fromHome("assyrtiko", "Greece")).toBe(true);
+    expect(fromHome("assyrtiko", "France")).toBe(false);
+    expect(fromHome("cab", "France")).toBe(true);
   });
 });

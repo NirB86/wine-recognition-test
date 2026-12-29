@@ -273,6 +273,9 @@ const VOICE: Record<string, string> = {
   port: tk("Port: rich, sweet and strong, with dark fruit and spice. For the end of the meal."),
 };
 export const voiceOf = (id: string) => VOICE[id] ?? "";
+// Insist lines that name the grape's home: used only for a bottle from there
+const HOME: Record<string, string> = { tannat: "Uruguay", touriga: "Portugal", assyrtiko: "Greece", albarino: "Spain", nerodavola: "Italy" };
+export const fromHome = (id: string, country: string) => !HOME[id] || HOME[id] === country;
 
 // The classic pairing's reason when there's no food: what the moment asks for.
 const MOMENT_WHY: Record<Occasion, string> = {
@@ -318,19 +321,21 @@ export function triedKinds(rated: Rated[]): Set<string> {
 }
 
 /** The three picks, best first in each role, with what to try next if a role finds no wine. */
-export function recommend(a: Answers, rated: Rated[]): { you: Kind[]; insists: { kind: Kind; why: string }[]; classic: Kind[] } {
+export function recommend(a: Answers, rated: Rated[], no: Record<string, number> = {}): { you: Kind[]; insists: { kind: Kind; why: string }[]; classic: Kind[] } {
   const moment = MOMENT[a.occasion];
-  const scored = KINDS.map((k) => {
+  // "Not for me": once, it counts against that kind and the sommelier stops insisting on it; twice, it's gone
+  const nope = (k: Kind) => Math.min(no[k.id] ?? 0, 2) * 1.5;
+  const scored = KINDS.filter((k) => (no[k.id] ?? 0) < 2).map((k) => {
     const food = foodScore(k, a.food);
-    return { k, food, total: food * 1.4 + tasteScore(k, rated, a.taste) * (a.occasion === "relax" ? 2.5 : 1.8) + moment(k) + seasonBonus(k, a.season) };
+    return { k, food, total: food * 1.4 + tasteScore(k, rated, a.taste) * (a.occasion === "relax" ? 2.5 : 1.8) + moment(k) + seasonBonus(k, a.season) - nope(k) };
   }).filter((x) => x.food >= 1); // never a clash with the food
   const you = [...scored].sort((x, y) => y.total - x.total).map((x) => x.k);
-  const classic = [...scored].sort((x, y) => y.food + moment(y.k) * 0.5 - (x.food + moment(x.k) * 0.5)).map((x) => x.k);
+  const classic = [...scored].sort((x, y) => y.food + moment(y.k) * 0.5 - nope(y.k) - (x.food + moment(x.k) * 0.5 - nope(x.k))).map((x) => x.k);
   const tried = triedKinds(rated);
-  const ok = new Set(scored.map((x) => x.k.id));
+  const ok = new Set(scored.filter((x) => !no[x.k.id]).map((x) => x.k.id));
   // with food, the food's pairing first; without, the moment's (a gift, a date) first
   const byFood = INSISTS[insistKey(a.food)] ?? [], byMoment = INSISTS[a.occasion] ?? [];
-  const lines = (a.food === "none" ? [...byMoment, ...byFood] : [...byFood, ...byMoment]).filter((x) => ok.has(x.id) || a.food === "none");
+  const lines = (a.food === "none" ? [...byMoment, ...byFood] : [...byFood, ...byMoment]).filter((x) => ok.has(x.id) || (a.food === "none" && !no[x.id] && byId.has(x.id)));
   // not tried first, then the rest; not the "for you" first choice
   const insists = [...lines.filter((x) => !tried.has(x.id)), ...lines.filter((x) => tried.has(x.id))]
     .filter((x) => x.id !== you[0]?.id).map((x) => ({ kind: byId.get(x.id)!, why: x.why }));
