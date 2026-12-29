@@ -953,3 +953,11 @@ h1.display { font-size: 28px !important; line-height: 1.15 !important; }
   .mo-z { opacity: 1; }
   .mo-tip, .mo-puddle { animation: none; }
 }
+
+/* Me: "Your privacy" opens in place */
+.privacy summary { list-style: none; cursor: pointer; }
+.privacy summary::-webkit-details-marker { display: none; }
+.privacy[open] .privacy-chev { transform: rotate(90deg); }
+[dir="rtl"] .privacy[open] .privacy-chev { transform: rotate(-90deg); }
+.privacy-list { margin: 0; padding: 4px 20px 16px 36px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.45; color: var(--text); }
+[dir="rtl"] .privacy-list { padding: 4px 36px 16px 20px; }

@@ -45,6 +45,7 @@ export function More() {
             <span className="gold row"><ChevronIcon /></span>
           </button>
         </div>
+        <Privacy />
       </div>
       {feedback && <FeedbackPanel onClose={() => setFeedback(false)} />}
       {install && <InstallHelp onClose={() => setInstall(false)} />}
@@ -74,5 +75,26 @@ function AccountCard() {
         <span className="tiny muted">{st.state === "error" ? tr("Sync failed: tap to see why") : st.state === "offline" ? tr("Offline. Changes will sync when you're back online.") : tr("Signed in: your wines are backed up")}</span></span>
       <span className="gold row"><ChevronIcon /></span>
     </Link>
+  );
+}
+
+/** What the app keeps and where, in plain words. Closed until tapped. */
+function Privacy() {
+  const lines = [
+    tk("Your wines, notes and photos stay on this phone."),
+    tk("When you sign in, they are also backed up to your account, so you can use another phone. Only you see them, unless you share wines with friends."),
+    tk("When you sign in, Corkino keeps the words it read on your scans, without the photos, to get better at reading labels."),
+    tk("Feedback you send comes to the people who make Corkino, with the screen you were on."),
+    tk("To show regions and facts, Corkino looks up places and wine names on OpenStreetMap and Wikipedia, and barcodes on Open Food Facts."),
+    tk("No ads, and nothing is sold."),
+  ];
+  return (
+    <details className="list privacy">
+      <summary className="list-row" style={{ color: "var(--text)" }}>
+        <span className="grow stack gap-2"><span style={{ fontSize: 16, fontWeight: 600 }}>{tr("Your privacy")}</span><span className="tiny muted">{tr("What Corkino keeps, and where")}</span></span>
+        <span className="gold row privacy-chev"><ChevronIcon /></span>
+      </summary>
+      <ul className="privacy-list">{lines.map((l) => <li key={l}>{tr(l)}</li>)}</ul>
+    </details>
   );
 }
