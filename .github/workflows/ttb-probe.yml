@@ -1,0 +1,32 @@
+name: TTB registry probe (one-off)
+
+# Reads the US label-approval registry's rules (robots.txt) and its search form, to check whether
+# wine names may be read from it. Run by hand; removed once checked.
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read rules and forms
+        run: |
+          mkdir out
+          # ttbonline.gov leaves its intermediate certificate out; fetch it where its certificate says.
+          curl -sS --max-time 30 http://crt.sectigo.com/EntrustOVTLSIssuingRSACA2.crt -o inter.crt
+          openssl x509 -inform DER -in inter.crt -out inter.pem 2>/dev/null || cp inter.crt inter.pem
+          cat /etc/ssl/certs/ca-certificates.crt inter.pem > ca.pem
+          ua="Mozilla/5.0 (compatible; wine-list research; one-off check)"
+          for p in robots.txt colasonline/publicSearchColasBasic.do colasonline/publicSearchColasAdvanced.do; do
+            f=out/$(echo "$p" | tr '/' '_')
+            curl -sS --cacert ca.pem -A "$ua" -c jar -b jar --max-time 30 "https://www.ttbonline.gov/$p" -o "$f" -w "$p HTTP %{http_code}\n" || true
+            sleep 5
+          done
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: probe
+          path: out
