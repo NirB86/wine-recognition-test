@@ -24,6 +24,11 @@ create table if not exists public.push_keys (
 );
 alter table public.push_keys enable row level security;
 
+-- Newer Supabase projects don't grant table access by default: only the function's service role may use
+-- these two tables (row level security has no policies, so the app's keys still see nothing).
+grant select, insert, update, delete on public.push_subs to service_role;
+grant select, insert, update, delete on public.push_keys to service_role;
+
 -- The app saves its phone's address and reminders (again on each change). Knowing the address is
 -- what lets a phone change its own row: push addresses are long random URLs nobody else sees.
 create or replace function public.save_push(p_endpoint text, p_p256dh text, p_auth text, p_reminders jsonb)

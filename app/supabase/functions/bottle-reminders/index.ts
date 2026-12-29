@@ -98,19 +98,27 @@ function db() {
   return (path: string, init: RequestInit = {}) => fetch(`${url}/rest/v1/${path}`, { ...init, headers: { ...h, ...(init.headers ?? {}) } });
 }
 
+/** Rows from a table, or a clear error (e.g. push.sql not run, or its grants missing). */
+async function rows<T>(rest: ReturnType<typeof db>, path: string): Promise<T[]> {
+  const r = await rest(path);
+  const got = await r.json().catch(() => null);
+  if (!r.ok || !Array.isArray(got)) throw new Error(`Can't read ${path.split("?")[0]}: ${got?.message ?? r.status}. Run supabase/push.sql again.`);
+  return got as T[];
+}
+
 async function keys(rest: ReturnType<typeof db>): Promise<Keys> {
-  const got = await (await rest("push_keys?id=eq.1&select=public_key,private_jwk")).json();
-  if (Array.isArray(got) && got[0]) return { publicKey: got[0].public_key, privateJwk: got[0].private_jwk };
+  const got = await rows<{ public_key: string; private_jwk: JsonWebKey }>(rest, "push_keys?id=eq.1&select=public_key,private_jwk");
+  if (got[0]) return { publicKey: got[0].public_key, privateJwk: got[0].private_jwk };
   const k = await makeKeys();
   await rest("push_keys", { method: "POST", headers: { prefer: "resolution=ignore-duplicates" }, body: JSON.stringify({ id: 1, public_key: k.publicKey, private_jwk: k.privateJwk }) });
   // Two first calls at once: keep whichever was stored.
-  const again = await (await rest("push_keys?id=eq.1&select=public_key,private_jwk")).json();
+  const again = await rows<{ public_key: string; private_jwk: JsonWebKey }>(rest, "push_keys?id=eq.1&select=public_key,private_jwk");
   return again[0] ? { publicKey: again[0].public_key, privateJwk: again[0].private_jwk } : k;
 }
 
 async function sendAll(rest: ReturnType<typeof db>, k: Keys) {
   const today = new Date().toISOString().slice(0, 10);
-  const subs: Sub[] = await (await rest("push_subs?select=endpoint,p256dh,auth,reminders,sent")).json();
+  const subs = await rows<Sub>(rest, "push_subs?select=endpoint,p256dh,auth,reminders,sent");
   let sent = 0, gone = 0, failed = 0;
   for (const s of subs) {
     const m = dueMessage(s, today);
@@ -134,8 +142,11 @@ async function sendAll(rest: ReturnType<typeof db>, k: Keys) {
 if (typeof Deno !== "undefined") Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   const rest = db();
-  const k = await keys(rest);
+  let k: Keys;
+  try { k = await keys(rest); } catch (e) { return json({ error: String((e as Error).message ?? e) }, 500); }
   if (request.method === "GET") return json({ publicKey: k.publicKey });
-  if (request.method === "POST") return json(await sendAll(rest, k));
+  if (request.method === "POST") {
+    try { return json(await sendAll(rest, k)); } catch (e) { return json({ error: String((e as Error).message ?? e) }, 500); }
+  }
   return json({ error: "Method not allowed" }, 405);
 });
