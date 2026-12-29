@@ -11,6 +11,7 @@ import { BottomNav } from "./components/BottomNav";
 import { Welcome } from "./components/Welcome";
 import { db, getSetting } from "./lib/db";
 import { search } from "./lib/searchClient";
+import { startPrefetch } from "./lib/warmup";
 import { Collection } from "./screens/Collection";
 import { Find } from "./screens/Find";
 import { Home } from "./screens/Home";
@@ -45,6 +46,7 @@ function PrivateSync() {
   useEffect(() => {
     if (priv) search.setPrivate(priv.map((w) => ({ ...w, vintages: [] }))).catch(() => {});
   }, [priv]);
+  useEffect(() => startPrefetch(), []); // the scan's files, in the background (lib/warmup.ts)
   useEffect(() => {
     void loadShared(); // wines others shared
     void sendLearned(); // labels learned from confirmed scans

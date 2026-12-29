@@ -50,14 +50,58 @@ export function FeedbackPanel({ onClose }: { onClose: () => void }) {
   );
 }
 
+// Where the tab sits: drag it up or down either edge; it snaps to the nearer side and stays there.
+type Spot = { side: "left" | "right"; top: number }; // top: share of the screen's height
+const SPOT_KEY = "cepage-feedback-spot";
+function readSpot(): Spot | null {
+  try { const v = JSON.parse(localStorage.getItem(SPOT_KEY) ?? "null"); return v && (v.side === "left" || v.side === "right") && typeof v.top === "number" ? v : null; } catch { return null; }
+}
+const clampTop = (t: number) => Math.min(0.9, Math.max(0.08, t));
+
 export function FeedbackButton() {
   const loc = useLocation();
   const [open, setOpen] = useState(false);
+  const [spot, setSpot] = useState<Spot | null>(readSpot);
+  const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
+  const start = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const dragged = useRef(false); // the click that ends a drag doesn't open the form
   useEffect(() => setOpen(false), [loc.pathname]); // moving on closes it
   if (loc.pathname.startsWith("/capture")) return null; // the camera screen has no room for it
+
+  const down = (e: React.PointerEvent<HTMLButtonElement>) => {
+    start.current = { x: e.clientX, y: e.clientY, moved: false };
+    dragged.current = false;
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const move = (e: React.PointerEvent) => {
+    const s = start.current;
+    if (!s) return;
+    if (!s.moved && Math.hypot(e.clientX - s.x, e.clientY - s.y) < 8) return; // a tap, not a drag
+    s.moved = true;
+    setDrag({ x: e.clientX, y: e.clientY });
+  };
+  const up = (e: React.PointerEvent) => {
+    const s = start.current;
+    start.current = null;
+    setDrag(null);
+    if (!s?.moved) return;
+    dragged.current = true;
+    const next: Spot = { side: e.clientX < innerWidth / 2 ? "left" : "right", top: clampTop(e.clientY / innerHeight) };
+    setSpot(next);
+    try { localStorage.setItem(SPOT_KEY, JSON.stringify(next)); } catch { /* private mode */ }
+  };
+
+  // The app is a column up to 480 px wide: its edges, not the window's.
+  const edge = "max(0px, calc((100vw - 480px) / 2))";
+  const style: React.CSSProperties | undefined = drag
+    ? { left: drag.x - 12, right: "auto", top: drag.y - 40, transform: "none", opacity: 1, transition: "none" }
+    : spot ? { top: `${spot.top * 100}%`, ...(spot.side === "left" ? { left: edge, right: "auto", transform: "none" } : { right: edge, left: "auto", transform: "rotate(180deg)" }) }
+      : undefined;
   return (
     <>
-      <button className="feedback-tab" onClick={() => setOpen(true)}>{tr("Feedback")}</button>
+      <button className="feedback-tab" style={style} aria-label={tr("Feedback")} title={tr("Feedback. Drag to move it.")}
+        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { start.current = null; setDrag(null); }}
+        onClick={() => { if (dragged.current) dragged.current = false; else setOpen(true); }}>{tr("Feedback")}</button>
       {open && <FeedbackPanel onClose={() => setOpen(false)} />}
     </>
   );

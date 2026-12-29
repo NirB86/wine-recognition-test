@@ -17,7 +17,7 @@ from kosher_list import GRAPES, SPIRITS, colour, grapes_of  # noqa: E402
 
 LIST = Path(__file__).resolve().parent.parent / "public" / "data" / "wines.json"
 DROP = re.compile(r"^(\d+(ml|l|cl|oz|pk)?|ml|l|ou|p|kp|ok|mevushal|non|btl|bottle|bottles|can|cans|pack|magnum|gift|box|set|"
-                  r"with|glasses?|mm|c|m|e|lit|pk|vintage|nv|kosher|nm|mv|pvt|tw)$")
+                  r"with|glasses?|mm|c|m|e|lit|pk|vintage|nv|kosher|nm|mv|mev|pvt|tw)$")
 WORDS = {"sauv": "Sauvignon", "cab": "Cabernet", "chard": "Chardonnay", "sb": "Sauvignon Blanc", "gsm": "GSM", "sv": "SV",
          "lh": "Late Harvest", "dasti": "d'Asti", "dalba": "d'Alba", "cotes": "Côtes", "rose": "Rosé", "cote": "Côte", "dor": "d'Or",
          "coll": "Collection", "bl": "Blend", "lt": "Light", "ii": "II", "iii": "III", "usa": "USA"}

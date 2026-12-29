@@ -24,12 +24,13 @@ function load(base: string) {
   })();
 }
 
-self.onmessage = async (e: MessageEvent<{ id: number; base: string; image: ImageData }>) => {
+self.onmessage = async (e: MessageEvent<{ id: number; base: string; image?: ImageData }>) => {
   const { id, base, image } = e.data;
   try {
     ready ??= load(base);
     ready.catch(() => (ready = null)); // try again next time
     const { run, chars } = await ready;
+    if (!image) { self.postMessage({ id, lines: [] }); return; } // only asked to get ready (lib/warmup.ts)
     const lines = await readLabel(image, run, chars);
     self.postMessage({ id, lines });
   } catch (err) {

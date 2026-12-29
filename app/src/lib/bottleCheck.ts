@@ -23,6 +23,11 @@ function load() {
   return ready;
 }
 
+/** Load the check now (the camera has opened), so the first photo doesn't wait for it. */
+export function warmBottleCheck() {
+  load().catch(() => {});
+}
+
 /** The photo's chance (0-1) of showing wine; null when the check could not run. */
 export async function winePicture(photo: Blob): Promise<number | null> {
   try {

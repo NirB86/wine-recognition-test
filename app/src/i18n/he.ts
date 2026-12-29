@@ -347,6 +347,7 @@ const d: Record<string, string> = {
   "Explorer": "מגלים",
   "Extra features": "תכונות נוספות",
   "Feedback": "משוב",
+  "Feedback. Drag to move it.": "משוב. אפשר לגרור כדי להזיז.",
   "Fig": "תאנה",
   "Filled in from the words on the label. Check each field before saving.": "מולא לפי המילים שעל התווית. בדקו כל שדה לפני השמירה.",
   "Filled in from what you typed. Check each field before saving.": "מולא לפי מה שהקלדתם. בדקו כל שדה לפני השמירה.",

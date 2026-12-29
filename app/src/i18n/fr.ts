@@ -347,6 +347,7 @@ const d: Record<string, string> = {
   "Explorer": "Explorateur",
   "Extra features": "Fonctions supplémentaires",
   "Feedback": "Avis",
+  "Feedback. Drag to move it.": "Avis. Faites-le glisser pour le déplacer.",
   "Fig": "Figue",
   "Filled in from the words on the label. Check each field before saving.": "Rempli à partir des mots de l'étiquette. Vérifiez chaque champ avant d'enregistrer.",
   "Filled in from what you typed. Check each field before saving.": "Rempli d'après ce que vous avez tapé. Vérifiez chaque champ avant d'enregistrer.",

@@ -9,6 +9,7 @@ import { savePhoto } from "../lib/db";
 import { handoff } from "../lib/handoff";
 import { tk, tr } from "../lib/i18n";
 import { coarse, focusJudge, motion, sharpness, STEADY } from "../lib/steady";
+import { warmScan } from "../lib/warmup";
 import { barcodeInPhoto, findByBarcode, pendingBarcode, readBarcode, rememberBarcode } from "../lib/barcode";
 
 const HOLD_MS = 900; // how long the bottle must fit the outline; then the sharpest look of that time is taken
@@ -51,6 +52,8 @@ export function Capture() {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+
+  useEffect(() => { warmScan(); }, []); // the reader starts while the bottle is being aimed at
 
   useEffect(() => {
     let stream: MediaStream | null = null;

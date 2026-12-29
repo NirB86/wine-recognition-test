@@ -1,5 +1,6 @@
 // Asks the label reader's worker (lib/paddle.worker.ts) to read a picture.
 import type { Line } from "./paddleOcr";
+import { scanStarted } from "./warmup";
 
 let worker: Worker | null = null;
 let next = 0;
@@ -26,8 +27,17 @@ function getWorker(): Worker {
 export function readPicture(image: ImageData): Promise<Line[]> {
   const base = new URL(`${import.meta.env.BASE_URL}paddle/`, document.baseURI).href;
   const id = ++next;
+  scanStarted();
   return new Promise((ok, fail) => {
     waiting.set(id, { ok, fail });
     getWorker().postMessage({ id, base, image });
   });
+}
+
+/** Start the reader (load its files and models) without reading anything: the camera has just opened. */
+export function warmReader() {
+  const base = new URL(`${import.meta.env.BASE_URL}paddle/`, document.baseURI).href;
+  const id = ++next;
+  waiting.set(id, { ok: () => {}, fail: () => {} });
+  getWorker().postMessage({ id, base });
 }

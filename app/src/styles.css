@@ -421,6 +421,8 @@ input, textarea { unicode-bidi: plaintext; text-align: start; }
   writing-mode: vertical-rl; transform: rotate(180deg);
   background: var(--text); color: var(--bg); border: 0; padding: 12px 5px;
   font: 600 10px/1 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.55;
+  touch-action: none; user-select: none; -webkit-user-select: none; /* it can be dragged along the edge */
+  transition: top 0.15s;
 }
 [dir="rtl"] .feedback-tab { transform: none; right: auto; left: max(0px, calc((100vw - 480px) / 2)); }
 .feedback-tab:active, .feedback-tab:focus-visible { opacity: 1; }
