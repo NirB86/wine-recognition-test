@@ -88,7 +88,7 @@ export function AccountForm({ start = "create", onDone }: { start?: "create" | "
       <button type="submit" className="btn primary" disabled={busy || !ready}>{busy ? tr("One moment…") : creating ? tr("Create my account") : tr("Sign in")}</button>
       {!creating && <button type="button" className="btn link small" style={{ padding: 0, alignSelf: "flex-start" }} disabled={busy} onClick={forgot}>{tr("Forgot the password?")}</button>}
       {msg && <div className={`notice small ${msg.good ? "" : "error"}`} role={msg.good ? "status" : "alert"}>{msg.text}</div>}
-      <span className="tiny muted">{tr("Free. Your wines are kept safe and the same on every phone. Friends see only what you choose to share.")}</span>
+      <span className="tiny muted">{tr("Free. Your wines are kept safe and the same on every phone. Friends see only what you choose to share.")}{" "}{tr("The words the app reads on labels are shared to improve recognition, never photos; you can turn this off in Settings.")}</span>
     </form>
   );
 }

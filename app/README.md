@@ -80,6 +80,7 @@ How it works:
 - **Conflicts:** if the same tasting is edited on two phones, the later edit wins.
 - **First sign-in:** wines already on a phone go up then.
 - **Signing out:** keeps the wines on the phone.
+- **Scan logs:** shared by default once signed in (from 29 Dec 2026, only scans made after that), with a switch in Settings → Friends to turn it off; only the words read and the wine chosen, never photos. They arrive in `scan_reports`; `scripts/scan_review.py` turns an export into a report of misses.
 - **Friend invites:** a friend who opens an invite link without an account gets the sign-up form right there; the invite waits on the phone and is sent once they are signed in.
 - **Forgot the password:** the sign-in form sends a reset email.
 - **Settings that follow you:** the currency is kept in the account's own profile data (Supabase Auth `user_metadata.prefs`), no table needed. The newer choice wins.

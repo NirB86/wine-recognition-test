@@ -13,7 +13,7 @@ import { scanLog } from "./scanLog";
 
 export type FriendsSee = "nothing" | "stars" | "notes";
 export interface CommunityPrefs { shareWines: boolean; friendsSee: FriendsSee; shareScans: boolean }
-export const DEFAULT_PREFS: CommunityPrefs = { shareWines: true, friendsSee: "stars", shareScans: false };
+export const DEFAULT_PREFS: CommunityPrefs = { shareWines: true, friendsSee: "stars", shareScans: true };
 export interface Friend { user_id: string; name: string; state: "friend" | "i_asked" | "asked_me" }
 export interface FriendTasting {
   friend: string; friend_name: string; wine_key: string; wine_name: string; winery: string;
@@ -24,7 +24,17 @@ interface SharedRow {
   grapes: string[]; barcodes: string[]; mine: boolean | null;
 }
 
-export const getPrefs = () => getSetting<CommunityPrefs>("communityPrefs", DEFAULT_PREFS);
+export const getPrefs = async (): Promise<CommunityPrefs> =>
+  ({ ...DEFAULT_PREFS, ...(await getSetting<Partial<CommunityPrefs>>("communityPrefs", {})) });
+/** Sharing the scan log became the default on 29 Dec 2026 (nothing reached anyone before: the table
+ *  didn't exist). Once per phone: turn it on, and share only the scans made from then on. */
+export async function scanShareDefault() {
+  if (await getSetting<boolean>("scanShareDefault", false)) return;
+  await setSetting("scanShareDefault", true);
+  const p = await getPrefs();
+  if (!p.shareScans) await setSetting("communityPrefs", { ...p, shareScans: true });
+  if (!(await getSetting("scansReportedAt", ""))) await setSetting("scansReportedAt", new Date().toISOString());
+}
 export async function setPrefs(p: Partial<CommunityPrefs>) {
   await setSetting("communityPrefs", { ...(await getPrefs()), ...p });
   window.dispatchEvent(new CustomEvent("cepage:prefs-changed")); // sync soon
@@ -39,6 +49,7 @@ export async function syncCommunity(sb: SupabaseClient, uid: string | null) {
   await flushFeedback(sb).catch(() => {}); // kept until the feedback table exists
   try {
     if (uid) {
+      await scanShareDefault();
       const prefs = await getPrefs();
       await pushProfile(sb, uid, prefs);
       await pushSharedWines(sb, uid, prefs.shareWines);
