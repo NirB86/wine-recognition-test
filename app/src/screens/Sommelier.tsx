@@ -12,8 +12,9 @@ import { readQuiz } from "../lib/quiz";
 import { priceyBecause } from "../lib/pricey";
 import { norm } from "../lib/normalize";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db } from "../lib/db";
-import { FOODS, OCCASIONS, TASTES, recommend, youWhy, type Answers, type Occasion, type Taste } from "../lib/sommelier";
+import { db, ensureVintage, ensureWine } from "../lib/db";
+import { useCollection } from "./Collection";
+import { FOODS, OCCASIONS, TASTES, cellarScore, recommend, seasonOf, youWhy, type Answers, type Occasion, type Taste } from "../lib/sommelier";
 
 const COUNTRY_KEY = "cepage-somm-country";
 // Countries that make little wine but where people buy it (the wine list's own countries come from it)
@@ -42,23 +43,34 @@ export function Sommelier() {
   const [countries, setCountries] = useState<string[]>([]);
   const [cards, setCards] = useState<Card[] | null>(null);
   const [turn, setTurn] = useState<Record<string, number>>({});
-  // what you paid for wines you've bought (the highest, per wine)
-  const paid = useLiveQuery(async () => {
-    const m = new Map<string, number>();
-    for (const v of await db.vintages.toArray()) if (v.price) m.set(v.wineKey, Math.max(m.get(v.wineKey) ?? 0, v.price));
-    return m;
+  // what you paid for wines you've bought (the highest, per wine), and the wines you want to try
+  const mine = useLiveQuery(async () => {
+    const paid = new Map<string, number>(), want = new Set<string>();
+    for (const v of await db.vintages.toArray()) {
+      if (v.price) paid.set(v.wineKey, Math.max(paid.get(v.wineKey) ?? 0, v.price));
+      if (v.want) want.add(v.wineKey);
+    }
+    return { paid, want };
   }, []);
+  const paid = mine?.paid;
+  const items = useCollection();
+  const season = seasonOf(country);
   const scrolled = useRef(false); // the answer scrolls into view once
   // your taste is known from 3 rated wines or the taste quiz; else ask
   const knowsTaste = (real?.length ?? 0) >= 3 || !!readQuiz();
   const done = where !== null && !!occasion && !!food && (knowsTaste || !!taste);
 
-  useEffect(() => { if (ready) search.facets().then((f) => setCountries(f.countries)); }, [ready]);
+  const [shops, setShops] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (!ready) return;
+    search.facets().then((f) => setCountries(f.countries));
+    search.shopWineries().then((w) => setShops(new Set(w)));
+  }, [ready]);
 
   useEffect(() => {
     if (!done || !ready || !rated) return setCards(null);
     let alive = true;
-    const a: Answers = { occasion: occasion!, food: food!, taste: taste ?? undefined };
+    const a: Answers = { occasion: occasion!, food: food!, taste: taste ?? undefined, season };
     const r = recommend(a, rated);
     const skip = new Set((real ?? []).map((x) => x.key));
     (async () => {
@@ -71,6 +83,9 @@ export function Sommelier() {
           // not already on another card
           const ok = res.results.filter((w) => !skip.has(w.key) && !used.has(w.key) && !usedWineries.has(w.winery) && w.name && w.winery
             && (!kind.grape || norm(w.grapes?.[0] ?? "") === norm(kind.grape)));
+          // in Israel, a producer the supermarkets sell comes first among the five best known: the easiest to buy
+          const shop = c === "Israel" ? ok.slice(0, 5).findIndex((w) => shops.has(w.winery)) : -1;
+          if (shop > 0) ok.unshift(...ok.splice(shop, 1));
           if (ok.length) return { wine: ok[0], alts: ok.slice(1, 6), local: !!c };
         }
         return null;
@@ -92,7 +107,7 @@ export function Sommelier() {
       if (alive) setCards(out);
     })();
     return () => { alive = false; };
-  }, [done, ready, rated, real, occasion, food, taste, country]);
+  }, [done, ready, rated, real, occasion, food, taste, country, season, shops]);
 
   const reset = () => { scrolled.current = false; scrollTo({ top: 0 }); setOccasion(null); setFood(null); setTaste(null); setTurn({}); };
   const options = <T extends string>(list: { v: T; label: string }[], on: T | null, pick: (v: T) => void, label: string) => (
@@ -150,6 +165,22 @@ export function Sommelier() {
 
         {done && (cards === null ? <div className="row gap-8 small muted"><Spinner /> {tr("The sommelier is thinking…")}</div> : (
           <section className="stack gap-12" aria-live="polite" ref={(el) => { if (el && !scrolled.current) { scrolled.current = true; el.scrollIntoView({ behavior: "smooth", block: "start" }); } }}>
+            {season && <p className="small muted" style={{ margin: 0 }}>{season === "summer"
+              ? tr("Warm season in {country}: the sommelier leans to fresher wines.", { country: countryName(country) })
+              : tr("Cold season in {country}: the sommelier leans to fuller, warming wines.", { country: countryName(country) })}</p>}
+            {(() => {
+              // a bottle you already own that fits: before buying anything
+              const a: Answers = { occasion: occasion!, food: food!, taste: taste ?? undefined, season };
+              const best = (items ?? []).filter((i) => i.bottles > 0).map((i) => ({ i, s: cellarScore(i.w, a) }))
+                .filter((x) => x.s > 0).sort((x, y) => y.s - x.s || (y.i.rating ?? 0) - (x.i.rating ?? 0))[0];
+              return best && (
+                <Link to={`/wine/${encodeURIComponent(best.i.w.key)}`} className="somm-cellar">
+                  <span className="eyebrow">{tr("In your cellar already")}</span>
+                  <b><bdi>{best.i.w.winery}</bdi> · <bdi>{best.i.w.name}</bdi></b>
+                  <span className="small">{tr("It goes with this, no need to buy. Or pick one of these:")}</span>
+                </Link>
+              );
+            })()}
             {cards.length === 0 && <p className="small">{tr("No wine found for this. Try another answer.")}</p>}
             {cards.map((c) => {
               const n = turn[c.role] ?? 0;
@@ -179,8 +210,15 @@ export function Sommelier() {
                     );
                   })()}
                   <p className={c.role === "insists" ? "somm-quote" : "small"} style={{ margin: 0 }}>{c.why.map((x) => tr(x)).join(" ")}</p>
-                  <span className="tiny muted">{[tr("Serve at {temp}", { temp: ltr(s.temp.c) }), s.decantShort].filter(Boolean).join(" · ")}</span>
-                  {list.length > 1 && <button className="somm-next" onClick={() => setTurn((t) => ({ ...t, [c.role]: n + 1 }))}>{tr("Another wine like this")}</button>}
+                  {country === "Israel" && shops.has(w.winery) && <span className="somm-badge">{tr("This producer is in Israeli supermarkets")}</span>}
+                  <span className="tiny muted">{[tr("Serve at {temp}", { temp: ltr(s.temp.c) }), s.decantShort,
+                    season === "summer" && w.type === "Red" ? tr("on a hot day, 15 minutes in the fridge first") : ""].filter(Boolean).join(" · ")}</span>
+                  <div className="row gap-12" style={{ alignItems: "center", flexWrap: "wrap" }}>
+                    {mine?.want.has(w.key)
+                      ? <Link className="small gold" to="/wines?tab=want" style={{ fontWeight: 600 }}>{tr("✓ On your Want to try list")}</Link>
+                      : <button className="btn small" onClick={async () => { await ensureWine(w); await ensureVintage(w.key, 0, { want: true, recommendedBy: tr("The sommelier") }); }}>{tr("I'll get this one")}</button>}
+                    {list.length > 1 && <button className="somm-next" onClick={() => setTurn((t) => ({ ...t, [c.role]: n + 1 }))}>{tr("Another wine like this")}</button>}
+                  </div>
                 </article>
               );
             })}

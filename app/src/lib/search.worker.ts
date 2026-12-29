@@ -267,6 +267,10 @@ self.onmessage = async (ev: MessageEvent) => {
         case "criteria":
           result = criteria(args);
           break;
+        case "shopWineries":
+          // producers with wines in the Israeli supermarket price files (origin 5)
+          result = [...new Set((xw?.entries ?? []).filter((e) => e.origin === 5 && e.winery).map((e) => e.winery))];
+          break;
         case "facets":
           result = facets();
           break;

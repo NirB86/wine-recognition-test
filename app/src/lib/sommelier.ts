@@ -173,7 +173,30 @@ const INSISTS: Record<string, { id: string; why: string }[]> = {
   relax: [{ id: "cabfranc", why: tk("Fragrant, a little herbal, never heavy: a red for a quiet evening.") }, { id: "chenin", why: tk("Honey and apple with real freshness: a white to sip slowly.") }],
 };
 
-export interface Answers { occasion: Occasion; food: string; taste?: Taste }
+export interface Answers { occasion: Occasion; food: string; taste?: Taste; season?: Season }
+
+// The season where you are, from the date: fresher wines in the heat, fuller ones in the cold.
+export type Season = "summer" | "winter" | "";
+const SOUTH = new Set(["Australia", "New Zealand", "Chile", "Argentina", "South Africa", "Uruguay", "Brazil", "Peru", "Bolivia", "Paraguay"]);
+// Long, hot summers (May to October) and short mild winters
+const HOT = new Set(["Israel", "Cyprus", "United Arab Emirates", "Egypt", "Lebanon", "Jordan", "Greece", "Malta", "Morocco", "Tunisia"]);
+// Hot all year
+const TROPICS = new Set(["Singapore", "Thailand", "Philippines", "Vietnam", "India", "Nigeria", "Kenya", "Costa Rica", "Panama", "Colombia"]);
+export function seasonOf(country: string, date = new Date()): Season {
+  if (!country) return "";
+  if (TROPICS.has(country)) return "summer";
+  let m = date.getMonth() + 1; // 1-12
+  if (SOUTH.has(country)) m = ((m + 5) % 12) + 1; // six months on
+  if (HOT.has(country)) return m >= 5 && m <= 10 ? "summer" : m === 12 || m <= 2 ? "winter" : "";
+  return m >= 6 && m <= 8 ? "summer" : m === 12 || m <= 2 ? "winter" : "";
+}
+const SEASON: Record<Season, (k: Kind) => number> = {
+  "": () => 0,
+  summer: (k) => (k.type === "Rosé" || k.type === "White" || k.type === "Sparkling" ? 0.6 : 0) + (k.type === "Red" && k.body <= 1 ? 0.4 : 0)
+    - (k.type === "Red" && k.body >= 3 ? 0.6 : 0) - (k.sweet >= 3 && k.body >= 3 ? 0.6 : 0),
+  winter: (k) => (k.type === "Red" && k.body >= 2 ? 0.5 : 0) + (k.id === "port" ? 0.4 : 0) - (k.type === "Rosé" ? 0.5 : 0),
+};
+export const seasonBonus = (k: Kind, season: Season = "") => SEASON[season](k);
 export interface Pick { role: "you" | "insists" | "classic"; kind: Kind; why: string }
 
 const dishOf = (food: string): DishKind[] => {
@@ -213,7 +236,7 @@ export function recommend(a: Answers, rated: Rated[]): { you: Kind[]; insists: {
   const moment = MOMENT[a.occasion];
   const scored = KINDS.map((k) => {
     const food = foodScore(k, a.food);
-    return { k, food, total: food * 1.4 + tasteScore(k, rated, a.taste) * (a.occasion === "relax" ? 2.5 : 1.8) + moment(k) };
+    return { k, food, total: food * 1.4 + tasteScore(k, rated, a.taste) * (a.occasion === "relax" ? 2.5 : 1.8) + moment(k) + seasonBonus(k, a.season) };
   }).filter((x) => x.food >= 1); // never a clash with the food
   const you = [...scored].sort((x, y) => y.total - x.total).map((x) => x.k);
   const classic = [...scored].sort((x, y) => y.food + moment(y.k) * 0.5 - (x.food + moment(x.k) * 0.5)).map((x) => x.k);
@@ -236,6 +259,25 @@ export function youWhy(k: Kind, a: Answers, rated: Rated[]): string[] {
     a.food !== "none" && food >= 2.6 ? tk("A great match for the food.") : a.food !== "none" && food >= 1.8 ? tk("Goes well with the food.") : "",
     fit && fit.stars >= 3.8 ? tk("Close to the wines you rate highly.") : a.taste && TASTE[a.taste](k) > 0.5 ? tk("The style you like.") : "",
     MOMENT[a.occasion](k) >= 1 ? tk("Right for the moment.") : "",
+    seasonBonus(k, a.season) >= 0.4 ? (a.season === "summer" ? tk("Fresh for the warm weather.") : tk("Warming for the cold season.")) : "",
   ].filter(Boolean);
   return out.length ? out : [tk("A safe choice for the moment.")];
+}
+
+/** The kind a wine is, for the rules: by its main grape, else its colour. */
+export function kindOfWine(w: { type: string; grapes?: string[] }): Kind | null {
+  const g = (w.grapes?.[0] ?? "").toLowerCase();
+  const byGrape = g && KINDS.find((k) => k.grape && k.type === w.type && g.includes(k.grape.split("/")[0].toLowerCase()));
+  return byGrape || KINDS.find((k) => !k.grape && k.type === w.type) || (w.type === "Red" || w.type === "White" ? KINDS.find((k) => k.type === w.type && k.body === 2) ?? null : null);
+}
+
+/** A bottle you own that fits the moment: how well, 0 when it doesn't. */
+export function cellarScore(w: { type: string; grapes?: string[]; name?: string; region?: string }, a: Answers): number {
+  const kinds = DISHES.filter((d) => d.id === a.food);
+  const food = kinds.length ? pairScore({ type: w.type, grapes: w.grapes ?? [], name: w.name, region: w.region }, kinds).score : 1.5;
+  if (kinds.length && food < 1.8) return 0; // a cellar bottle is offered only when it really goes with the food
+  const k = kindOfWine(w);
+  const extra = k ? MOMENT[a.occasion](k) + seasonBonus(k, a.season) : 0;
+  if (a.food === "none" && extra < 0.8) return 0; // no food: it must suit the moment itself
+  return food + extra;
 }

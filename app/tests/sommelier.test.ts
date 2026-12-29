@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KINDS, foodScore, recommend, triedKinds } from "../src/lib/sommelier";
+import { KINDS, cellarScore, foodScore, seasonOf, recommend, triedKinds } from "../src/lib/sommelier";
 
 const redLover = [
   { type: "Red", grapes: ["Cabernet Sauvignon"], country: "Israel", region: "", rating: 4.5 },
@@ -32,5 +32,21 @@ describe("sommelier", () => {
   });
   it("every kind names a colour the list has", () => {
     for (const k of KINDS) expect(["Red", "White", "Rosé", "Sparkling", "Dessert", "Dessert/Port"]).toContain(k.type);
+  });
+  it("knows the season where you are", () => {
+    expect(seasonOf("Israel", new Date(2026, 6, 15))).toBe("summer");
+    expect(seasonOf("Israel", new Date(2026, 11, 29))).toBe("winter");
+    expect(seasonOf("Australia", new Date(2026, 11, 29))).toBe("summer");
+    expect(seasonOf("France", new Date(2026, 3, 10))).toBe("");
+    expect(seasonOf("", new Date(2026, 6, 1))).toBe("");
+  });
+  it("leans fresher in the heat", () => {
+    const summer = recommend({ occasion: "dinner", food: "chicken", season: "summer" }, []).you[0];
+    expect(["White", "Rosé", "Sparkling"]).toContain(summer.type);
+  });
+  it("offers a cellar bottle only when it goes with the food", () => {
+    expect(cellarScore({ type: "Red", grapes: ["Merlot"] }, { occasion: "dinner", food: "steak" })).toBeGreaterThan(0);
+    expect(cellarScore({ type: "Red", grapes: ["Cabernet Sauvignon"] }, { occasion: "dinner", food: "spicy" })).toBe(0);
+    expect(cellarScore({ type: "Sparkling", grapes: [] }, { occasion: "celebrate", food: "none" })).toBeGreaterThan(0);
   });
 });
