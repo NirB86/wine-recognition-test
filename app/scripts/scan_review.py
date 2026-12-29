@@ -66,14 +66,14 @@ def pct(a, b):
 
 def list_lines(entries):
     """Wine lists read (restaurant lists): the lines no wine matched, most often seen first."""
-    lists = [e for e in entries if e.get("kind") == "list"]
+    lists = [e for e in entries if e.get("kind") in ("list", "receipt")]
     if not lists:
         return
     seen = collections.Counter()
     for e in lists:
         for t in set(e.get("unmatched") or []):
             seen[re.sub(r"\s+", " ", t).strip()] += 1
-    print(f"\n## Wine lists: lines no wine matched\n\n{len(lists)} lists read, {sum(e.get('found') or 0 for e in lists)} wines found on them. "
+    print(f"\n## Wine lists and receipts: lines no wine matched\n\n{len(lists)} lists read, {sum(e.get('found') or 0 for e in lists)} wines found on them. "
           "Each line below may be a wine the list lacks (or a price, a heading); check before adding.\n")
     print("| Seen | Line |\n|---|---|")
     for t, n in seen.most_common(200):
@@ -83,7 +83,7 @@ def list_lines(entries):
 def main(paths):
     entries = load(paths)
     list_lines(entries)
-    scans = [e for e in entries if e.get("kind") != "list" and e.get("outcome") != "pending"]
+    scans = [e for e in entries if e.get("kind") not in ("list", "receipt") and e.get("outcome") != "pending"]
     if not scans:
         print("No finished scans in these files.")
         return

@@ -345,7 +345,7 @@ type TessLine = { text: string; bbox: { x0: number; y0: number; x1: number; y1: 
 /** A wine list, line by line with where each line is: the label reader for Latin letters (1800 px on the long
  * side, menus have small print) and, with `hebrew`, the Hebrew reader too. Lines without letters are dropped. */
 type ListLine = { text: string; box: [number, number][] };
-export async function readListLines(photo: Blob, hebrewToo: boolean, onProgress: Progress = () => {}): Promise<{ latin: ListLine[]; hebrew: ListLine[] }> {
+export async function readListLines(photo: Blob, hebrewToo: boolean, onProgress: Progress = () => {}, receipt = false): Promise<{ latin: ListLine[]; hebrew: ListLine[] }> {
   const bmp = await createImageBitmap(photo, { imageOrientation: "from-image" });
   const s = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas");
@@ -356,14 +356,17 @@ export async function readListLines(photo: Blob, hebrewToo: boolean, onProgress:
   bmp.close?.();
   onProgress("reading", 0.1);
   const latin = (await readPicture(g.getImageData(0, 0, c.width, c.height)).catch(() => []))
-    .filter((l) => /\p{L}{2,}/u.test(l.text) && !/[\u3000-\u9fff\uac00-\ud7af]/.test(l.text))
+    // A receipt keeps lines of figures too: barcodes and prices, which the Hebrew reader can't read.
+    .filter((l) => (/\p{L}{2,}/u.test(l.text) || (receipt && /\d{8,}|\d[.,]\d\d/.test(l.text))) && !/[\u3000-\u9fff\uac00-\ud7af]/.test(l.text))
     .map((l) => ({ text: l.text, box: l.box }));
   if (!hebrewToo) return { latin, hebrew: [] };
   onProgress("reading", 0.5);
   report = onProgress;
   try {
     const w = await getHebrewWorker();
-    const { data } = await w.recognize(c, {}, { blocks: true });
+    // A receipt is one column of whole lines: read as a page (the labels' sparse mode splits each line up).
+    if (receipt) await w.setParameters({ tessedit_pageseg_mode: "3" as never });
+    const { data } = await w.recognize(c, {}, { blocks: true }).finally(() => receipt && w.setParameters({ tessedit_pageseg_mode: "11" as never }));
     const lines: TessLine[] = (data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines as unknown as TessLine[]));
     // Clear Hebrew lines only: the Hebrew reader turns Latin print into Hebrew-looking noise.
     const clear = (l: TessLine & { confidence?: number }) => (l.confidence ?? 0) >= 65
@@ -379,7 +382,9 @@ export async function readListLines(photo: Blob, hebrewToo: boolean, onProgress:
       const w = Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0), h = Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0);
       return w > 0 && h > 0 && (w * h) / Math.max(1, (p.x1 - p.x0) * (p.y1 - p.y0)) > 0.3;
     };
-    return { latin, hebrew: he.filter((h) => !latin.some((l) => over(h.box, l.box))) };
+    // (on a receipt, only real English words count: the Latin reader turns Hebrew print into "71n27")
+    const english = receipt ? /[A-Za-z]{3,}/ : /\p{L}{2,}/u;
+    return { latin, hebrew: he.filter((h) => !latin.some((l) => english.test(l.text) && over(h.box, l.box))) };
   } catch {
     return { latin, hebrew: [] };
   } finally {

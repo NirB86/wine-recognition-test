@@ -65,8 +65,8 @@ const mid = (b: [number, number][]) => b.reduce((s, p) => s + p[1], 0) / b.lengt
 const height = (b: [number, number][]) => Math.max(...b.map((p) => p[1])) - Math.min(...b.map((p) => p[1]));
 const left = (b: [number, number][]) => Math.min(...b.map((p) => p[0]));
 
-/** Lines into rows: those at the same height (within half a line) are one row, read left to right. */
-export function rowsOf(lines: ReadLine[], grapes: Set<string> = new Set()): Row[] {
+/** Lines at the same height (within half a line) as one text, read left to right; top to bottom. */
+export function groupLines(lines: ReadLine[]): { text: string; y: number }[] {
   const sorted = lines.filter((l) => l.text.trim() && l.box.length).sort((a, b) => mid(a.box) - mid(b.box));
   const groups: ReadLine[][] = [];
   for (const l of sorted) {
@@ -74,12 +74,16 @@ export function rowsOf(lines: ReadLine[], grapes: Set<string> = new Set()): Row[
     if (g && Math.abs(mid(g[0].box) - mid(l.box)) < Math.max(6, height(g[0].box) * 0.5)) g.push(l);
     else groups.push([l]);
   }
+  return groups.map((g) => ({ text: g.sort((a, b) => left(a.box) - left(b.box)).map((l) => l.text).join(" "), y: mid(g[0].box) }));
+}
+
+/** Lines into rows: those at the same height (within half a line) are one row, read left to right. */
+export function rowsOf(lines: ReadLine[], grapes: Set<string> = new Set()): Row[] {
   const rows: Row[] = [];
-  for (const g of groups) {
-    const raw = g.sort((a, b) => left(a.box) - left(b.box)).map((l) => l.text).join(" ");
+  for (const { text: raw, y } of groupLines(lines)) {
     const c = cleanRow(raw);
     if (isHeading(c.text, grapes) || noisy(raw)) continue;
-    rows.push({ ...c, y: mid(g[0].box), alone: !isGrapeOnly(c.text, grapes) });
+    rows.push({ ...c, y, alone: !isGrapeOnly(c.text, grapes) });
   }
   return rows;
 }

@@ -212,6 +212,7 @@ export function Home() {
             <p className="small muted">{tr("Your wines are kept on this device.")}{" "}<Link to="/settings#account" style={{ display: "inline-block", padding: "8px 0" }}>{tr("Sign in to back them up.")}</Link></p>
           )}
           <Link to="/find" className="small">{tr("Or find a wine by colour, country and grape")}</Link>
+          <Link to="/receipt" className="small">{tr("Bought wine? Scan the receipt to add the bottles")}</Link>
           <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
         </div>
       ) : (
@@ -225,6 +226,7 @@ export function Home() {
               ))}
             </div>
             <p className="small muted" style={{ margin: "10px 0 0" }}>{tr(lead)}</p>
+            {tab === "cellar" && <Link to="/receipt" className="small" style={{ display: "inline-block", padding: "8px 0 0", minHeight: 32 }}>{tr("Bought wine? Scan the receipt to add the bottles")} ›</Link>}
           </div>
 
           {tab === "cellar" && <DrinkSoon items={inCellar} onShow={() => setFilter("soon")} />}

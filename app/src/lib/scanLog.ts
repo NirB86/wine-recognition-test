@@ -56,19 +56,19 @@ export async function clearScanLog() {
   await db.kv.delete(LIST_KEY);
 }
 
-/** Wine lists read (restaurant lists): the lines no wine matched are wines the list may lack. They go
+/** Wine lists read (restaurant lists) and shop receipts (wine lines only): the lines no wine matched are wines the list may lack. They go
  *  with the shared scan log (when sharing is on) so missing wines can be added to the list. */
-export interface ListScan { id: string; at: string; kind: "list"; found: number; unmatched: string[] }
+export interface ListScan { id: string; at: string; kind: "list" | "receipt"; found: number; unmatched: string[] }
 const LIST_KEY = "listScanLog";
 export async function listScanLog(): Promise<ListScan[]> {
   return ((await db.kv.get(LIST_KEY))?.value as ListScan[] | undefined) ?? [];
 }
-export async function logListScan(found: number, unmatched: string[]) {
+export async function logListScan(found: number, unmatched: string[], kind: ListScan["kind"] = "list") {
   const lines = [...new Set(unmatched.map((t) => t.replace(/\s+/g, " ").trim()).filter((t) => t.length >= 4 && /\p{L}{3}/u.test(t)))]
     .slice(0, 60).map((t) => t.slice(0, 90));
   if (!lines.length) return;
   const at = new Date().toISOString();
-  const e: ListScan = { id: `list-${at}`, at, kind: "list", found, unmatched: lines };
+  const e: ListScan = { id: `${kind}-${at}`, at, kind, found, unmatched: lines };
   await db.transaction("rw", db.kv, async () => {
     const log = await listScanLog();
     await db.kv.put({ key: LIST_KEY, value: [...log, e].slice(-100) });
