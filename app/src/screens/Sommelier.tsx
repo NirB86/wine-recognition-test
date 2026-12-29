@@ -7,8 +7,12 @@ import { useRated, useRealRated } from "../components/Fit";
 import { useDataset } from "../lib/hooks";
 import { search, type WineEntry } from "../lib/searchClient";
 import { serving } from "../lib/serving";
-import { countryName, ltr, tk, tr } from "../lib/i18n";
+import { countryName, ltr, money, tk, tr } from "../lib/i18n";
 import { readQuiz } from "../lib/quiz";
+import { priceyBecause } from "../lib/pricey";
+import { norm } from "../lib/normalize";
+import { useLiveQuery } from "dexie-react-hooks";
+import { db } from "../lib/db";
 import { FOODS, OCCASIONS, TASTES, countryFromZone, recommend, youWhy, type Answers, type Occasion, type Taste } from "../lib/sommelier";
 
 const COUNTRY_KEY = "cepage-somm-country";
@@ -31,6 +35,12 @@ export function Sommelier() {
   const [countries, setCountries] = useState<string[]>([]);
   const [cards, setCards] = useState<Card[] | null>(null);
   const [turn, setTurn] = useState<Record<string, number>>({});
+  // what you paid for wines you've bought (the highest, per wine)
+  const paid = useLiveQuery(async () => {
+    const m = new Map<string, number>();
+    for (const v of await db.vintages.toArray()) if (v.price) m.set(v.wineKey, Math.max(m.get(v.wineKey) ?? 0, v.price));
+    return m;
+  }, []);
   const scrolled = useRef(false); // the answer scrolls into view once
   // your taste is known from 3 rated wines or the taste quiz; else ask
   const knowsTaste = (real?.length ?? 0) >= 3 || !!readQuiz();
@@ -45,12 +55,15 @@ export function Sommelier() {
     const r = recommend(a, rated);
     const skip = new Set((real ?? []).map((x) => x.key));
     (async () => {
-      const used = new Set<string>(), usedKinds = new Set<string>();
+      const used = new Set<string>(), usedKinds = new Set<string>(), usedWineries = new Set<string>();
       // a wine of this kind: from your country when it makes one, the best known first
       const find = async (kind: (typeof r.you)[number]) => {
         for (const c of country ? [country, ""] : [""]) {
           const res = await search.criteria({ type: kind.type, grape: kind.grape, country: c || undefined, n: 30 });
-          const ok = res.results.filter((w) => !skip.has(w.key) && !used.has(w.key) && w.name && w.winery);
+          // mostly that grape (a blend with a little of it isn't what the sommelier means), and a winery
+          // not already on another card
+          const ok = res.results.filter((w) => !skip.has(w.key) && !used.has(w.key) && !usedWineries.has(w.winery) && w.name && w.winery
+            && (!kind.grape || norm(w.grapes?.[0] ?? "") === norm(kind.grape)));
           if (ok.length) return { wine: ok[0], alts: ok.slice(1, 6), local: !!c };
         }
         return null;
@@ -61,7 +74,7 @@ export function Sommelier() {
           if (usedKinds.has(o.kind.id)) continue;
           const f = await find(o.kind);
           if (!f) continue;
-          used.add(f.wine.key); usedKinds.add(o.kind.id);
+          used.add(f.wine.key); usedKinds.add(o.kind.id); usedWineries.add(f.wine.winery);
           out.push({ role, ...f, why: o.why });
           return;
         }
@@ -130,6 +143,20 @@ export function Sommelier() {
                     <span><bdi>{w.name}</bdi></span>
                     <span className="tiny muted">{[(w.grapes ?? []).slice(0, 2).join(", "), w.region, countryName(w.country)].filter(Boolean).join(" · ")}</span>
                   </Link>
+                  {(() => {
+                    // The list has no prices: a sommelier's warning when the place or the label says expensive,
+                    // with a cheaper wine of the same kind if there is one
+                    const what = priceyBecause(w);
+                    const you = paid?.get(w.key);
+                    const cheaper = what ? list.findIndex((x, i) => i !== n % list.length && !priceyBecause(x)) : -1;
+                    if (!what && !you) return null;
+                    return (
+                      <p className="somm-price" style={{ margin: 0 }}>
+                        {you ? tr("You paid {price} for it.", { price: money(you) }) : tr("A note: usually on the expensive side ({what}).", { what: what ?? "" })}
+                        {cheaper >= 0 && <>{" "}<button className="somm-next" onClick={() => setTurn((t) => ({ ...t, [c.role]: cheaper }))}>{tr("Something cheaper like it")}</button></>}
+                      </p>
+                    );
+                  })()}
                   <p className={c.role === "insists" ? "somm-quote" : "small"} style={{ margin: 0 }}>{c.why.map((x) => tr(x)).join(" ")}</p>
                   <span className="tiny muted">{[tr("Serve at {temp}", { temp: ltr(s.temp.c) }), s.decantShort].filter(Boolean).join(" · ")}</span>
                   {list.length > 1 && <button className="somm-next" onClick={() => setTurn((t) => ({ ...t, [c.role]: n + 1 }))}>{tr("Another wine like this")}</button>}
