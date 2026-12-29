@@ -977,3 +977,4 @@ h1.display { font-size: 28px !important; line-height: 1.15 !important; }
 .glass-intro-title { display: block; font-size: 16px; margin-bottom: 8px; }
 .glass-intro-steps { margin: 0; padding-inline-start: 22px; display: grid; gap: 8px; font-size: 14px; line-height: 1.45; }
 .glass-intro-steps li::marker { font-weight: 700; color: var(--green); }
+.btn.somm-guess { width: 100%; border-radius: 24px; }

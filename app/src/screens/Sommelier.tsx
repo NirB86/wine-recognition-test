@@ -1,6 +1,6 @@
 // Home (Corkino, 29 Dec 2026): the sommelier is the app's first screen. "Ask the sommelier": the occasion, the food and (only if we don't know it yet) your taste, one tap
 // each; then three wines to buy, each with why and how to serve it. Rules in lib/sommelier.ts.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { colourDot } from "../components/bits";
 import { CorkLoader } from "../components/CorkLoader";
@@ -83,6 +83,7 @@ export function Sommelier() {
   const areas = areasIn(country);
   const myArea = area ? areaById(area) : undefined;
   const [countries, setCountries] = useState<string[]>([]);
+  const guess = useMemo(() => { const g = zoneCountry(); return g && countries.includes(g) ? g : null; }, [countries]);
   const [wineCountries, setWineCountries] = useState<Set<string> | null>(null);
   const [cards, setCards] = useState<Card[] | null>(null);
   const [turn, setTurn] = useState<Record<string, number>>({});
@@ -239,22 +240,20 @@ export function Sommelier() {
           <section className="stack gap-8">
             <h2 className="somm-q">{tr("Where are you?")}</h2>
             <span className="small muted">{tr("The sommelier picks wines you can find there.")}</span>
-            <input id="somm-country" className="input" dir="auto" autoComplete="off" value={typed} placeholder={tr("Type your country")}
+            {guess && !typed && (
+              <div className="stack gap-4">
+                <button className="btn primary somm-guess" onClick={() => { setWhere(guess); store.set(COUNTRY_KEY, guess); setAreaState(null); }}>{countryName(guess)}</button>
+                <span className="tiny muted" style={{ textAlign: "center" }}>{tr("Guessed from your phone's time zone")}</span>
+              </div>
+            )}
+            <input id="somm-country" className="input" dir="auto" autoComplete="off" value={typed} placeholder={guess ? tr("Somewhere else? Type a country") : tr("Type your country")}
               aria-label={tr("Where are you?")} onChange={(e) => setTyped(e.target.value)} />
             {(() => {
               const q = norm(typed);
               const all = [...new Set([...countries, ...ELSEWHERE])].filter(Boolean).map((c) => ({ c, name: countryName(c) }))
                 .sort((a, b) => a.name.localeCompare(b.name));
               const pick = (c: string) => { setWhere(c); store.set(COUNTRY_KEY, c); setTyped(""); setAreaState(null); };
-              // nothing typed yet: offer the country the phone's time zone points to, as one tap
-              if (q.length < 2) {
-                const guess = zoneCountry();
-                return guess && all.some((x) => x.c === guess) ? (
-                  <div className="qgrid" role="group" aria-label={tr("Where are you?")}>
-                    <button className="qopt" onClick={() => pick(guess)}>{countryName(guess)}</button>
-                  </div>
-                ) : null;
-              }
+              if (q.length < 2) return null; // suggestions once you've typed two letters
               const hits = all.filter((x) => norm(x.name).split(" ").some((w) => w.startsWith(q)) || norm(x.name).startsWith(q) || norm(x.c).startsWith(q));
               return (
                 <div className="qgrid" role="group" aria-label={tr("Where are you?")}>
