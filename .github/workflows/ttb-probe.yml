@@ -25,8 +25,16 @@ jobs:
             curl -sS --cacert ca.pem -A "$ua" -c jar -b jar --max-time 30 "https://www.ttbonline.gov/$p" -o "$f" -w "$p HTTP %{http_code}\n" || true
             sleep 5
           done
-          ls -la out
-      - uses: actions/upload-artifact@v4
-        with:
-          name: probe
-          path: out
+          echo "===== robots.txt"; cat out/robots.txt; echo
+          python3 - <<'PY'
+          import re
+          for f in ["out/colasonline_publicSearchColasBasic.do", "out/colasonline_publicSearchColasAdvanced.do"]:
+              t = open(f, errors="ignore").read()
+              print("=====", f, len(t), "bytes")
+              print("forms:", re.findall(r"<form[^>]*>", t)[:3])
+              print("fields:", sorted(set(re.findall(r'name="([^"]+)"', t))))
+              opts = re.findall(r'<option[^>]*value="([^"]*)"[^>]*>\s*([^<]*)', t)
+              print(len(opts), "options; wine:", [o for o in opts if "WINE" in o[1].upper()][:40])
+              txt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"(?s)<script.*?</script>|<style.*?</style>", "", t)))
+              print("text:", txt[:3000])
+          PY
