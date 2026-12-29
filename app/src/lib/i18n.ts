@@ -83,6 +83,9 @@ export function fmtDate(d: Date | string, opts: Intl.DateTimeFormatOptions) {
 
 // The wine list's countries (in English) and their ISO codes, so the phone can name them in the language.
 export const ISO: Record<string, string> = {
+  Ireland: "IE", Norway: "NO", Finland: "FI", Iceland: "IS", Estonia: "EE", Latvia: "LV", Lithuania: "LT", Singapore: "SG", "Hong Kong": "HK",
+  "South Korea": "KR", Taiwan: "TW", Philippines: "PH", Vietnam: "VN", "United Arab Emirates": "AE", "Costa Rica": "CR", Panama: "PA",
+  Nigeria: "NG", Kenya: "KE", Egypt: "EG",
   Brazil: "BR", Portugal: "PT", Chile: "CL", Uruguay: "UY", Italy: "IT", Argentina: "AR", "United States": "US", France: "FR",
   Australia: "AU", Bulgaria: "BG", Spain: "ES", Austria: "AT", Japan: "JP", Croatia: "HR", Germany: "DE", "South Africa": "ZA",
   Hungary: "HU", Poland: "PL", Romania: "RO", Denmark: "DK", Mexico: "MX", "New Zealand": "NZ", Syria: "SY", Netherlands: "NL",

@@ -13,9 +13,13 @@ import { priceyBecause } from "../lib/pricey";
 import { norm } from "../lib/normalize";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../lib/db";
-import { FOODS, OCCASIONS, TASTES, countryFromZone, recommend, youWhy, type Answers, type Occasion, type Taste } from "../lib/sommelier";
+import { FOODS, OCCASIONS, TASTES, recommend, youWhy, type Answers, type Occasion, type Taste } from "../lib/sommelier";
 
 const COUNTRY_KEY = "cepage-somm-country";
+// Countries that make little wine but where people buy it (the wine list's own countries come from it)
+const ELSEWHERE = ["United Kingdom", "Ireland", "Netherlands", "Belgium", "Luxembourg", "Denmark", "Sweden", "Norway", "Finland", "Iceland",
+  "Poland", "Estonia", "Latvia", "Lithuania", "Singapore", "Japan", "China", "Hong Kong", "South Korea", "Taiwan", "India", "Thailand",
+  "Philippines", "Vietnam", "United Arab Emirates", "Cyprus", "Malta", "Colombia", "Peru", "Costa Rica", "Panama", "Nigeria", "Kenya", "Egypt"];
 const store = {
   get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* not allowed */ } },
@@ -31,7 +35,10 @@ export function Sommelier() {
   const [occasion, setOccasion] = useState<Occasion | null>(null);
   const [food, setFood] = useState<string | null>(null);
   const [taste, setTaste] = useState<Taste | null>(null);
-  const [country, setCountry] = useState(() => store.get(COUNTRY_KEY) ?? countryFromZone());
+  // where you are: the first question, asked once and remembered ("*": not listed, wines from anywhere)
+  const [where, setWhere] = useState<string | null>(() => store.get(COUNTRY_KEY));
+  const country = where && where !== "*" ? where : "";
+  const [typed, setTyped] = useState("");
   const [countries, setCountries] = useState<string[]>([]);
   const [cards, setCards] = useState<Card[] | null>(null);
   const [turn, setTurn] = useState<Record<string, number>>({});
@@ -44,7 +51,7 @@ export function Sommelier() {
   const scrolled = useRef(false); // the answer scrolls into view once
   // your taste is known from 3 rated wines or the taste quiz; else ask
   const knowsTaste = (real?.length ?? 0) >= 3 || !!readQuiz();
-  const done = !!occasion && !!food && (knowsTaste || !!taste);
+  const done = where !== null && !!occasion && !!food && (knowsTaste || !!taste);
 
   useEffect(() => { if (ready) search.facets().then((f) => setCountries(f.countries)); }, [ready]);
 
@@ -104,18 +111,32 @@ export function Sommelier() {
       <div className="pad top stack gap-4">
         <span className="eyebrow">{tr("Ask the sommelier")}</span>
         <h1 className="display" style={{ fontSize: 30, lineHeight: 1.1 }}>{tr("Which wine tonight?")}</h1>
-        <label className="row gap-8 small muted" style={{ alignItems: "center" }}>
-          {tr("Where are you?")}
-          <select className="sort-select" value={country} onChange={(e) => { setCountry(e.target.value); store.set(COUNTRY_KEY, e.target.value); }}>
-            <option value="">{tr("Anywhere")}</option>
-            {[...new Set([country, ...countries])].filter(Boolean).map((c) => <option key={c} value={c}>{countryName(c)}</option>)}
-          </select>
-        </label>
       </div>
       <div className="pad stack" style={{ gap: 18, paddingTop: 16, paddingBottom: 32 }}>
-        {!occasion ? (
+        {where === null ? (
+          <section className="stack gap-8">
+            <h2 className="somm-q">{tr("Where are you?")}</h2>
+            <span className="small muted">{tr("The sommelier picks wines you can find there.")}</span>
+            <input id="somm-country" className="input" dir="auto" autoComplete="off" value={typed} placeholder={tr("Type your country")}
+              aria-label={tr("Where are you?")} onChange={(e) => setTyped(e.target.value)} />
+            {(() => {
+              const q = norm(typed);
+              const all = [...new Set([...countries, ...ELSEWHERE])].filter(Boolean).map((c) => ({ c, name: countryName(c) }))
+                .sort((a, b) => a.name.localeCompare(b.name));
+              const hits = q ? all.filter((x) => norm(x.name).split(" ").some((w) => w.startsWith(q)) || norm(x.name).startsWith(q) || norm(x.c).startsWith(q)) : all;
+              const pick = (c: string) => { setWhere(c); store.set(COUNTRY_KEY, c); setTyped(""); };
+              return (
+                <div className="qgrid" role="group" aria-label={tr("Where are you?")}>
+                  {hits.slice(0, q ? 12 : 200).map((x) => <button key={x.c} className="qopt" onClick={() => pick(x.c)}>{x.name}</button>)}
+                  <button className="qopt" onClick={() => pick("*")}>{tr("My country isn't listed")}</button>
+                </div>
+              );
+            })()}
+          </section>
+        ) : answered(tr("Where you are"), where === "*" ? tr("Anywhere") : countryName(where), () => { setWhere(null); setOccasion(null); setFood(null); })}
+        {where !== null && (!occasion ? (
           <section className="stack gap-8"><h2 className="somm-q">{tr("What's the occasion?")}</h2>{options(OCCASIONS, occasion, setOccasion, tr("What's the occasion?"))}</section>
-        ) : answered(tr("The occasion"), label(OCCASIONS, occasion), () => { setOccasion(null); setFood(null); })}
+        ) : answered(tr("The occasion"), label(OCCASIONS, occasion), () => { setOccasion(null); setFood(null); }))}
         {occasion && (!food ? (
           <section className="stack gap-8"><h2 className="somm-q">{tr("What are you eating?")}</h2>{options(FOODS, food, setFood, tr("What are you eating?"))}</section>
         ) : answered(tr("The food"), label(FOODS, food), () => setFood(null)))}

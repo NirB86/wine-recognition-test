@@ -239,18 +239,3 @@ export function youWhy(k: Kind, a: Answers, rated: Rated[]): string[] {
   ].filter(Boolean);
   return out.length ? out : [tk("A safe choice for the moment.")];
 }
-
-/** A guess at where you are, from the phone's time zone, as the list spells countries. */
-export function countryFromZone(zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? ""): string {
-  const Z: Record<string, string> = {
-    "Asia/Jerusalem": "Israel", "Asia/Tel_Aviv": "Israel", "Europe/Paris": "France", "Europe/Rome": "Italy", "Europe/Madrid": "Spain",
-    "Europe/Lisbon": "Portugal", "Europe/Berlin": "Germany", "Europe/Vienna": "Austria", "Europe/Zurich": "Switzerland", "Europe/Athens": "Greece",
-    "Europe/Budapest": "Hungary", "Europe/Bucharest": "Romania", "Asia/Tbilisi": "Georgia", "Australia/Sydney": "Australia",
-    "Australia/Melbourne": "Australia", "Australia/Adelaide": "Australia", "Australia/Perth": "Australia", "Pacific/Auckland": "New Zealand",
-    "America/Santiago": "Chile", "America/Argentina/Buenos_Aires": "Argentina", "America/Montevideo": "Uruguay", "America/Sao_Paulo": "Brazil",
-    "Africa/Johannesburg": "South Africa", "America/Toronto": "Canada", "America/Vancouver": "Canada", "America/Mexico_City": "Mexico",
-  };
-  if (Z[zone]) return Z[zone];
-  if (/^America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit)/.test(zone)) return "United States";
-  return "";
-}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KINDS, countryFromZone, foodScore, recommend, triedKinds } from "../src/lib/sommelier";
+import { KINDS, foodScore, recommend, triedKinds } from "../src/lib/sommelier";
 
 const redLover = [
   { type: "Red", grapes: ["Cabernet Sauvignon"], country: "Israel", region: "", rating: 4.5 },
@@ -32,10 +32,5 @@ describe("sommelier", () => {
   });
   it("every kind names a colour the list has", () => {
     for (const k of KINDS) expect(["Red", "White", "Rosé", "Sparkling", "Dessert", "Dessert/Port"]).toContain(k.type);
-  });
-  it("guesses the country from the time zone", () => {
-    expect(countryFromZone("Asia/Jerusalem")).toBe("Israel");
-    expect(countryFromZone("America/Chicago")).toBe("United States");
-    expect(countryFromZone("Asia/Tokyo")).toBe("");
   });
 });
