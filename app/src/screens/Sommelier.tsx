@@ -15,10 +15,11 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { db, ensureVintage, ensureWine } from "../lib/db";
 import { useCollection } from "./Collection";
 import { HowWasIt } from "../components/HowWasIt";
+import { areaById, areaOf, areasIn, globalHome, homesOf } from "../lib/areas";
 import { clearNo, gotIt, keepLast, lastAnswers, noList, sayNo, undoNo } from "../lib/sommMemory";
-import { FOODS, KINDS, OCCASIONS, TASTES, cellarScore, classicWhy, dishOf, fromHome, recommend, seasonOf, youWhy, type Answers, type Occasion, type Taste } from "../lib/sommelier";
+import { FOODS, KINDS, OCCASIONS, TASTES, cellarScore, classicWhy, dishOf, fromHome, triedKinds, recommend, seasonOf, youWhy, type Answers, type Occasion, type Taste } from "../lib/sommelier";
 
-const COUNTRY_KEY = "cepage-somm-country";
+const COUNTRY_KEY = "cepage-somm-country", AREA_KEY = "cepage-somm-area";
 // Countries that make little wine but where people buy it (the wine list's own countries come from it)
 const ELSEWHERE = ["United Kingdom", "Ireland", "Netherlands", "Belgium", "Luxembourg", "Denmark", "Sweden", "Norway", "Finland", "Iceland",
   "Poland", "Estonia", "Latvia", "Lithuania", "Singapore", "Japan", "China", "Hong Kong", "South Korea", "Taiwan", "India", "Thailand",
@@ -28,7 +29,8 @@ const store = {
   set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* not allowed */ } },
 };
 
-type Card = { role: "you" | "insists" | "classic"; kind: string; wine: WineEntry; why: string[]; local: boolean; alts: WineEntry[] };
+// tier: 0 your area, 1 next door, 2 elsewhere in your country, 3 abroad
+type Card = { role: "you" | "insists" | "classic"; kind: string; wine: WineEntry; why: string[]; local: boolean; tier: number; alts: WineEntry[] };
 const ROLE = { you: tk("Made for you"), insists: tk("The sommelier insists"), classic: tk("The classic") } as const;
 
 export function Sommelier() {
@@ -43,7 +45,16 @@ export function Sommelier() {
   const [where, setWhere] = useState<string | null>(() => store.get(COUNTRY_KEY));
   const country = where && where !== "*" ? where : "";
   const [typed, setTyped] = useState("");
+  // where in the country (for countries with wine areas): null not asked yet, "" anywhere in it
+  const [area, setAreaState] = useState<string | null>(() => {
+    const [c, id] = (store.get(AREA_KEY) ?? "").split("|");
+    return c && c === store.get(COUNTRY_KEY) ? id : null;
+  });
+  const setArea = (id: string | null) => { setAreaState(id); if (id !== null) store.set(AREA_KEY, `${country}|${id}`); };
+  const areas = areasIn(country);
+  const myArea = area ? areaById(area) : undefined;
   const [countries, setCountries] = useState<string[]>([]);
+  const [wineCountries, setWineCountries] = useState<Set<string> | null>(null);
   const [cards, setCards] = useState<Card[] | null>(null);
   const [turn, setTurn] = useState<Record<string, number>>({});
   // "not for me": kept on the phone (counts per kind), and hidden from this answer at once
@@ -65,12 +76,13 @@ export function Sommelier() {
   const scrolled = useRef(false); // the answer scrolls into view once
   // your taste is known from 3 rated wines or the taste quiz; else ask
   const knowsTaste = (real?.length ?? 0) >= 3 || !!readQuiz();
-  const done = where !== null && !!occasion && !!food && (knowsTaste || !!taste);
+  const placed = where !== null && (!areas.length || area !== null);
+  const done = placed && !!wineCountries && !!occasion && !!food && (knowsTaste || !!taste);
 
   const [shops, setShops] = useState<Set<string>>(new Set());
   useEffect(() => {
     if (!ready) return;
-    search.facets().then((f) => setCountries(f.countries));
+    search.facets().then((f) => { setCountries(f.countries); setWineCountries(new Set(f.wineCountries)); });
     search.shopWineries().then((w) => setShops(new Set(w)));
   }, [ready]);
 
@@ -81,13 +93,31 @@ export function Sommelier() {
     const r = recommend(a, rated, noes);
     keepLast({ occasion: a.occasion, food: a.food, taste: a.taste });
     const skip = new Set((real ?? []).map((x) => x.key));
+    // a place that makes little wine: every pick from its kind's classic home in the world
+    const local = country && wineCountries?.has(country) ? country : "";
     (async () => {
       const used = new Set<string>(), usedKinds = new Set<string>(), usedWineries = new Set<string>();
-      // a wine of this kind: from your country when it makes one, the best known first
-      // abroad: only when no kind for this role is made where you are (no Santorini wine in Paris)
-      const find = async (kind: (typeof r.you)[number], abroad: boolean) => {
-        for (const c of !country ? [""] : abroad ? [""] : [country]) {
-          const res = await search.criteria({ type: kind.type, grape: kind.grape, country: c || undefined, n: 30 });
+      // Where to look, nearest first. Each kind of wine has home areas in a country (lib/areas HOMES):
+      // 0 its home is your area, 1 its home is next door, 2 its home is elsewhere in your country,
+      // 3 anywhere in your country, 4 abroad (no Santorini wine in Paris, no Rhône Pinot in Lyon).
+      const where = (kind: (typeof r.you)[number], level: number): { country?: string; areas?: string[] } | null => {
+        const homes = local ? homesOf(local, kind.id) : [];
+        const mineId = myArea?.id, near = myArea?.near ?? [];
+        if (level === 0) return mineId && homes.includes(mineId) ? { country: local, areas: [mineId] } : null;
+        if (level === 1) { const a = homes.filter((h) => near.includes(h)); return a.length ? { country: local, areas: a } : null; }
+        if (level === 2) { const a = homes.filter((h) => h !== mineId && !near.includes(h)); return a.length ? { country: local, areas: a } : null; }
+        if (level === 3) return local ? { country: local } : null;
+        // 4: abroad, from the kind's classic home (Pinot Noir from Burgundy, Malbec from Argentina); 5: anywhere
+        if (level === 4) { const g = globalHome(kind.id); return g && g.country !== local ? { country: g.country, areas: g.area ? [g.area] : undefined } : null; }
+        return {};
+      };
+      // a wine of this kind from one level, the best known first
+      const find = async (kind: (typeof r.you)[number], level: number) => {
+        const q = where(kind, level);
+        if (!q) return null;
+        const c = q.country ?? "";
+        {
+          const res = await search.criteria({ type: kind.type, grape: kind.grape, country: c || undefined, areas: q.areas, n: 30 });
           // mostly that grape (a blend with a little of it isn't what the sommelier means), and a winery
           // not already on another card
           const ok = res.results.filter((w) => !skip.has(w.key) && !used.has(w.key) && !usedWineries.has(w.winery) && w.name && w.winery
@@ -95,16 +125,25 @@ export function Sommelier() {
           // in Israel, a producer the supermarkets sell comes first among the five best known: the easiest to buy
           const shop = c === "Israel" ? ok.slice(0, 5).findIndex((w) => shops.has(w.winery)) : -1;
           if (shop > 0) ok.unshift(...ok.splice(shop, 1));
-          if (ok.length) return { wine: ok[0], alts: ok.slice(1, 6), local: !!c };
+          if (ok.length) return { wine: ok[0], alts: ok.slice(1, 6), local: !!c && c === local, tier: level };
         }
         return null;
       };
       const out: Card[] = [];
-      const take = async (role: Card["role"], options: { kind: (typeof r.you)[number]; why: string[] }[]) => {
-        for (const abroad of country ? [false, true] : [true]) {
-          for (const o of options) {
+      const take = async (role: Card["role"], options: { kind: (typeof r.you)[number]; why: string[] }[], extra: typeof options = []) => {
+        // Made for you and the classic: the nearest wine that fits, every kind tried at a level before
+        // going further. The sommelier insists on its kind: from that kind's home in your country, as
+        // near as it is (Pinot Noir from Burgundy when you're in Lyon), before any other kind.
+        type Step = [number, (typeof options)[number]];
+        const plan: Step[] = role === "insists"
+          ? [...options.flatMap((o) => [0, 1, 2].map((l) => [l, o] as Step)), ...extra.flatMap((o) => [0, 1, 2].map((l) => [l, o] as Step)),
+            ...[3, 4, 5].flatMap((l) => options.map((o) => [l, o] as Step))]
+          // only the six best-fitting kinds go first for being local, the eight best for being French
+          : [0, 1, 2, 3, 4, 5].flatMap((l) => options.slice(0, l < 2 ? 6 : l < 3 ? 8 : undefined).map((o) => [l, o] as Step));
+        {
+          for (const [t, o] of plan) {
             if (usedKinds.has(o.kind.id) || hidden.has(o.kind.id)) continue;
-            const f = await find(o.kind, abroad);
+            const f = await find(o.kind, t);
             if (!f) continue;
             used.add(f.wine.key); usedKinds.add(o.kind.id); usedWineries.add(f.wine.winery);
             // "From volcanic Santorini" fits only a Santorini bottle: else the wine's own words and the food's rule
@@ -115,12 +154,16 @@ export function Sommelier() {
         }
       };
       await take("you", r.you.map((k) => ({ kind: k, why: youWhy(k, a, rated) })));
-      await take("insists", r.insists.map((x) => ({ kind: x.kind, why: [x.why] })));
+      // when none of its lines' kinds is at home in your country, the sommelier insists on a kind you
+      // haven't tried that is (in its own words), before an oddity like a French Albariño
+      const tried = triedKinds(rated);
+      const fresh = r.you.filter((k) => !tried.has(k.id) && homesOf(local, k.id).length).slice(1, 8);
+      await take("insists", r.insists.map((x) => ({ kind: x.kind, why: [x.why] })), fresh.map((k) => ({ kind: k, why: classicWhy(k, a).reverse() })));
       await take("classic", r.classic.map((k) => ({ kind: k, why: classicWhy(k, a) })));
       if (alive) setCards(out);
     })();
     return () => { alive = false; };
-  }, [done, ready, rated, real, occasion, food, taste, country, season, shops, noes, hidden]);
+  }, [done, ready, rated, real, occasion, food, taste, country, area, season, shops, noes, hidden, wineCountries]);
 
   const reset = () => { scrolled.current = false; scrollTo({ top: 0 }); setOccasion(null); setFood(null); setDish(""); setTaste(null); setTurn({}); setHidden(new Set()); };
   const options = <T extends string>(list: { v: T; label: string }[], on: T | null, pick: (v: T) => void, label: string) => (
@@ -155,7 +198,7 @@ export function Sommelier() {
               // no list to scroll: suggestions once you've typed two letters
               if (q.length < 2) return null;
               const hits = all.filter((x) => norm(x.name).split(" ").some((w) => w.startsWith(q)) || norm(x.name).startsWith(q) || norm(x.c).startsWith(q));
-              const pick = (c: string) => { setWhere(c); store.set(COUNTRY_KEY, c); setTyped(""); };
+              const pick = (c: string) => { setWhere(c); store.set(COUNTRY_KEY, c); setTyped(""); setAreaState(null); };
               return (
                 <div className="qgrid" role="group" aria-label={tr("Where are you?")}>
                   {hits.slice(0, 6).map((x) => <button key={x.c} className="qopt" onClick={() => pick(x.c)}>{x.name}</button>)}
@@ -164,8 +207,22 @@ export function Sommelier() {
               );
             })()}
           </section>
-        ) : answered(tr("Where you are"), where === "*" ? tr("Anywhere") : countryName(where), () => { setWhere(null); setOccasion(null); setFood(null); })}
-        {where !== null && (!occasion ? (
+        ) : answered(tr("Where you are"), where === "*" ? tr("Anywhere") : countryName(where), () => { setWhere(null); setAreaState(null); setOccasion(null); setFood(null); })}
+        {where !== null && areas.length > 0 && (area === null ? (
+          <section className="stack gap-8">
+            <h2 className="somm-q">{tr("Where in {country}?", { country: countryName(country) })}</h2>
+            <span className="small muted">{tr("The sommelier starts with the wines made around you.")}</span>
+            <div className="qgrid" role="group" aria-label={tr("Where in {country}?", { country: countryName(country) })}>
+              {areas.map((x) => (
+                <button key={x.id} className="qopt somm-area" onClick={() => setArea(x.id)}>
+                  <span>{tr(x.name)}</span>{x.cities && <span className="tiny muted">{x.cities}</span>}
+                </button>
+              ))}
+              <button className="qopt" onClick={() => setArea("")}>{tr("Elsewhere in {country}", { country: countryName(country) })}</button>
+            </div>
+          </section>
+        ) : answered(tr("Where in {country}", { country: countryName(country) }), myArea ? tr(myArea.name) : tr("Anywhere"), () => { setAreaState(null); setOccasion(null); setFood(null); }))}
+        {placed && (!occasion ? (
           <section className="stack gap-8">
             {last && OCCASIONS.some((o) => o.v === last.occasion) && (
               <button className="somm-again" onClick={() => { setOccasion(last.occasion); setFood(last.food); if (last.taste) setTaste(last.taste); }}>
@@ -246,6 +303,17 @@ export function Sommelier() {
                       </p>
                     );
                   })()}
+                  {(() => {
+                    // how near it's made: said when it comes from a home area that isn't yours
+                    const from = areaById(areaOf(w.country, w.region, w.name));
+                    const there = from ? tr(from.name) : w.region || countryName(w.country);
+                    const what = tr(KINDS.find((k) => k.id === c.kind)?.name ?? "");
+                    if (c.tier === 4) return <span className="somm-local">{tr("From {there}, the classic home of {what}.", { what, there: from ? `${there}, ${countryName(w.country)}` : countryName(w.country) })}</span>;
+                    if (!myArea || (c.tier !== 1 && c.tier !== 2)) return null;
+                    return <span className="somm-local">{c.tier === 1
+                      ? tr("{what} is at home in {there}, next door.", { what, there })
+                      : tr("{what} is at home in {there}: worth seeking out.", { what, there })}</span>;
+                  })()}
                   <p className={c.role === "insists" ? "somm-quote" : "small"} style={{ margin: 0 }}>{c.why.map((x) => tr(x)).join(" ")}</p>
                   {country === "Israel" && shops.has(w.winery) && <span className="somm-badge">{tr("This producer is in Israeli supermarkets")}</span>}
                   <span className="tiny muted">{[tr("Serve at {temp}", { temp: ltr(s.temp.c) }), s.decantShort,
@@ -260,7 +328,11 @@ export function Sommelier() {
                 </article>
               );
             })}
-            {country && cards.some((c) => c.local) && <p className="tiny muted">{tr("Wines from {country} first: the easiest to find where you are.", { country: countryName(country) })}</p>}
+            {myArea && cards.some((c) => c.tier === 0)
+              ? <p className="tiny muted">{tr("Wines from around {area} first: the easiest to find, and local pride.", { area: tr(myArea.name) })}</p>
+              : country && wineCountries && !wineCountries.has(country)
+                ? <p className="tiny muted">{tr("Little wine is made in {country}: each wine comes from its classic home, the bottles shops everywhere carry.", { country: countryName(country) })}</p>
+                : country && cards.some((c) => c.local) && <p className="tiny muted">{tr("Wines from {country} first: the easiest to find where you are.", { country: countryName(country) })}</p>}
             {Object.keys(noes).length > 0 && (
               <p className="tiny muted" style={{ margin: 0 }}>
                 {tr("Not for you: {kinds}", { kinds: Object.keys(noes).map((id) => tr(KINDS.find((k) => k.id === id)?.name ?? id)).join(", ") })}{" "}

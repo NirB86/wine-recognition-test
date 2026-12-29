@@ -75,4 +75,16 @@ describe("sommelier", () => {
     expect(fromHome("assyrtiko", "France")).toBe(false);
     expect(fromHome("cab", "France")).toBe(true);
   });
+  it("knows where wines are at home", async () => {
+    const { areaOf, homesOf, globalHome } = await import("../src/lib/areas");
+    expect(areaOf("France", "Saint-Julien")).toBe("fr-bdx");
+    expect(areaOf("France", "Gevrey-Chambertin 1er Cru")).toBe("fr-bur");
+    expect(areaOf("Italy", "Montepulciano d'Abruzzo")).toBe("it-abr");
+    expect(areaOf("Italy", "Vino Nobile di Montepulciano")).toBe("it-tus");
+    expect(areaOf("Italy", "Venezia Giulia")).toBe("it-ne");
+    expect(areaOf("Spain", "Castilla y León")).toBe("es-cyl");
+    expect(areaOf("Israel", "Galilee")).toBe("");
+    expect(homesOf("France", "pinot")).toContain("fr-bur");
+    expect(globalHome("malbec")?.country).toBe("Argentina");
+  });
 });

@@ -800,3 +800,5 @@ i, em, .display i, .display em { font-style: normal !important; font-weight: inh
   border: 1.5px solid var(--ink); border-radius: 4px; background: var(--surface); color: var(--ink); font: inherit; margin-bottom: 8px; }
 .somm-again b { font-size: 17px; }
 .somm-next.muted { color: var(--muted); text-decoration-color: currentColor; }
+.somm-area { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.somm-local { font-size: 14px; font-weight: 600; color: var(--green, #2f5e4e); }

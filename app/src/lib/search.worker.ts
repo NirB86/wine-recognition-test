@@ -5,6 +5,7 @@ import { expand, type Dataset } from "./dataset";
 import { estimate } from "./estimate";
 import { Matcher, inRegion, type SearchOptions, type WineEntry } from "./matcher";
 import { colourOf, norm } from "./normalize";
+import { areaOf } from "./areas";
 import { hasHebrew, readHebrew, setCountries } from "./hebrewNames";
 import { suggestFrom, type TasteAnswers } from "./suggest";
 import { Drafter, type Draft } from "./draftWine";
@@ -133,13 +134,15 @@ function similar(key: string, exclude: Set<string>) {
   return out;
 }
 
-function criteria(c: { type?: string; country?: string; grape?: string; n?: number }) {
+function criteria(c: { type?: string; country?: string; grape?: string; n?: number; areas?: string[] }) {
   if (!xw) return { count: 0, results: [] as WineEntry[] };
   const g = c.grape ? norm(c.grape) : "";
   const pool = g ? (byGrape.get(g) ?? []).map((i) => xw!.entries[i]) : xw.entries;
   const res = pool.filter((e) =>
     (!c.type || colourOf(e.type) === colourOf(c.type) || (c.type === "Fortified" && e.type === "Dessert/Port")) &&
-    (!c.country || e.country === c.country));
+    (!c.country || e.country === c.country) &&
+    // areas inside the country ("Where in France?"): by the wine's region, or its name when blank
+    (!c.areas || c.areas.includes(areaOf(e.country, e.region, e.name))));
   // Best known first: a starting point should be a wine you can find in a shop.
   // A wine mostly of that grape before a blend that has a little of it.
   const main = (e: WineEntry) => (g && e.grapes.length && norm(e.grapes[0]) === g ? (e.grapes.length === 1 ? 2 : 1) : 0);
@@ -188,7 +191,10 @@ function facets() {
     for (const g of e.grapes) grapes.set(g, (grapes.get(g) ?? 0) + 1);
   }
   const sorted = (m: Map<string, number>) => [...m.entries()].sort((a, b) => b[1] - a[1]).map((x) => x[0]);
-  return { countries: sorted(countries), grapes: sorted(grapes) };
+  // wine countries: enough wines in the list to buy local (a handful of English or Japanese wines
+  // isn't a wine shop's shelf); Lebanon makes far more than the list knows
+  const wineCountries = [...countries].filter(([c, n]) => n >= 100 || c === "Lebanon").map(([c]) => c);
+  return { countries: sorted(countries), grapes: sorted(grapes), wineCountries };
 }
 
 self.onmessage = async (ev: MessageEvent) => {

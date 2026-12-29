@@ -49,11 +49,11 @@ export const search = {
     call<{ entry: WineEntry; reason: string }[]>("similar", { key, inCollection }),
   likeThis: (key: string, answers: TasteAnswers, inCollection: string[]) =>
     call<{ entry: WineEntry; reason: string }[]>("likeThis", { key, answers, inCollection }),
-  criteria: (c: { type?: string; country?: string; grape?: string; n?: number }) =>
+  criteria: (c: { type?: string; country?: string; grape?: string; n?: number; areas?: string[] }) =>
     call<{ count: number; results: WineEntry[] }>("criteria", c),
   /** Producers whose wines Israeli supermarkets sell. */
   shopWineries: () => call<string[]>("shopWineries", {}),
-  facets: () => call<{ countries: string[]; grapes: string[] }>("facets"),
+  facets: () => call<{ countries: string[]; grapes: string[]; wineCountries: string[] }>("facets"),
   /** Body, food, alcohol… for a wine the list knows little about, from its relatives (lib/estimate.ts). */
   estimate: (wine: Pick<WineEntry, "winery" | "region" | "country" | "type" | "grapes">) => call<Estimate | null>("estimate", { wine }),
   /** Names to suggest while typing a producer, region, country or grape (most common first). */
