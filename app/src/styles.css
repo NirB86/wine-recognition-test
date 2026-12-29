@@ -69,7 +69,7 @@ h1, h2, h3, p { margin: 0; }
 .top { padding-top: calc(48px + env(safe-area-inset-top)); }
 .stack { display: flex; flex-direction: column; }
 .row { display: flex; align-items: center; }
-.gap-2 { gap: 2px; } .gap-4 { gap: 4px; } .gap-6 { gap: 6px; } .gap-8 { gap: 8px; } .gap-10 { gap: 10px; } .gap-12 { gap: 12px; }
+.gap-2 { gap: 2px; } .gap-4 { gap: 4px; } .gap-6 { gap: 6px; } .gap-8 { gap: 8px; } .gap-10 { gap: 10px; } .gap-12 { gap: 12px; } .gap-14 { gap: 14px; } .gap-22 { gap: 22px; }
 .gap-16 { gap: 16px; } .gap-22 { gap: 22px; }
 .grow { flex: 1; min-width: 0; }
 .spacer { margin-top: auto; }
@@ -971,3 +971,9 @@ h1.display { font-size: 28px !important; line-height: 1.15 !important; }
 .wl-steps li::before { content: counter(wl); grid-row: span 2; width: 28px; height: 28px; border-radius: 50%; background: var(--green, #143A2E); color: #fff; font-weight: 700; font-size: 14px; display: grid; place-items: center; }
 .wl-steps b { font-size: 16px; }
 .wl-steps span { font-size: 14px; color: var(--muted, #6B6560); line-height: 1.4; }
+
+/* Glass page: what it's for, in three steps */
+.glass-intro { background: var(--surface); border: 1px solid var(--line, #E7DED6); border-radius: 18px; padding: 16px 18px; margin-top: 14px; }
+.glass-intro-title { display: block; font-size: 16px; margin-bottom: 8px; }
+.glass-intro-steps { margin: 0; padding-inline-start: 22px; display: grid; gap: 8px; font-size: 14px; line-height: 1.45; }
+.glass-intro-steps li::marker { font-weight: 700; color: var(--green); }

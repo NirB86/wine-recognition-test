@@ -75,7 +75,7 @@ const typeSearch = async (text) => {
   await step('home loads: a practice glass that teaches swirl and pour', async () => {
     await page.goto(BASE + '#/glass');
     await page.getByRole('heading', { name: 'A practice glass' }).waitFor();
-    await page.getByText('Step 1 of 3').waitFor();
+    await page.getByText('A playful way to taste and rate a wine').waitFor(); // the three steps sit at the top
     await page.getByRole('button', { name: 'Scan a bottle' }).waitFor();
     await page.screenshot({ path: S + '01-home.png' });
     // swirl: circles on the glass show smells to look for, and the tip moves on to step 2
@@ -85,13 +85,11 @@ const typeSearch = async (text) => {
     for (let a = 0; a < Math.PI * 7; a += 0.3) await page.mouse.move(cx + 40 * Math.cos(a), cy + 30 * Math.sin(a));
     await page.mouse.up();
     await page.getByText('Smells often found in this wine. Can you find them?').waitFor();
-    await page.getByText('Step 2 of 3').waitFor();
     // pour to rate: full glass = loved it; practice saves nothing and leads to step 3, scanning
-    await page.getByRole('button', { name: 'Pour to rate' }).click();
+    await page.getByRole('button', { name: '2. Pour to rate' }).click();
     await page.mouse.move(cx, g.y + g.height * 0.6); await page.mouse.down(); await page.mouse.move(cx, g.y + g.height * 0.1, { steps: 8 }); await page.mouse.up();
     await page.getByText('Loved it', { exact: true }).waitFor();
-    await page.getByText('Step 3 of 3').waitFor();
-    await page.getByRole('button', { name: 'Scan a label' }).waitFor();
+    await page.getByText("That's how you rate a wine. Now try it with a bottle of your own.").waitFor();
     await page.screenshot({ path: S + '01a-home-practice.png' });
     // the old home is now "My wines"
     await page.goto(BASE + '#/wines');
@@ -178,11 +176,12 @@ const typeSearch = async (text) => {
 
   await step('glass home: your wine on the shelf, pour to rate opens the tasting', async () => {
     await page.goto(BASE + '#/glass');
+    await page.getByRole('heading', { name: 'A practice glass' }).waitFor(); // opens as practice, never a bottle of yours by itself
+    await page.getByRole('button', { name: /Pour Casa Valduga Origem Merlot/ }).click();
     await page.getByRole('heading', { name: 'Origem Merlot' }).waitFor();
-    await page.getByRole('button', { name: /Pour Casa Valduga Origem Merlot/ }).waitFor();
     await page.locator('.glass-kind').getByText('A Bordeaux glass').waitFor();
     await page.locator('.glass-kind').getByText('A wide bowl lets a red breathe.').waitFor();
-    await page.getByRole('button', { name: 'Pour to rate' }).click();
+    await page.getByRole('button', { name: '2. Pour to rate' }).click();
     const glass = page.getByRole('slider');
     await glass.focus();
     await page.keyboard.press('ArrowDown'); // liked it (4) → it was OK

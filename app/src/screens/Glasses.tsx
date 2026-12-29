@@ -45,7 +45,7 @@ export function Glasses() {
         <button className="icon-btn" onClick={() => nav(-1)} aria-label={tr("Back")}><BackIcon /></button>
         <h1 className="display" style={{ fontSize: 30, margin: 0 }}>{tr("Glasses")}</h1>
       </div>
-      <div className="pad stack gap-14" style={{ paddingTop: 6, paddingBottom: 32 }}>
+      <div className="pad stack" style={{ gap: 20, paddingTop: 6, paddingBottom: 32 }}>
         <p className="small muted" style={{ margin: 0 }}>{tr("The right glass makes the same wine taste better. Find your wine's glass: how much to pour, how many swirls, how cold.")}</p>
         <nav className="glass-jump" aria-label={tr("Glasses")}>
           {GUIDE.map((g) => (
@@ -94,7 +94,7 @@ export function Glasses() {
           <b>{tr("Only one kind of glass at home?")}</b>
           <span className="small">{tr("A medium glass with a bowl that narrows at the top works for every wine. Hold it by the stem, so your hand doesn't warm the wine.")}</span>
         </div>
-        <Link to="/glass" className="btn" style={{ alignSelf: "flex-start" }}>{tr("Practise swirling and rating")}</Link>
+        <Link to="/glass" className="btn primary" style={{ marginTop: 4 }}>{tr("Try it: swirl and rate a wine")}</Link>
       </div>
     </div>
   );

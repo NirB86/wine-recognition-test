@@ -4,7 +4,7 @@
 // Someone new to wine gets a practice glass and three short steps that teach the gestures,
 // each with the reason behind it in plain words. Your full list lives under "My wines".
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { WineGlass } from "../components/WineGlass";
 import { SavedBanner } from "../components/SavedBanner";
 import { UnsavedScan } from "../components/UnsavedScan";
@@ -67,8 +67,10 @@ export function GlassHome() {
   const nav = useNavigate();
   const items = useCollection();
   const shelf = useMemo(() => shelfOf(items ?? []), [items]);
-  const [picked, setPicked] = useState<string | null>(() => store.get("glassWine"));
-  const item = shelf.find((i) => i.w.key === picked) ?? shelf[0];
+  // Starts as a practice glass; a wine only when you came from its page (?wine=) or tapped its bottle below.
+  const [params, setParams] = useSearchParams();
+  const picked = params.get("wine"); // kept in the address, so coming back from the tasting keeps the bottle
+  const item = picked ? shelf.find((i) => i.w.key === picked) : undefined;
   const wine = item ? pourOf(item) : PRACTICE;
   const practice = wine.key === null;
   const kind: GlassKind = glassFor(wine.type, wine.grapes);
@@ -81,7 +83,7 @@ export function GlassHome() {
   const [step, setStep] = useState<number | null>(stepOfRating(wine.rating));
   const [poured, setPoured] = useState(false);
   const [done, setDone] = useState<Step[]>(() => (store.get("glassGuide") ?? "").split(",").filter(Boolean) as Step[]);
-  const [guideOff, setGuideOff] = useState(() => store.get("glassGuideOff") === "1");
+  const [guideOff] = useState(() => store.get("glassGuideOff") === "1");
   // Back on the glass: "My wines" opens fresh next time, not on an old search.
   useEffect(() => { try { sessionStorage.removeItem("home-q"); } catch { /* storage not allowed here */ } }, []);
 
@@ -103,7 +105,7 @@ export function GlassHome() {
   useEffect(() => { if (shelf.length) finish("own"); }, [shelf.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const guideStep = guideOff ? undefined : STEPS.find((s) => !done.includes(s));
-  const pick = (k: string) => { setPicked(k); store.set("glassWine", k); };
+  const pick = (k: string | null) => setParams(k ? { wine: k } : {}, { replace: true });
 
   const fill = mode === "pour" ? (step === null ? 0.5 : POUR[step].fill) : 0.38;
   const shown = Math.min(aromas.length, sniffs);
@@ -122,7 +124,7 @@ export function GlassHome() {
     <div className="screen with-nav glass-home">
       <div className="pad top screen-head">
         <button onClick={() => (history.length > 1 ? nav(-1) : nav("/more"))} className="icon-btn" aria-label={tr("Back")}><BackIcon /></button>
-        <h1 className="display" style={{ fontSize: 30 }}>{tr("Practice glass")}</h1>
+        <h1 className="display" style={{ fontSize: 28 }}>{tr("Taste with the glass")}</h1>
       </div>
       <SavedBanner />
       <UnsavedScan />
@@ -134,20 +136,24 @@ export function GlassHome() {
           <span className="glass-sub" dir="auto">{practice ? tr(wine.sub) : wine.sub}</span>
         </div>
         {/* What the glass is for, in plain words: not everyone guesses it. */}
-        <p className="glass-what">{practice
-          ? tr("This glass is how you rate a wine in Corkino: swirl it to smell, then pour to say how much you liked it.")
-          : tr("Drinking this wine now? Swirl the glass to smell it, then pour to say how much you liked it. It's saved with your wines.")}</p>
+        <section className="glass-intro" aria-label={tr("How it works")}>
+          <b className="glass-intro-title">{practice ? tr("A playful way to taste and rate a wine") : tr("Drinking it now? Rate it with the glass")}</b>
+          <ol className="glass-intro-steps">
+            <li>{practice ? tr("Try it here with a practice wine. Drinking one of yours? Tap its bottle at the bottom.") : tr("Is this the bottle you're drinking? If not, pick another at the bottom.")}</li>
+            <li>{tr("Swirl: draw circles on the glass. It shows smells to look for.")}</li>
+            <li>{tr("Pour: drag up or down. The fuller the glass, the more you liked it. That's your rating.")}</li>
+          </ol>
+        </section>
 
         <div className="glass-modes" role="group" aria-label={tr("What your finger does")}>
-          {([["swirl", tk("Swirl to smell")], ["pour", tk("Pour to rate")]] as const).map(([m, label]) => (
+          {([["swirl", tk("1. Swirl to smell")], ["pour", tk("2. Pour to rate")]] as const).map(([m, label]) => (
             <button key={m} aria-pressed={mode === m} className={mode === m ? "on" : ""}
               onClick={() => { setMode(m); setPoured(false); }}>{tr(label)}</button>
           ))}
         </div>
 
         <div className="glass-kind" aria-live="polite">
-          <b>{tr(glass.name)}</b><span>{tr(glass.why)}</span>
-          {!practice && <span className="glass-small">{tr("The glass changes with the bottle you pick below.")}</span>}
+          <span className="glass-small"><b>{tr(glass.name)}</b> · {tr(glass.why)}</span>
         </div>
         <div className="glass-stage">
           <WineGlass kind={kind} colour={liquidColour(wine.type, wine.grapes)} fill={fill} mode={mode}
@@ -172,19 +178,18 @@ export function GlassHome() {
             : <button className="btn primary" onClick={save}>{tr("Save: {answer}", { answer: tr(POUR[step].label) })}</button>)}
         </div>
 
-        {guideStep && <Guide step={guideStep} practice={practice} n={STEPS.indexOf(guideStep) + 1} glass={`${tr(glass.name)}. ${tr(glass.why)}`}
-          onScan={() => nav("/capture")} onSkip={() => { setGuideOff(true); store.set("glassGuideOff", "1"); }} />}
-        {!guideStep && (
-          <button className="btn link glass-help" onClick={() => { setDone([]); store.set("glassGuide", shelf.length ? "own" : ""); setGuideOff(false); store.set("glassGuideOff", ""); }}>
-            {tr("How does the glass work?")}
-          </button>
-        )}
+        {/* the three steps now sit at the top (glass-intro), so no separate tips card here */}
 
         <div className="shelf">
           <span className="glass-small shelf-cap">{shelf.length ? tr("Your wines: tap a bottle to pour it into the glass") : tr("Scan a bottle to pour your own wine")}</span>
-          {shelf.length > 1 && <span className="shelf-now" dir="auto">{tr("In the glass now: {wine}", { wine: `${item.w.winery} ${item.w.name}`.trim() })}</span>}
+          {item && <span className="shelf-now" dir="auto">{tr("In the glass now: {wine}", { wine: `${item.w.winery} ${item.w.name}`.trim() })}</span>}
           <div className="shelf-row">
-            {shelf.length ? shelf.map((i) => {
+            <button className={`bottle ${practice ? "on" : ""}`} aria-pressed={practice} aria-label={tr("A practice glass")} onClick={() => pick(null)}>
+              <Bottle kind="red" colour={liquidColour("Red")} />
+              <span className="bottle-name">{tr("Practice")}</span>
+              {practice && <span className="bottle-mark" aria-hidden="true" />}
+            </button>
+            {shelf.map((i) => {
               const p = pourOf(i), on = i === item;
               return (
                 <button key={i.w.key} className={`bottle ${on ? "on" : ""}`} aria-pressed={on} aria-label={tr("Pour {wine}", { wine: `${i.w.winery} ${i.w.name}` })}
@@ -194,12 +199,7 @@ export function GlassHome() {
                   {on && <span className="bottle-mark" aria-hidden="true" />}
                 </button>
               );
-            }) : (
-              <button className="bottle on" aria-pressed="true" aria-label={tr("A practice glass")}>
-                <Bottle kind="red" colour={liquidColour("Red")} />
-                <span className="bottle-name">{tr("Practice")}</span>
-              </button>
-            )}
+            })}
             <button className={`bottle scan ${guideStep === "own" ? "nudge" : ""}`} onClick={() => nav("/capture")} aria-label={tr("Scan a bottle")}>
               <svg width="30" height="74" viewBox="0 0 30 74" aria-hidden="true">
                 <path d="M11 2h8v16c0 4 8 6 8 14v38a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V32c0-8 8-10 8-14z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray="4 3" />
@@ -220,27 +220,7 @@ export function GlassHome() {
   );
 }
 
-const GUIDE: Record<Step, { title: string; body: string; bodyOwn?: string }> = {
-  swirl: { title: tk("Swirl"), body: tk("Draw circles on the glass with your finger. Swirling lets air into the wine, so it smells stronger. Smell first, then sip.") },
-  pour: { title: tk("Pour to rate"), body: tk("Tap “Pour to rate”, then drag up or down. The fuller the glass, the more you liked it. No wine knowledge needed.") },
-  own: { title: tk("Your own bottle"), body: tk("Tap the dashed bottle and point the camera at a wine label. Corkino finds the wine and puts it on your shelf.") },
-};
 
-function Guide({ step, n, practice, glass, onSkip, onScan }: { step: Step; n: number; practice: boolean; glass: string; onSkip: () => void; onScan: () => void }) {
-  const g = GUIDE[step];
-  return (
-    <div className="glass-guide" role="note">
-      <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
-        <span className="glass-kicker">{tr("Step {n} of {total}", { n, total: STEPS.length })} · {tr(g.title)}</span>
-        <button className="btn link" style={{ height: 32, padding: 0 }} onClick={onSkip}>{tr("Hide tips")}</button>
-      </div>
-      <p className="glass-small" style={{ color: "var(--text)" }}>{tr(g.body)}</p>
-      {step === "swirl" && <p className="glass-small">{glass}</p>}
-      {practice && step === "pour" && <p className="glass-small">{tr("This is a practice glass, so you can learn without a bottle.")}</p>}
-      {step === "own" && <button className="btn primary guide-scan" onClick={onScan}>{tr("Scan a label")}</button>}
-    </div>
-  );
-}
 
 /** A bottle for the shelf, shaped by its kind of wine. */
 export function Bottle({ kind, colour }: { kind: GlassKind; colour: string }) {

@@ -12,12 +12,11 @@ import { AccountForm } from "../components/AccountForm";
 import { Sheet } from "../components/Sheet";
 
 const ROWS: [string, string, string][] = [
-  ["/glasses", tk("Glasses"), tk("Which glass for which wine, how much to pour, how many swirls")],
+  ["/glasses", tk("Glasses"), tk("Which glass for which wine, and how to swirl and pour, with a glass to try")],
   ["/profile", tk("Taste profile"), tk("What you love, and what to try next")],
   ["/quiz", tk("Taste quiz"), tk("Five quick questions: which wines will you like?")],
   ["/map", tk("Map"), tk("Where your wines come from")],
   ["/find", tk("Find by style"), tk("Browse by colour, country and grape")],
-  ["/glass", tk("Practice glass"), tk("Practise swirling, smelling and rating")],
   ["/settings#friends", tk("Friends and sharing"), tk("Invite friends, see their ratings")],
 ];
 
