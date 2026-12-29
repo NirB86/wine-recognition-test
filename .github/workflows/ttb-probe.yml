@@ -25,16 +25,23 @@ jobs:
             curl -sS --cacert ca.pem -A "$ua" -c jar -b jar --max-time 30 "https://www.ttbonline.gov/$p" -o "$f" -w "$p HTTP %{http_code}\n" || true
             sleep 5
           done
-          echo "===== robots.txt"; curl -sS --cacert ca.pem -A "$ua" --max-time 60 https://www.ttbonline.gov/robots.txt -w "\nrobots HTTP %{http_code}\n" || echo "robots fetch failed"; curl -sS --cacert ca.pem -A "$ua" --max-time 60 https://ttbonline.gov/robots.txt -w "\nbare robots HTTP %{http_code}\n" || echo "bare robots failed"
+          echo "===== one search: red wine approvals completed on one day"
+          B=https://www.ttbonline.gov/colasonline
+          curl -sS --cacert ca.pem -A "$ua" -c jar -b jar --max-time 60 "$B/publicSearchColasAdvanced.do" -o /dev/null
+          sleep 5
+          curl -sS --cacert ca.pem -A "$ua" -c jar -b jar --max-time 90 "$B/publicSearchColasAdvancedProcess.do?action=search" \
+            --data-urlencode "searchCriteria.dateCompletedFrom=12/01/2026" --data-urlencode "searchCriteria.dateCompletedTo=12/01/2026" \
+            --data-urlencode "searchCriteria.productNameSearchType=E" --data-urlencode "searchCriteria.classTypeDesired=desc" \
+            --data-urlencode "searchCriteria.classTypeCodeArrayByDesc=80" -o res.html -w "search HTTP %{http_code}\n"
           python3 - <<'PY'
           import re
-          for f in ["out/colasonline_publicSearchColasBasic.do", "out/colasonline_publicSearchColasAdvanced.do"]:
-              t = open(f, errors="ignore").read()
-              print("=====", f, len(t), "bytes")
-              print("forms:", re.findall(r"<form[^>]*>", t)[:3])
-              print("fields:", sorted(set(re.findall(r'name="([^"]+)"', t))))
-              opts = re.findall(r'<option[^>]*value="([^"]*)"[^>]*>\s*([^<]*)', t)
-              print(len(opts), "options; wine:", [o for o in opts if "WINE" in o[1].upper()][:40])
-              txt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"(?s)<script.*?</script>|<style.*?</style>", "", t)))
-              print("text:", txt[:3000])
+          t = open("res.html", errors="ignore").read()
+          txt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"(?s)<script.*?</script>|<style.*?</style>", "", t)))
+          m = re.search(r"Total Matching Records[^0-9]*([0-9,]+)", txt); print("matching:", m.group(1) if m else "?")
+          i = txt.find("TTB ID"); print("results text:", txt[i:i+1500] if i >= 0 else txt[:1500])
+          print("links:", sorted(set(l for l in re.findall(r'href="([^"]+)"', t) if "ave" in l or "csv" in l.lower() or "Detail" in l))[:8])
           PY
+          link=$(grep -oE 'href="[^"]*[Ss]ave[^"]*"' res.html | head -1 | sed 's/href="//;s/"$//;s/&amp;/\&/g')
+          echo "save link: $link"
+          if [ -n "$link" ]; then sleep 5; case "$link" in /*) u="https://www.ttbonline.gov$link";; *) u="$B/$link";; esac
+            curl -sS --cacert ca.pem -A "$ua" -c jar -b jar --max-time 90 "$u" -o res.csv -w "csv HTTP %{http_code}\n"; echo "csv lines: $(wc -l < res.csv)"; head -12 res.csv; fi
