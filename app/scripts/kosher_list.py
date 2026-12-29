@@ -37,6 +37,7 @@ def fold(s):
 
 
 def colour(text):
+    if re.match(r"\s*(red|rouge|rosso|tinto)\b", text.split("\t")[-1], re.I): return "Red"
     if SPARK_W.search(text): return "Sparkling"
     if ROSE_W.search(text): return "Rosé"
     if re.search(r"\b(port|sherry|late harvest|ice wine|dessert|sauternes|tokaji)\b", text, re.I): return "Dessert"

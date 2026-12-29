@@ -419,6 +419,7 @@ export function WineCard() {
             : w.origin === 4 ? tr("Wine facts: Cépage's list of Israeli wines. Map: Natural Earth; places © OpenStreetMap contributors.")
             : w.origin === 5 ? tr("Wine facts: Israeli supermarkets' price lists, published by law. Map: Natural Earth; places © OpenStreetMap contributors.")
             : w.origin === 6 ? tr("Wine facts: the OU's guide to kosher-for-Passover products. Map: Natural Earth; places © OpenStreetMap contributors.")
+            : w.origin === 7 ? tr("Wine facts: Royal Wine's catalogue of kosher wines. Map: Natural Earth; places © OpenStreetMap contributors.")
               : tr("Wine facts: X-Wines dataset (de Azambuja et al., 2023). Map: Natural Earth; places © OpenStreetMap contributors.")}</p>}
       </div>
       {askSave && w && (
