@@ -28,6 +28,20 @@ import { areaById, areaOf, areasIn, globalHome, homesOf } from "../lib/areas";
 import { clearNo, gotIt, keepLast, lastAnswers, noList, sayNo, undoNo } from "../lib/sommMemory";
 import { FOODS, KINDS, OCCASIONS, TASTES, cellarScore, classicWhy, dishOf, fromHome, triedKinds, recommend, seasonOf, youWhy, type Answers, type Occasion, type Taste } from "../lib/sommelier";
 
+/** The country the phone's time zone points to, when it's one we know (a guess offered as one tap). */
+const ZONES: Record<string, string> = {
+  Jerusalem: "Israel", Tel_Aviv: "Israel", London: "United Kingdom", Dublin: "Ireland", Paris: "France", Madrid: "Spain",
+  Lisbon: "Portugal", Rome: "Italy", Berlin: "Germany", Vienna: "Austria", Zurich: "Switzerland", Amsterdam: "Netherlands",
+  Brussels: "Belgium", Athens: "Greece", Stockholm: "Sweden", Oslo: "Norway", Copenhagen: "Denmark", Warsaw: "Poland",
+  Prague: "Czech Republic", Budapest: "Hungary", Bucharest: "Romania", Sofia: "Bulgaria", Tbilisi: "Georgia",
+  New_York: "United States", Chicago: "United States", Denver: "United States", Los_Angeles: "United States", Phoenix: "United States",
+  Toronto: "Canada", Vancouver: "Canada", Mexico_City: "Mexico", Sao_Paulo: "Brazil", Buenos_Aires: "Argentina", Santiago: "Chile",
+  Montevideo: "Uruguay", Johannesburg: "South Africa", Sydney: "Australia", Melbourne: "Australia", Adelaide: "Australia",
+  Perth: "Australia", Brisbane: "Australia", Auckland: "New Zealand", Tokyo: "Japan", Shanghai: "China", Hong_Kong: "China",
+};
+function zoneCountry(): string | null {
+  try { return ZONES[(Intl.DateTimeFormat().resolvedOptions().timeZone || "").split("/").pop() ?? ""] ?? null; } catch { return null; }
+}
 const COUNTRY_KEY = "cepage-somm-country", AREA_KEY = "cepage-somm-area";
 // Countries that make little wine but where people buy it (the wine list's own countries come from it)
 const ELSEWHERE = ["United Kingdom", "Ireland", "Netherlands", "Belgium", "Luxembourg", "Denmark", "Sweden", "Norway", "Finland", "Iceland",
@@ -231,10 +245,17 @@ export function Sommelier() {
               const q = norm(typed);
               const all = [...new Set([...countries, ...ELSEWHERE])].filter(Boolean).map((c) => ({ c, name: countryName(c) }))
                 .sort((a, b) => a.name.localeCompare(b.name));
-              // no list to scroll: suggestions once you've typed two letters
-              if (q.length < 2) return null;
-              const hits = all.filter((x) => norm(x.name).split(" ").some((w) => w.startsWith(q)) || norm(x.name).startsWith(q) || norm(x.c).startsWith(q));
               const pick = (c: string) => { setWhere(c); store.set(COUNTRY_KEY, c); setTyped(""); setAreaState(null); };
+              // nothing typed yet: offer the country the phone's time zone points to, as one tap
+              if (q.length < 2) {
+                const guess = zoneCountry();
+                return guess && all.some((x) => x.c === guess) ? (
+                  <div className="qgrid" role="group" aria-label={tr("Where are you?")}>
+                    <button className="qopt" onClick={() => pick(guess)}>{countryName(guess)}</button>
+                  </div>
+                ) : null;
+              }
+              const hits = all.filter((x) => norm(x.name).split(" ").some((w) => w.startsWith(q)) || norm(x.name).startsWith(q) || norm(x.c).startsWith(q));
               return (
                 <div className="qgrid" role="group" aria-label={tr("Where are you?")}>
                   {hits.slice(0, 6).map((x) => <button key={x.c} className="qopt" onClick={() => pick(x.c)}>{x.name}</button>)}

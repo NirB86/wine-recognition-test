@@ -31,7 +31,7 @@ import { ratingWord, vintageLabel, type Tasting, type Vintage } from "../lib/typ
 import { hasAnswers, reasonText, tempTip } from "../lib/suggest";
 import { serving } from "../lib/serving";
 import { regionStory, wineryStory, type WikiStory } from "../lib/wiki";
-import { countryName, currentLang, num, pct, plural, tr, trNodes } from "../lib/i18n";
+import { countryName, currentLang, num, pct, plural, tk, tr, trNodes } from "../lib/i18n";
 
 function Fact({ k, v }: { k: string; v: string }) {
   return (
@@ -339,9 +339,9 @@ export function WineCard() {
             <div className="wfold-body stack gap-22">
         <EstimateNote e={w.estimated} />
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 1, background: "var(--border)", borderRadius: 0, overflow: "hidden" }}>
-          <Fact k="Grape" v={w.grapes?.length ? w.grapes.slice(0, 2).join(", ") + (w.grapes.length > 2 ? "…" : "") : "—"} />
-          <Fact k="Style" v={style || "—"} />
-          <Fact k="Alcohol" v={w.abv ? pct(w.abv) : "—"} />
+          <Fact k={tk("Grape")} v={w.grapes?.length ? w.grapes.slice(0, 2).join(", ") + (w.grapes.length > 2 ? "…" : "") : "—"} />
+          <Fact k={tk("Style")} v={style || "—"} />
+          <Fact k={tk("Alcohol")} v={w.abv ? pct(w.abv) : "—"} />
         </div>
 
         {!labelId && winery?.image && <WikiPhoto story={winery} wineKey={w.key} onUse={addLabel} />}
@@ -521,6 +521,12 @@ function WineStatus({ w, year, tastings, vintages, controls }: { w: AnyWine; yea
 function QuickRate({ w, year, rated }: { w: AnyWine; year: number; rated: boolean }) {
   const [saved, setSaved] = useState<Tasting | null>(null);
   const [busy, setBusy] = useState(false);
+  // a bottle at home of this wine: rating it now likely means one was opened, so offer to take it off the count
+  const stockYear = useLiveQuery(async () => {
+    const vs = await db.vintages.where("wineKey").equals(w.key).toArray();
+    return (vs.find((v) => v.year === year && (v.bottles ?? 0) > 0) ?? vs.find((v) => (v.bottles ?? 0) > 0))?.year ?? null;
+  }, [w.key, year]);
+  const [opened, setOpened] = useState<"ask" | "done" | "no">("ask");
   if (rated && !saved) return null;
   async function rate(n: number) {
     if (busy) return;
@@ -546,6 +552,14 @@ function QuickRate({ w, year, rated }: { w: AnyWine; year: number; rated: boolea
           <button key={n} className={n <= current ? "on" : ""} aria-label={tr("{n} stars", { n })} aria-pressed={n === current} disabled={busy} onClick={() => rate(n)}>★</button>
         ))}
       </div>
+      {saved && opened === "ask" && stockYear != null && (
+        <div className="row gap-8" style={{ alignItems: "center", flexWrap: "wrap" }}>
+          <span className="small">{tr("Opened a bottle from your cellar?")}</span>
+          <button className="btn primary" onClick={async () => { await changeBottles(w, stockYear, -1); setOpened("done"); }}>{tr("Yes, one less")}</button>
+          <button className="btn link" onClick={() => setOpened("no")}>{tr("No")}</button>
+        </div>
+      )}
+      {saved && opened === "done" && <span className="small muted" role="status">{tr("Taken off your cellar.")}</span>}
       {saved && (
         <Link className="quick-rate-more" to={`/wine/${encodeURIComponent(w.key)}/taste?id=${saved.id}`}>{tr("Add notes: aromas, food, photo")} ›</Link>
       )}
