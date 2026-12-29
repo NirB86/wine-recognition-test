@@ -28,7 +28,8 @@ jobs:
       - run: npm ci
       - run: npm run build
         env:
-          BASE_PATH: /${{ github.event.repository.name }}/
+          # Relative paths: the same build works at corkino.app and at the github.io address.
+          BASE_PATH: ./
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app/dist
