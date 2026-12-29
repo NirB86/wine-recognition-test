@@ -9,7 +9,7 @@ import type { Learned } from "./learned";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { db, getSetting, setSetting } from "./db";
 import type { WineEntry } from "./matcher";
-import { scanLog } from "./scanLog";
+import { listScanLog, scanLog } from "./scanLog";
 
 export type FriendsSee = "nothing" | "stars" | "notes";
 export interface CommunityPrefs { shareWines: boolean; friendsSee: FriendsSee; shareScans: boolean }
@@ -172,10 +172,14 @@ async function refreshFriends(sb: SupabaseClient) {
 
 async function pushScans(sb: SupabaseClient, uid: string) {
   const since = await getSetting("scansReportedAt", "");
-  const fresh = (await scanLog()).filter((e) => e.at > since);
+  const fresh: { id: string; at: string }[] = [
+    // No photos, and not the reason text (it can mention settings); the words read, matches and choice.
+    ...(await scanLog()).filter((e) => e.at > since).map(({ why: _why, ...e }) => e),
+    // Wine lists read: only the lines no wine matched.
+    ...(await listScanLog()).filter((e) => e.at > since),
+  ];
   if (!fresh.length) return;
-  // No photos, and not the reason text (it can mention settings); the words read, matches and choice.
-  const rows = fresh.map(({ why: _why, ...e }) => ({ user_id: uid, id: e.id, data: e }));
+  const rows = fresh.map((e) => ({ user_id: uid, id: e.id, data: e }));
   fail(await sb.from("scan_reports").upsert(rows));
   await setSetting("scansReportedAt", fresh.reduce((m, e) => (e.at > m ? e.at : m), since));
 }

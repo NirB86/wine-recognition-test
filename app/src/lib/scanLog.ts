@@ -53,6 +53,26 @@ export function logOutcome(id: string, patch: Partial<ScanEntry>) {
 
 export async function clearScanLog() {
   await db.kv.delete(KEY);
+  await db.kv.delete(LIST_KEY);
+}
+
+/** Wine lists read (restaurant lists): the lines no wine matched are wines the list may lack. They go
+ *  with the shared scan log (when sharing is on) so missing wines can be added to the list. */
+export interface ListScan { id: string; at: string; kind: "list"; found: number; unmatched: string[] }
+const LIST_KEY = "listScanLog";
+export async function listScanLog(): Promise<ListScan[]> {
+  return ((await db.kv.get(LIST_KEY))?.value as ListScan[] | undefined) ?? [];
+}
+export async function logListScan(found: number, unmatched: string[]) {
+  const lines = [...new Set(unmatched.map((t) => t.replace(/\s+/g, " ").trim()).filter((t) => t.length >= 4 && /\p{L}{3}/u.test(t)))]
+    .slice(0, 60).map((t) => t.slice(0, 90));
+  if (!lines.length) return;
+  const at = new Date().toISOString();
+  const e: ListScan = { id: `list-${at}`, at, kind: "list", found, unmatched: lines };
+  await db.transaction("rw", db.kv, async () => {
+    const log = await listScanLog();
+    await db.kv.put({ key: LIST_KEY, value: [...log, e].slice(-100) });
+  }).catch(() => {});
 }
 
 /** Totals for Settings: scans, right first, in the top 5, no suggestion picked, median time. */

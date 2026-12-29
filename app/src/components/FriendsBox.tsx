@@ -102,7 +102,7 @@ export function FriendsBox() {
       <label className="row gap-10" style={{ alignItems: "flex-start" }}>
         <input type="checkbox" checked={prefs.shareScans} onChange={(e) => set({ shareScans: e.target.checked })} style={{ marginTop: 4 }} disabled={!signedIn} />
         <span className="stack gap-2"><span>{tr("Share my scan log to improve label reading")}</span>
-          <span className="small muted">{tr("On unless you turn it off. Only the words read on each label and the wine you chose: no photos, notes or stars. The app's owner reads them to find wines the app misses.")}</span></span>
+          <span className="small muted">{tr("On unless you turn it off. Only the words read on labels and wine lists, and the wine you chose: no photos, notes or stars. The app's owner reads them to find wines the app misses.")}</span></span>
       </label>
       {msg && <p className="small" role="status">{msg}</p>}
       <p className="tiny muted">{tr("Synced data is kept in the app's database, which its owner can technically read.")}</p>

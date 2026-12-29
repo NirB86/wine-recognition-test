@@ -12,6 +12,7 @@ import { useCollectionKeys, useStatuses } from "../lib/hooks";
 import { queriesOf, rowsOf, type Row } from "../lib/wineList";
 import { countryName, currentLang, num, plural, tr } from "../lib/i18n";
 import { vintageLabel } from "../lib/types";
+import { logListScan } from "../lib/scanLog";
 import { colourDot } from "../components/bits";
 
 const LIST_MATCH = 75; // a row names this wine: the same bar as a sure search
@@ -69,6 +70,7 @@ export function WineList() {
         r = { found: [...r.found, ...h.found.filter((x) => !r.found.some((y) => y.w.key === x.w.key))], unmatched: [...r.unmatched, ...h.unmatched] };
       }
       setFound(r.found); setUnmatched(r.unmatched); setState("done");
+      void logListScan(r.found.length, r.unmatched);
     } catch {
       setState("error");
     }

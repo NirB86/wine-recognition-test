@@ -8,7 +8,7 @@ export interface Dataset {
     id: number[]; name: string[]; winery: number[]; region: number[]; country: number[]; type: number[];
     grapes: number[][]; food: number[][]; abv: (number | null)[]; body: number[]; acidity: number[];
     elaborate: number[]; vintages: number[][];
-    origin?: number[]; // 0 X-Wines, 1 Wine Enthusiast, 2 Open Food Facts (scripts/add_sources.py), 4 Israeli list (scripts/add_israeli.py), 5 Israeli supermarkets (scripts/add_supermarket.ts)
+    origin?: number[]; // 0 X-Wines, 1 Wine Enthusiast, 2 Open Food Facts (scripts/add_sources.py), 4 Israeli list (scripts/add_israeli.py), 5 Israeli supermarkets (scripts/add_supermarket.ts), 6 OU kosher guide (scripts/add_kosher.py)
     pop?: number[]; // how well known: round(log2(1 + ratings in X-Wines)), 0-15 (scripts/add_popularity.py)
   };
   barcodes?: Record<string, number>; // Open Food Facts barcode -> wine id
