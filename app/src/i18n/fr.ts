@@ -842,6 +842,7 @@ const d: Record<string, string> = {
   "No camera": "Pas de caméra",
   "No connection. Try again when you're online.": "Pas de connexion. Réessayez une fois en ligne.",
   "No connection. Type the name instead.": "Pas de connexion. Tapez plutôt le nom.",
+  "No connection. Your wines are still here.": "Pas de connexion. Vos vins sont toujours là.",
   "No guessing, no embarrassment": "Sans deviner, sans gêne",
   "No internet. I still know your wines.": "Pas d'internet. Je connais toujours vos vins.",
   "No judgement here. A few taps and I'll pick 3 wines, for later. Probably.": "On ne juge pas. Quelques touches et je choisis 3 vins, pour plus tard. Sans doute.",

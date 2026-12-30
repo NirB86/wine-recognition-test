@@ -842,6 +842,7 @@ const d: Record<string, string> = {
   "No camera": "אין מצלמה",
   "No connection. Try again when you're online.": "אין חיבור. נסו שוב כשתהיו מחוברים.",
   "No connection. Type the name instead.": "אין חיבור. אפשר להקליד את השם.",
+  "No connection. Your wines are still here.": "אין חיבור. היינות שלכם עדיין כאן.",
   "No guessing, no embarrassment": "בלי לנחש, בלי מבוכה",
   "No internet. I still know your wines.": "אין אינטרנט. היינות שלכם עדיין איתי.",
   "No judgement here. A few taps and I'll pick 3 wines, for later. Probably.": "בלי שיפוטיות. כמה הקשות ואבחר 3 יינות, למאוחר יותר. כנראה.",
