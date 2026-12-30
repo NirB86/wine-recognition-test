@@ -31,7 +31,7 @@ export interface StoredWine {
   key: string;
   source: "xwines" | "private";
   xid?: number;
-  origin?: 1 | 2 | 3 | 4 | 5 | 6 | 7; // as WineEntry.origin
+  origin?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8; // as WineEntry.origin
   name: string;
   winery: string;
   country: string;
@@ -42,6 +42,8 @@ export interface StoredWine {
   labelPhotoId?: string;
   barcodes?: string[]; // barcodes you taught: scanning one finds this wine (lib/barcode.ts)
   summary?: { text: string; at: string; lang?: string };
+  /** A private wine its owner chose not to share with everyone (the box on the add form). */
+  unshared?: boolean;
   createdAt: string;
 }
 

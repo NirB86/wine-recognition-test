@@ -27,7 +27,7 @@ export function expand(d: Dataset): WineEntry[] {
       elaborate: t.elaborate[c.elaborate[i]],
     };
     const o = c.origin?.[i];
-    if (o === 1 || o === 2 || o === 4 || o === 5) out[i].origin = o;
+    if (o && o !== 3 && o <= 8) out[i].origin = o as WineEntry["origin"]; // 3 is only the shared list, never this file
     if (c.pop?.[i]) out[i].pop = c.pop[i];
   }
   return out;

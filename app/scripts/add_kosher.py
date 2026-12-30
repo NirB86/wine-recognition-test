@@ -8,6 +8,7 @@ when the name says it. Remove them again with `python3 scripts/drop_source.py "O
 
   python3 scripts/add_kosher.py                      # the OU guide, origin 6
   python3 scripts/add_kosher.py royal_wines.tsv "Royal Wine catalogue"   # origin 7
+  python3 scripts/add_kosher.py wikidata_wines.tsv "Wikidata"             # origin 8 (any list: winery, name, type, grapes, country)
 """
 import collections, csv, json, re, sys, unicodedata, zlib
 from pathlib import Path
@@ -58,8 +59,8 @@ for r in csv.DictReader(open(Path(__file__).with_name(TSV), encoding="utf-8"), d
     have.add((k, norm(name)))
     winery = spell.get(k, r["winery"])
     if k in spell: matched += 1
-    country = countries[k].most_common(1)[0][0] if k in countries else unknown
-    h = zlib.crc32(f"{'ou' if origin == 6 else 'rw'}|{winery}|{name}".encode()) % 800_000_000 + 10_000_000
+    country = countries[k].most_common(1)[0][0] if k in countries else tid("country", r["country"]) if r.get("country") else unknown
+    h = zlib.crc32(f"{'ou' if origin == 6 else 'rw' if origin == 7 else SRC}|{winery}|{name}".encode()) % 800_000_000 + 10_000_000
     while h in used: h += 1
     used.add(h)
     grapes = [g for g in (r["grapes"] or "").split(",") if g]

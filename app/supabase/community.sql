@@ -219,3 +219,61 @@ grant insert (message, screen, lang, version, device) on public.feedback to anon
 drop policy if exists "send feedback" on public.feedback;
 create policy "send feedback" on public.feedback for insert to anon, authenticated
   with check (user_id is not distinct from auth.uid());
+
+-- Wines people suggest for everyone ("Help Corkino grow" on the add-a-wine form), signed in or not.
+-- Only the wine's facts: never who sent it. They join the shared wine list at once; the project's
+-- owner hides a wrong one in the dashboard (Table Editor → suggested_wines → untick "shown").
+create table if not exists public.suggested_wines (
+  id         text primary key, -- 's:' and a hash of producer and name: the same wine twice is one row
+  name       text not null check (length(name) between 2 and 200),
+  winery     text not null default '' check (length(winery) <= 200),
+  country    text not null default '' check (length(country) <= 80),
+  region     text not null default '' check (length(region) <= 120),
+  type       text not null default '' check (length(type) <= 40),
+  grapes     text[] not null default '{}' check (cardinality(grapes) <= 20),
+  shown      boolean not null default true,
+  created_at timestamptz not null default now()
+);
+alter table public.suggested_wines enable row level security;
+revoke all on public.suggested_wines from anon, authenticated;
+
+create or replace function public.suggest_wine(p_name text, p_winery text, p_country text, p_region text,
+                                               p_type text, p_grapes text[]) returns text
+language plpgsql security definer set search_path = '' as $$
+declare
+  n text := btrim(coalesce(p_name, ''));
+  w text := btrim(coalesce(p_winery, ''));
+  wid text;
+begin
+  if length(n) < 2 or length(n) > 200 or length(w) > 200 then return null; end if;
+  -- a flood guard: the app's people add a few wines a day, not hundreds an hour
+  if (select count(*) from public.suggested_wines where created_at > now() - interval '1 hour') >= 300 then return null; end if;
+  wid := 's:' || md5('suggested|' || lower(w) || '|' || lower(n));
+  insert into public.suggested_wines (id, name, winery, country, region, type, grapes)
+  values (wid, n, w, left(btrim(coalesce(p_country, '')), 80), left(btrim(coalesce(p_region, '')), 120),
+          left(btrim(coalesce(p_type, '')), 40),
+          coalesce((select array_agg(left(btrim(g), 60)) from unnest(p_grapes[1:20]) g where btrim(g) <> ''), '{}'))
+  on conflict (id) do nothing;
+  return wid;
+end $$;
+revoke execute on function public.suggest_wine(text, text, text, text, text, text[]) from public;
+grant execute on function public.suggest_wine(text, text, text, text, text, text[]) to anon, authenticated;
+
+-- The shared list again, now with the suggested wines (same columns as before).
+create or replace function public.shared_wine_list()
+returns table (id text, key text, name text, winery text, country text, region text, type text,
+               grapes text[], barcodes text[], mine boolean)
+language sql stable security definer set search_path = '' as $$
+  (select case when s.key like 'x:%' then s.key else 's:' || md5(s.owner::text || '|' || s.key) end,
+          s.key, s.name, s.winery, s.country, s.region, s.type, s.grapes, s.barcodes,
+          s.owner = auth.uid()
+   from public.shared_wines s
+   join public.profiles p on p.user_id = s.owner and p.share_wines
+   limit 50000)
+  union all
+  (select g.id, g.id, g.name, g.winery, g.country, g.region, g.type, g.grapes, '{}'::text[], false
+   from public.suggested_wines g where g.shown
+   order by g.created_at limit 50000);
+$$;
+revoke execute on function public.shared_wine_list() from public;
+grant execute on function public.shared_wine_list() to anon, authenticated;

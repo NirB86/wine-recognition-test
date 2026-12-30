@@ -114,6 +114,7 @@ export function PrivateWine() {
     const w: StoredWine = {
       key: `p:${uid()}`, source: "private", name: name.trim(), winery: winery.trim(), country: country.trim(), region: region.trim(),
       type, grapes: grapes.split(",").map((g) => g.trim()).filter(Boolean), labelPhotoId: photoId || undefined, createdAt: now(),
+      ...(share ? {} : { unshared: true }),
     };
     await db.wines.put(w);
     if (share) void suggestWine(w).catch(() => {}); // waits on the phone when offline
@@ -246,7 +247,7 @@ export function PrivateWine() {
             <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} style={{ width: 20, height: 20, flexShrink: 0, marginTop: 2 }} />
             <span className="stack gap-2">
               <span style={{ fontWeight: 600 }}>{tr("Help Corkino grow: suggest this wine for everyone")}</span>
-              <span className="tiny muted">{tr("Sends only the wine's details above (name, producer, colour, grapes, where from). Never your notes, photos or name.")}</span>
+              <span className="tiny muted">{tr("It joins the wine list everyone searches. Only the wine's details above (name, producer, colour, grapes, where from): never your notes, photos or name.")}</span>
             </span>
           </label>
         )}

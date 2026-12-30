@@ -47,6 +47,7 @@ const SHARED_EVERY = 3 * 3600_000; // the shared list changes slowly
 /** Called by sync: with uid when signed in, null when not (then only the shared list is read). */
 export async function syncCommunity(sb: SupabaseClient, uid: string | null) {
   await flushFeedback(sb).catch(() => {}); // kept until the feedback table exists
+  await flushSuggestions(sb).catch(() => {}); // kept on the phone until the database takes them
   try {
     if (uid) {
       await scanShareDefault();
@@ -88,6 +89,7 @@ export async function sharedRowsFromCellar() {
   return wines
     .filter((w) => w.source === "private" || (w.barcodes?.length ?? 0) > 0)
     .filter((w) => !w.key.startsWith("s:")) // someone else's shared wine: theirs to share
+    .filter((w) => !(w.source === "private" && w.unshared)) // kept private on the add form
     .map((w) => w.source === "private"
       ? { key: w.key, name: w.name, winery: w.winery, country: w.country ?? "", region: w.region ?? "", type: w.type ?? "",
           grapes: (w.grapes ?? []).slice(0, 20), barcodes: (w.barcodes ?? []).slice(0, 20) }
@@ -143,16 +145,16 @@ async function pullShared(sb: SupabaseClient, force = false) {
 /** Hand the shared list (kept on the phone) to the search. Called at start-up and after each pull. */
 export async function loadShared() {
   const rows = await getSetting<SharedRow[]>("sharedList", []);
-  const { entries, barcodes } = sharedEntries(rows);
+  const { entries, barcodes } = sharedEntries(rows, new Set(await getSetting<string[]>("mySuggested", [])));
   const { search } = await import("./searchClient"); // here: loading it starts the search worker
   await search.setShared(entries, barcodes).catch(() => {});
 }
 
-export function sharedEntries(rows: SharedRow[]) {
+export function sharedEntries(rows: SharedRow[], mine: Set<string> = new Set()) {
   const entries: WineEntry[] = [];
   const barcodes: Record<string, string> = {};
   for (const r of rows) {
-    if (r.mine) continue; // your own wines are already on your phone
+    if (r.mine || mine.has(r.id)) continue; // your own wines are already on your phone
     for (const b of r.barcodes ?? []) barcodes[b] ??= r.id;
     if (r.id.startsWith("s:") && r.name)
       entries.push({ key: r.id, source: "xwines", origin: 3, name: r.name, winery: r.winery, country: r.country, region: r.region,
@@ -257,4 +259,26 @@ export async function flushFeedback(sb: SupabaseClient) {
   if (error) throw new Error(error.message);
   await setSetting("feedbackQueue", []);
   return q.length;
+}
+
+/** Wines suggested for everyone, waiting on the phone (offline, or before suggest_wine exists). */
+export type Suggestion = { name: string; winery: string; country: string; region: string; type: string; grapes: string[] };
+export async function queueSuggestion(s: Suggestion) {
+  const q = await getSetting<Suggestion[]>("suggestQueue", []);
+  await setSetting("suggestQueue", [...q, s].slice(-50));
+}
+export async function flushSuggestions(sb: SupabaseClient) {
+  const q = await getSetting<Suggestion[]>("suggestQueue", []);
+  if (!q.length) return;
+  const mine = new Set(await getSetting<string[]>("mySuggested", []));
+  const left: Suggestion[] = [];
+  for (const s of q) {
+    const { data, error } = await sb.rpc("suggest_wine", { p_name: s.name, p_winery: s.winery, p_country: s.country,
+      p_region: s.region, p_type: s.type, p_grapes: s.grapes });
+    if (error) { left.push(s); continue; } // the database isn't set up for it yet: try at the next sync
+    if (typeof data === "string") mine.add(data);
+  }
+  await setSetting("mySuggested", [...mine]);
+  await setSetting("suggestQueue", left);
+  if (left.length < q.length) await setSetting("sharedPulledAt", 0); // show the new wines at the next pull
 }

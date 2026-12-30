@@ -71,3 +71,18 @@ do $$ begin insert into public.feedback (user_id, message) values ('00000000-000
 do $$ begin perform 1 from public.feedback; raise exception 'FAIL: user read feedback'; exception when insufficient_privilege then raise notice 'ok: user cannot read'; end $$;
 reset role;
 select count(*) as feedback_rows, count(user_id) as signed from public.feedback;
+\echo '--- suggested wines: anyone suggests, the same wine twice is one row, junk is refused, they join the shared list'
+reset role; set role anon; select pg_temp.as_user('');
+select public.suggest_wine('Psagot Edom', 'Psagot', 'Israel', 'Judean Hills', 'Red', '{Merlot,"Cabernet Sauvignon",""}') like 's:%' as anon_ok;
+select public.suggest_wine('  psagot edom ', 'PSAGOT', 'Israel', '', 'Red', '{}') = public.suggest_wine('Psagot Edom', 'Psagot', '', '', '', '{}') as same_wine_same_id;
+select public.suggest_wine('x', 'Nobody', '', '', '', '{}') is null as too_short_refused;
+select name, winery, grapes, mine from public.shared_wine_list() where name = 'Psagot Edom';
+do $$ begin perform 1 from public.suggested_wines; raise exception 'FAIL: anon read suggested_wines'; exception when insufficient_privilege then raise notice 'ok: table closed'; end $$;
+do $$ begin insert into public.suggested_wines (id, name) values ('s:x', 'Spam'); raise exception 'FAIL: direct insert'; exception when insufficient_privilege then raise notice 'ok: only through suggest_wine'; end $$;
+reset role; set role authenticated; select pg_temp.as_user(:'B');
+select public.suggest_wine('Tzuba Metzuda', 'Tzuba', 'Israel', '', 'Red', '{}') like 's:%' as user_ok;
+reset role; update public.suggested_wines set shown = false where name = 'Tzuba Metzuda';
+set role anon; select pg_temp.as_user('');
+select count(*) = 0 as hidden_by_owner from public.shared_wine_list() where name = 'Tzuba Metzuda';
+reset role;
+select count(*) as suggested_rows from public.suggested_wines;

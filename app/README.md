@@ -115,8 +115,11 @@ SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=<anon key it prints> node 
 | [X-Wines](https://github.com/rogerioxavier/X-Wines) Full | 100,646 | free (research dataset) | grapes, food, body, acidity, alcohol, vintages |
 | [Open Food Facts](https://world.openfoodfacts.org) | 6,722 | ODbL (credit, share-alike) | supermarket wines with barcodes; colour unknown for about a quarter |
 | Israeli supermarkets' price files ([collected here](https://github.com/Segalil/israeli-supermarket-prices), MIT) | 503 | public by law (Food Law price transparency) | wines sold online by Shufersal, Rami Levy, Yochananof and Osher Ad, by barcode, named in Hebrew as the chain writes it; winery known for 85, colour for 353 |
+| [Wikidata](https://www.wikidata.org) | 30 | CC0 (no conditions) | wines with a named producer that the list lacked (`scripts/wikidata_wines.tsv`, added with `python3 scripts/add_kosher.py wikidata_wines.tsv "Wikidata"`), and the Hebrew names of 32 wineries (`src/lib/hebrewNames.ts`) |
 
 Wines already in X-Wines are skipped, and on a near tie the search prefers X-Wines, which knows more about each wine.
+
+**Wines people add.** A wine someone adds that the list lacks joins the shared list everyone searches (facts only: name, producer, colour, grapes, where from; never who). Signed in, it goes with their synced wines (`shared_wines`); signed out, the add form's "Help Corkino grow" box sends it through `suggest_wine()` (`suggested_wines`). Both need `supabase/community.sql` run once in the SQL Editor (safe to re-run). To hide a wrong suggestion: Table Editor → suggested_wines → untick `shown`.
 
 **Licences.** Open Food Facts allows any use, with credit, and the list built from it stays under ODbL. X-Wines has no formal licence: its page offers it "for wider free use" and requires citing the paper (de Azambuja, Morais & Filipe, BDCC 2023), which the app does in Settings and on each wine. Check that with its authors before commercial use. The 53,769 Wine Enthusiast wines (CC BY-NC-SA 4.0, non-commercial only) were taken out on 24 Dec 2026 (`scripts/drop_source.py "Wine Enthusiast"`) so the list can be used commercially. Wines people had already saved keep their details in their own cellar, still credited on the wine page. `add_sources.py` adds them back only with `--non-commercial-wine-enthusiast <csv>`.
 
