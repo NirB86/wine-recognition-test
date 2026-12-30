@@ -1030,3 +1030,6 @@ body:has(:is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not(
 .wine-actions { box-sizing: border-box; width: 100%; }
 .wine-actions > .btn:not(.home-btn) { min-width: 0; flex: 1 1 0; padding-inline: 10px; }
 @media (max-width: 360px) { .wine-actions > .btn:not(.home-btn) { font-size: 14px; padding-inline: 6px; gap: 4px; } }
+.somm-card.star { border: 1.5px solid var(--green); }
+.somm-card.star .eyebrow { background: var(--green); color: #fff; }
+.somm-rated { font-size: 14px; font-weight: 700; color: var(--green); }

@@ -50,6 +50,8 @@ export const search = {
     call<{ entry: WineEntry; reason: string }[]>("similar", { key, inCollection }),
   likeThis: (key: string, answers: TasteAnswers, inCollection: string[]) =>
     call<{ entry: WineEntry; reason: string }[]>("likeThis", { key, answers, inCollection }),
+  stars: (c: { country: string; areas?: string[]; kinds: { id: string; type: string; grape?: string }[] }) =>
+    call<{ id: string; count: number; best: WineEntry[] }[]>("stars", c),
   criteria: (c: { type?: string; country?: string; grape?: string; n?: number; areas?: string[] }) =>
     call<{ count: number; results: WineEntry[] }>("criteria", c),
   /** Producers whose wines Israeli supermarkets sell. */

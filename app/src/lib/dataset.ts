@@ -11,6 +11,7 @@ export interface Dataset {
     elaborate: number[]; vintages: number[][];
     origin?: number[]; // 0 X-Wines, 1 Wine Enthusiast, 2 Open Food Facts (scripts/add_sources.py), 4 Israeli list (scripts/add_israeli.py), 5 Israeli supermarkets (scripts/add_supermarket.ts), 6 OU kosher guide, 7 Royal Wine catalogue (scripts/add_kosher.py)
     pop?: number[]; // how well known: round(log2(1 + ratings in X-Wines)), 0-15 (scripts/add_popularity.py)
+    q?: number[]; // how highly rated: mean X-Wines rating x 100, 0 when few ratings (scripts/add_quality.py)
   };
   barcodes?: Record<string, number>; // Open Food Facts barcode -> wine id
   moved?: Record<string, number>; // wine id merged into another (scripts/merge_off_twins.py) -> that wine's id
@@ -30,6 +31,7 @@ export function expand(d: Dataset): WineEntry[] {
     const o = c.origin?.[i];
     if (o && o !== 3 && o <= 8) out[i].origin = o as WineEntry["origin"]; // 3 is only the shared list, never this file
     if (c.pop?.[i]) out[i].pop = c.pop[i];
+    if (c.q?.[i]) out[i].q = c.q[i];
     out[i] = withAppellation(out[i]); // one-grape appellations: Chablis is Chardonnay (lib/appellations.ts)
   }
   return out;

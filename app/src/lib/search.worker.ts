@@ -159,6 +159,22 @@ function criteria(c: { type?: string; country?: string; grape?: string; n?: numb
   return { count: res.length, results: res.slice(0, c.n ?? 10) };
 }
 
+// A place's stars: the kinds of wine it makes most of (among those asked about), and for each its
+// best-rated bottles, one per producer. "In Burgundy, you have to try Pinot Noir and Chardonnay."
+function stars(c: { country: string; areas?: string[]; kinds: { id: string; type: string; grape?: string }[] }) {
+  if (!xw) return [];
+  const here = xw.entries.filter((e) => e.country === c.country && (!c.areas || c.areas.includes(areaOf(e.country, e.region, e.name))));
+  const out = c.kinds.map((k) => {
+    const g = k.grape ? norm(k.grape) : "";
+    const of = here.filter((e) => colourOf(e.type) === colourOf(k.type) && (!g || (e.grapes.length > 0 && norm(e.grapes[0]) === g)));
+    const seen = new Set<string>();
+    const best = of.filter((e) => (e.q ?? 0) >= 400 && (e.pop ?? 0) >= 6).sort((a, b) => (b.q ?? 0) - (a.q ?? 0))
+      .filter((e) => !seen.has(e.winery) && !!seen.add(e.winery)).slice(0, 30);
+    return { id: k.id, count: of.length, best };
+  });
+  return out.filter((k) => k.count >= 10 && k.best.length > 0).sort((a, b) => b.count - a.count);
+}
+
 // Suggestions while typing a producer, region, country or grape: names that start with (or have a
 // word starting with) what was typed, then names containing it; the most common first.
 type Field = "winery" | "region" | "country" | "grape";
@@ -279,6 +295,9 @@ self.onmessage = async (ev: MessageEvent) => {
           break;
         case "complete":
           result = complete(args.field, args.typed, args.country);
+          break;
+        case "stars":
+          result = stars(args);
           break;
         case "criteria":
           result = criteria(args);

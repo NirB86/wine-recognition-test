@@ -1,5 +1,6 @@
 // French: the English text is the key. tests/i18n.test.ts checks every key the app uses is here.
 const d: Record<string, string> = {
+  " and ": " et ",
   "% is a guess from your own stars, not a rating of the wine.": "Le % est une estimation d'après vos étoiles, pas une note du vin.",
   "+ Another place": "+ Un autre endroit",
   "+ Drink by year": "+ À boire jusqu'en",
@@ -646,6 +647,7 @@ const d: Record<string, string> = {
   "In your cellar.": "Dans votre cave.",
   "In your glass": "Dans votre verre",
   "In your wines": "Dans vos vins",
+  "In {place}, you have to try {kinds}. The one to seek out:": "En {place}, il faut goûter {kinds}. Celui à dénicher :",
   "Include my stars and a note": "Ajouter mes étoiles et un mot",
   "Inland California: Lodi, Sierra Foothills": "Californie intérieure : Lodi, Sierra Foothills",
   "Intensity": "Intensité",
@@ -1120,6 +1122,7 @@ const d: Record<string, string> = {
   "Rate a few wines first: your profile is built from your tastings.": "Notez d'abord quelques vins : votre profil se construit à partir de vos dégustations.",
   "Rate {n} more wines and this gets sharper.": "Notez {n} vins de plus et ce sera plus précis.",
   "Rated {n}": "Noté {n}",
+  "Rated {score} of 5 by wine lovers": "Noté {score} sur 5 par les amateurs de vin",
   "Rating": "Note",
   "Read more on Wikipedia": "En savoir plus sur Wikipédia",
   "Read on the label": "Lu sur l'étiquette",
@@ -1497,6 +1500,7 @@ const d: Record<string, string> = {
   "The food": "Le plat",
   "The highest level. Every tasting still makes your style % sharper.": "Le plus haut niveau. Chaque dégustation affine encore votre % de style.",
   "The label and the year": "L'étiquette et le millésime",
+  "The local star": "La star locale",
   "The map fills in as you taste. Each region you drink from gets a dot.": "La carte se remplit au fil des dégustations. Chaque région dont vous buvez un vin reçoit un point.",
   "The moment": "Le moment",
   "The north: Elqui, Limarí, Aconcagua": "Le nord : Elqui, Limarí, Aconcagua",

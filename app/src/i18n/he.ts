@@ -1,5 +1,6 @@
 // Hebrew: the English text is the key. tests/i18n.test.ts checks every key the app uses is here.
 const d: Record<string, string> = {
+  " and ": " ו־",
   "% is a guess from your own stars, not a rating of the wine.": "האחוז הוא ניחוש לפי הכוכבים שלכם, לא דירוג של היין.",
   "+ Another place": "+ מקום אחר",
   "+ Drink by year": "+ לשתות עד שנה",
@@ -646,6 +647,7 @@ const d: Record<string, string> = {
   "In your cellar.": "במרתף שלכם.",
   "In your glass": "בכוס שלכם",
   "In your wines": "ביינות שלכם",
+  "In {place}, you have to try {kinds}. The one to seek out:": "ב{place} חייבים לטעום {kinds}. היין שכדאי לחפש:",
   "Include my stars and a note": "לצרף את הכוכבים שלי והערה",
   "Inland California: Lodi, Sierra Foothills": "פנים קליפורניה: לודיי, מרגלות הסיירה",
   "Intensity": "עוצמה",
@@ -1120,6 +1122,7 @@ const d: Record<string, string> = {
   "Rate a few wines first: your profile is built from your tastings.": "קודם דרגו כמה יינות: הפרופיל נבנה מהטעימות שלכם.",
   "Rate {n} more wines and this gets sharper.": "דרגו עוד {n} יינות והתמונה תתחדד.",
   "Rated {n}": "דירוג {n}",
+  "Rated {score} of 5 by wine lovers": "דירוג {score} מתוך 5 מחובבי יין",
   "Rating": "דירוג",
   "Read more on Wikipedia": "להמשך קריאה בוויקיפדיה",
   "Read on the label": "נקרא מהתווית",
@@ -1497,6 +1500,7 @@ const d: Record<string, string> = {
   "The food": "האוכל",
   "The highest level. Every tasting still makes your style % sharper.": "הדרגה הגבוהה ביותר. כל טעימה עדיין משפרת את אחוז הסגנון שלכם.",
   "The label and the year": "התווית והבציר",
+  "The local star": "הכוכב המקומי",
   "The map fills in as you taste. Each region you drink from gets a dot.": "המפה מתמלאת ככל שאתם טועמים. כל אזור שממנו שתיתם מקבל נקודה.",
   "The moment": "הרגע",
   "The north: Elqui, Limarí, Aconcagua": "הצפון: אלקי, לימרי, אקונקגואה",

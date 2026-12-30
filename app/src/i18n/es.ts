@@ -1,5 +1,6 @@
 // Spanish: the English text is the key. tests/i18n.test.ts checks every key the app uses is here.
 const d: Record<string, string> = {
+  " and ": " y ",
   "% is a guess from your own stars, not a rating of the wine.": "El % es una estimación a partir de vuestras estrellas, no una nota del vino.",
   "+ Another place": "+ Otro lugar",
   "+ Drink by year": "+ Beber hasta (año)",
@@ -646,6 +647,7 @@ const d: Record<string, string> = {
   "In your cellar.": "En vuestra bodega.",
   "In your glass": "En tu copa",
   "In your wines": "En tus vinos",
+  "In {place}, you have to try {kinds}. The one to seek out:": "En {place} hay que probar {kinds}. El que vale la pena buscar:",
   "Include my stars and a note": "Incluir mis estrellas y una nota",
   "Inland California: Lodi, Sierra Foothills": "California interior: Lodi, Sierra Foothills",
   "Intensity": "Intensidad",
@@ -1120,6 +1122,7 @@ const d: Record<string, string> = {
   "Rate a few wines first: your profile is built from your tastings.": "Puntúa primero algunos vinos: tu perfil se construye con tus catas.",
   "Rate {n} more wines and this gets sharper.": "Puntúa {n} vinos más y será más preciso.",
   "Rated {n}": "Nota {n}",
+  "Rated {score} of 5 by wine lovers": "Valorado con {score} de 5 por amantes del vino",
   "Rating": "Nota",
   "Read more on Wikipedia": "Leer más en Wikipedia",
   "Read on the label": "Leído en la etiqueta",
@@ -1497,6 +1500,7 @@ const d: Record<string, string> = {
   "The food": "La comida",
   "The highest level. Every tasting still makes your style % sharper.": "El nivel más alto. Cada cata sigue afinando vuestro % de estilo.",
   "The label and the year": "La etiqueta y la añada",
+  "The local star": "La estrella local",
   "The map fills in as you taste. Each region you drink from gets a dot.": "El mapa se llena a medida que catas. Cada región de la que bebes recibe un punto.",
   "The moment": "El momento",
   "The north: Elqui, Limarí, Aconcagua": "El norte: Elqui, Limarí, Aconcagua",

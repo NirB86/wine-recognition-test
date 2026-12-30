@@ -25,7 +25,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { db, ensureVintage, ensureWine } from "../lib/db";
 import { useCollection } from "./Collection";
 import { HowWasIt } from "../components/HowWasIt";
-import { areaById, areaOf, areasIn, globalHome, homesOf } from "../lib/areas";
+import { areaById, areaOf, areasIn, globalHome, homesOf, type Area } from "../lib/areas";
 import { locate, LocateError } from "../lib/locate";
 import { clearNo, gotIt, keepLast, lastAnswers, noList, sayNo, undoNo } from "../lib/sommMemory";
 import { FOODS, KINDS, OCCASIONS, TASTES, cellarScore, classicWhy, dishOf, fromHome, triedKinds, recommend, seasonOf, youWhy, type Answers, type Occasion, type Taste } from "../lib/sommelier";
@@ -55,8 +55,10 @@ const store = {
 };
 
 // tier: 0 your area, 1 next door, 2 elsewhere in your country, 3 abroad
-type Card = { role: "you" | "insists" | "classic"; kind: string; wine: WineEntry; why: string[]; local: boolean; tier: number; alts: WineEntry[] };
-const ROLE = { you: tk("Made for you"), insists: tk("The sommelier insists"), classic: tk("The classic") } as const;
+type Card = { role: "you" | "insists" | "classic" | "star"; kind: string; wine: WineEntry; why: string[]; local: boolean; tier: number; alts: WineEntry[];
+  /** the local star: the place and the kinds it's known for */
+  star?: { place: string; kinds: string[] } };
+const ROLE = { you: tk("Made for you"), insists: tk("The sommelier insists"), classic: tk("The classic"), star: tk("The local star") } as const;
 
 /**
  * The top of Home by the phone's clock: a greeting, the question and a line under it, plus one
@@ -243,6 +245,29 @@ export function Sommelier() {
       const fresh = r.you.filter((k) => !tried.has(k.id) && homesOf(local, k.id).length).slice(1, 8);
       await take("insists", r.insists.map((x) => ({ kind: x.kind, why: [x.why] })), fresh.map((k) => ({ kind: k, why: classicWhy(k, a).reverse() })));
       await take("classic", r.classic.map((k) => ({ kind: k, why: classicWhy(k, a) })));
+      // The local star: what your area (or country) is known for, and its best-rated bottle there.
+      // "In Burgundy, you have to try Pinot Noir and Chardonnay": the two kinds it makes most of,
+      // among those at home there; the bottle wine drinkers rate highest, then the next stars.
+      if (local) {
+        // your area, or your country when the area makes too little (Paris) or you didn't say
+        const homed = KINDS.filter((k) => homesOf(local, k.id).length > 0);
+        let at: Area | undefined, st: { id: string; count: number; best: WineEntry[] }[] = [];
+        for (const where of myArea ? [myArea, undefined] : [undefined]) {
+          const kinds = KINDS.filter((k) => !hidden.has(k.id) && k.id !== "port"
+            && (where ? homesOf(local, k.id).includes(where.id) : homed.length === 0 || homed.includes(k)));
+          st = (await search.stars({ country: local, areas: where ? [where.id] : undefined, kinds: kinds.map((k) => ({ id: k.id, type: k.type, grape: k.grape })) }))
+            .slice(0, 2).map((k) => ({ ...k, best: k.best.filter((w) => !used.has(w.key)) })).filter((k) => k.best.length);
+          at = where;
+          if (st.length) break;
+        }
+        if (st.length) {
+          const [first, second] = st;
+          const alts = first.best.slice(1).flatMap((w, i) => [second?.best[i], w]).filter((w): w is WineEntry => !!w);
+          if (second && second.best.length > first.best.length - 1) alts.push(...second.best.slice(first.best.length - 1));
+          out.push({ role: "star", kind: first.id, wine: first.best[0], alts, why: [], local: true, tier: -1,
+            star: { place: at ? at.name : local, kinds: st.map((k) => KINDS.find((x) => x.id === k.id)?.name ?? k.id) } });
+        }
+      }
       if (alive) setCards(out);
     })();
     return () => { alive = false; };
@@ -460,6 +485,10 @@ export function Sommelier() {
               return (
                 <article key={c.role} className={`somm-card ${c.role}`}>
                   <span className="eyebrow">{asked ? tr("What you asked for") : tr(ROLE[c.role])}</span>
+                  {/* the local star says what the place is known for first, then names the bottle */}
+                  {c.star && <p className="somm-quote" style={{ margin: 0 }}>{tr("In {place}, you have to try {kinds}. The one to seek out:", {
+                    place: c.star.place === w.country ? countryName(c.star.place) : tr(c.star.place),
+                    kinds: c.star.kinds.map((k) => tr(k)).join(tr(" and ")) })}</p>}
                   <Link to={`/wine/${encodeURIComponent(w.key)}`} className="stack gap-2" style={{ textDecoration: "none", color: "inherit" }}>
                     <span className="row gap-8" style={{ alignItems: "baseline" }}><span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: 9, flexShrink: 0, background: colourDot(w.type) }} /><b><bdi>{w.winery}</bdi></b><span className="gold" aria-hidden="true" style={{ marginInlineStart: "auto", alignSelf: "center" }}><ChevronIcon /></span></span>
                     <span><bdi>{w.name}</bdi></span>
@@ -490,7 +519,8 @@ export function Sommelier() {
                       ? tr("{what} is at home in {there}, next door.", { what, there })
                       : tr("{what} is at home in {there}: worth seeking out.", { what, there })}</span>;
                   })()}
-                  <p className={c.role === "insists" ? "somm-quote" : "small"} style={{ margin: 0 }}>{c.why.map((x) => tr(x)).join(" ")}</p>
+                  {!c.star && <p className={c.role === "insists" ? "somm-quote" : "small"} style={{ margin: 0 }}>{c.why.map((x) => tr(x)).join(" ")}</p>}
+                  {c.star && w.q && <span className="somm-rated">★ {tr("Rated {score} of 5 by wine lovers", { score: (w.q / 100).toFixed(1) })}</span>}
                   <span className="tiny muted">{[tr("Serve at {temp}", { temp: ltr(s.temp.c) }), s.decantShort,
                     season === "summer" && w.type === "Red" ? tr("on a hot day, 15 minutes in the fridge first") : ""].filter(Boolean).join(" · ")}</span>
                   {/* two buttons the same size, then the two softer choices on one line */}

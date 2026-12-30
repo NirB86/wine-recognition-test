@@ -24,6 +24,8 @@ export interface WineEntry {
   elaborate?: string;
   /** How well known (0-15, from its number of ratings in X-Wines): settles near ties. */
   pop?: number;
+  /** How highly wine drinkers rate it: mean X-Wines rating x 100 (465 = 4.65 of 5); absent with few ratings. */
+  q?: number;
 }
 
 export interface SearchOptions {
