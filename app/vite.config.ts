@@ -92,7 +92,7 @@ export default defineConfig({
         importScripts: ["push-sw.js"], // bottle reminders: lib/push.ts
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024, // the world map's country outlines
         // The on-device text reader is big and only needed without Claude: cached when first used.
-        globIgnores: ["ocr/**", "bottle-model/**", "paddle/**"],
+        globIgnores: ["ocr/**", "bottle-model/**", "paddle/**", "splash/**"],
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
           // The 100K-wine list: cached after the first load so search works offline.
