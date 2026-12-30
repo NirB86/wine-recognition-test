@@ -15,8 +15,24 @@
     <!-- The Corkino screen while the app starts, and while a new version loads (src/main.tsx). -->
     <div id="splash" role="status" aria-label="Corkino" style="position:fixed;inset:0;z-index:100;background:#123C30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .3s">
       <div class="sp-stage" aria-hidden="true">
-        <svg class="sp-bottle" width="130" height="300" viewBox="0 0 130 330"><path d="M45 0h40v90c0 22 37 28 37 66v160q0 10-10 10H18q-10 0-10-10V156c0-38 37-44 37-66z" fill="#4E8C74"/><rect x="43" y="0" width="44" height="56" rx="4" fill="#7B1E2E"/><path d="M24 176v128" stroke="#fff" stroke-opacity=".3" stroke-width="7" stroke-linecap="round"/><rect x="20" y="196" width="90" height="82" rx="4" fill="#F6D9D1"/><path d="M38 220h54M46 236h38M52 252h26" stroke="#7B1E2E" stroke-width="3" stroke-linecap="round"/></svg>
-        <svg class="sp-cork" width="60" height="85" viewBox="0 0 120 170"><rect x="22" y="10" width="76" height="150" rx="18" fill="#D4A574"/><path d="M34 32h18M68 32h18M34 146h22M70 146h16" stroke="#B98552" stroke-width="5" stroke-linecap="round"/><path d="M40 70h12" stroke="#17221E" stroke-width="5" stroke-linecap="round"/><circle cx="76" cy="70" r="6" fill="#17221E"/><path d="M48 84c7 7 17 7 24 0" fill="none" stroke="#17221E" stroke-width="5" stroke-linecap="round"/><path d="M60 116l-20-12v24zM60 116l20-12v24z" fill="#7B1E2E"/><circle cx="60" cy="116" r="6" fill="#7B1E2E"/></svg>
+        <svg class="sp-bottle" width="130" height="300" viewBox="0 0 130 330">
+          <defs>
+            <linearGradient id="sp-glass" x1="0" x2="1"><stop offset="0" stop-color="#14200F"/><stop offset=".28" stop-color="#3F5A2C"/><stop offset=".5" stop-color="#2C4320"/><stop offset="1" stop-color="#101A0C"/></linearGradient>
+            <linearGradient id="sp-foil" x1="0" x2="1"><stop offset="0" stop-color="#5A1420"/><stop offset=".35" stop-color="#A8384A"/><stop offset="1" stop-color="#4A0F1A"/></linearGradient>
+          </defs>
+          <path d="M45 0h40v90c0 22 37 28 37 66v160q0 10-10 10H18q-10 0-10-10V156c0-38 37-44 37-66z" fill="url(#sp-glass)" stroke="#9DB88A" stroke-opacity=".45" stroke-width="2"/>
+          <path d="M43 4h44v62H43z" fill="url(#sp-foil)"/><path d="M43 58h44" stroke="#3A0B14" stroke-width="2"/>
+          <path d="M22 170c0-14 8-22 16-27" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="5" stroke-linecap="round"/>
+          <path d="M22 186v116" stroke="#fff" stroke-opacity=".22" stroke-width="6" stroke-linecap="round"/>
+          <rect x="20" y="192" width="90" height="90" rx="3" fill="#F3E9D8"/><rect x="25" y="197" width="80" height="80" rx="2" fill="none" stroke="#7B1E2E" stroke-width="1.5"/>
+          <text x="65" y="230" text-anchor="middle" font-family="Manrope,system-ui,sans-serif" font-weight="800" font-size="15" fill="#123C30">corkino</text>
+          <path d="M44 244h42M50 256h30" stroke="#7B1E2E" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+        <svg class="sp-spray" width="80" height="40" viewBox="0 0 80 40"><path d="M40 34V14M28 32l-10-14M52 32l10-14M20 36H6M60 36h14" stroke="#F3E9D8" stroke-width="3" stroke-linecap="round"/></svg>
+        <div class="sp-cork">
+          <svg class="sp-face sp-sleep" viewBox="0 0 120 170"><rect x="22" y="10" width="76" height="150" rx="18" fill="#D4A574"/><path d="M34 32h18M68 32h18M34 146h22M70 146h16" stroke="#B98552" stroke-width="5" stroke-linecap="round"/><path d="M39 71c4 4 10 4 14 0M69 71c4 4 10 4 14 0" fill="none" stroke="#17221E" stroke-width="4.5" stroke-linecap="round"/><path d="M54 88h12" stroke="#17221E" stroke-width="5" stroke-linecap="round"/><path d="M60 116l-20-12v24zM60 116l20-12v24z" fill="#7B1E2E"/><circle cx="60" cy="116" r="6" fill="#7B1E2E"/></svg>
+          <svg class="sp-face sp-happy" viewBox="0 0 120 170"><rect x="22" y="10" width="76" height="150" rx="18" fill="#D4A574"/><path d="M34 32h18M68 32h18M34 146h22M70 146h16" stroke="#B98552" stroke-width="5" stroke-linecap="round"/><circle cx="46" cy="70" r="6" fill="#17221E"/><circle cx="76" cy="70" r="6" fill="#17221E"/><path d="M48 84c7 7 17 7 24 0" fill="none" stroke="#17221E" stroke-width="5" stroke-linecap="round"/><path d="M60 116l-20-12v24zM60 116l20-12v24z" fill="#7B1E2E"/><circle cx="60" cy="116" r="6" fill="#7B1E2E"/></svg>
+        </div>
       </div>
       <span style="font:800 44px Manrope,system-ui,sans-serif;color:#fff;letter-spacing:-0.02em">corkin<span style="color:#C8576E">o</span></span>
       <span id="splash-tag" style="font:600 16px Manrope,system-ui,sans-serif;color:#E9DCCF;margin-top:-10px">Your pocket sommelier</span>
@@ -30,13 +46,19 @@
       <span id="splash-msg" style="font:400 16px Manrope,system-ui,sans-serif;color:#E9DCCF;min-height:22px"></span>
     </div>
     <style>
-      /* The mascot pops out of the bottle, as in components/CorkLoader.tsx */
-      .sp-stage{position:relative;width:130px;height:210px;margin-bottom:6px}
-      .sp-bottle{position:absolute;left:25px;bottom:0;width:80px;height:185px;transform-origin:50% 100%;animation:sp-wobble 1.6s ease-in-out infinite}
-      .sp-cork{position:absolute;left:47px;top:-6px;width:36px;height:51px;animation:sp-pop 1.6s ease-in-out infinite}
-      @keyframes sp-wobble{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-3deg)}80%{transform:rotate(3deg)}}
-      @keyframes sp-pop{0%,40%{transform:translateY(0) rotate(0)}65%{transform:translateY(-34px) rotate(-18deg)}100%{transform:translateY(0) rotate(0)}}
-      @media (prefers-reduced-motion:reduce){.sp-bottle,.sp-cork{animation:none}}
+      /* Corki dozes in the bottle; the bottle shakes, the cork pops and Corki floats above it, happy (3 s, then bobs) */
+      .sp-stage{position:relative;width:130px;height:280px;margin-bottom:6px}
+      .sp-bottle{position:absolute;z-index:1;left:25px;bottom:0;width:80px;height:185px;transform-origin:50% 100%;animation:sp-shake 1.7s ease-in-out both}
+      .sp-cork{position:absolute;z-index:0;left:50px;top:72px;width:30px;height:43px;animation:sp-pop 1.1s 1.6s cubic-bezier(.2,.9,.3,1.2) both,sp-bob 1.4s 2.7s ease-in-out infinite}
+      .sp-face{position:absolute;inset:0;width:100%;height:100%}
+      .sp-happy{opacity:0;animation:sp-in .15s 1.65s both}.sp-sleep{animation:sp-out .15s 1.65s both}
+      .sp-spray{position:absolute;z-index:2;left:25px;top:56px;opacity:0;animation:sp-burst .6s 1.65s ease-out both}
+      @keyframes sp-shake{0%,45%{transform:rotate(0)}55%{transform:rotate(-4deg)}65%{transform:rotate(4deg)}75%{transform:rotate(-5deg)}85%{transform:rotate(5deg)}100%{transform:rotate(0)}}
+      @keyframes sp-pop{0%{transform:translateY(0) rotate(0)}55%{transform:translateY(-86px) rotate(-200deg)}100%{transform:translateY(-68px) rotate(-360deg)}}
+      @keyframes sp-bob{0%,100%{transform:translateY(-68px) rotate(-360deg)}50%{transform:translateY(-76px) rotate(-356deg)}}
+      @keyframes sp-in{to{opacity:1}}@keyframes sp-out{to{opacity:0}}
+      @keyframes sp-burst{0%{opacity:0;transform:scale(.4)}30%{opacity:1}100%{opacity:0;transform:scale(1.3)}}
+      @media (prefers-reduced-motion:reduce){.sp-bottle,.sp-cork,.sp-spray{animation:none}.sp-cork{transform:translateY(-68px)}.sp-happy{opacity:1;animation:none}.sp-sleep{opacity:0;animation:none}}
       #splash.gone{opacity:0;pointer-events:none}
     </style>
     <script type="module" src="/src/main.tsx"></script>
