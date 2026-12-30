@@ -1,7 +1,7 @@
-// The cork loader (Corkino): a corkscrew opens the bottle, as on the start screen, while the sommelier picks, with a
+// The cork loader (Corkino): Corki on the corkscrew, on the page itself, while the sommelier picks, with a
 // light line that changes every few seconds. Still for people who turn motion off.
 import { useEffect, useState } from "react";
-import { CORK_SCENE } from "./corkScene";
+import { CORKI_LOADER } from "./corkScene";
 import { tk, tr } from "../lib/i18n";
 
 const LINES = [
@@ -20,7 +20,7 @@ export function CorkLoader() {
   }, []);
   return (
     <div className="cork-loader" role="status" aria-live="polite">
-      <div className="cl-scene" aria-hidden="true" dangerouslySetInnerHTML={{ __html: CORK_SCENE }} />
+      <div className="cl-scene" aria-hidden="true" dangerouslySetInnerHTML={{ __html: CORKI_LOADER }} />
       <h2>{tr("Hold my glass…")}</h2>
       <p>{tr(LINES[n])}</p>
     </div>

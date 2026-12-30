@@ -907,17 +907,23 @@ h1.display { font-size: 28px !important; line-height: 1.15 !important; }
 .start-head h2 { font-family: var(--sans); font-size: 16px; font-weight: 800; }
 
 /* The cork loader */
-.cork-loader { position: fixed; inset: 0; z-index: 40; background: #123C30; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 24px; }
-.cork-loader h2 { font-size: 28px; font-weight: 800; margin: 0; }
-.cork-loader p { color: var(--on-green); margin: 0; min-height: 2.9em; }
-.cl-stage { position: relative; width: 200px; height: 330px; margin-top: 40px; }
-.cl-bottle { position: absolute; left: 35px; bottom: 0; width: 130px; height: 300px; transform-origin: 50% 100%; animation: cl-wobble 1.6s ease-in-out infinite; }
-.cl-cork { position: absolute; left: 70px; top: -22px; animation: cl-pop 1.6s ease-in-out infinite; }
-.cl-pop { position: absolute; right: 0; top: 0; padding: 4px 12px; border-radius: 20px; background: var(--rose); color: var(--text); font-weight: 800; transform: rotate(8deg); animation: cl-word 1.6s ease-in-out infinite; }
-@keyframes cl-wobble { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-3deg); } 80% { transform: rotate(3deg); } }
-@keyframes cl-pop { 0%, 40% { transform: translateY(0) rotate(0); } 65% { transform: translateY(-50px) rotate(-18deg); } 100% { transform: translateY(0) rotate(0); } }
-@keyframes cl-word { 0%, 50% { opacity: 0; transform: scale(.6) rotate(8deg); } 65%, 85% { opacity: 1; transform: scale(1) rotate(8deg); } 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .cl-bottle, .cl-cork, .cl-pop { animation: none; } .cl-pop { opacity: 1; } }
+.cork-loader { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 28px 16px 12px; color: var(--text); }
+.cork-loader h2 { font-size: 16px; font-weight: 800; margin: 0; }
+.cork-loader p { color: var(--muted); margin: 0; min-height: 2.9em; font-size: 14px; }
+.cl-corki { overflow: visible; }
+.cl-corki g { transform-box: view-box; }
+.cl-handle { transform-box: fill-box !important; transform-origin: 50% 50%; animation: cl-twist 2.4s ease-in-out infinite; }
+.cl-hop { animation: cl-hop 2.4s ease-in-out infinite; }
+.cl-f { opacity: 0; } .cl-f0 { animation: cl-f0 2.4s step-end infinite; } .cl-f1 { animation: cl-f1 2.4s step-end infinite; } .cl-f2 { animation: cl-f2 2.4s step-end infinite; } .cl-f3 { animation: cl-f3 2.4s step-end infinite; }
+.cl-shadow { animation: cl-shadow 2.4s ease-in-out infinite; transform-box: fill-box !important; transform-origin: 50% 50%; }
+@keyframes cl-twist { 0%, 100% { transform: scaleX(1); } 10%, 35%, 60%, 85% { transform: scaleX(.25); } 20%, 45%, 70%, 95% { transform: scaleX(1); } }
+@keyframes cl-hop { 0%, 18%, 25%, 43%, 50%, 68%, 75%, 93%, 100% { transform: translateY(0); } 21%, 46%, 71%, 96% { transform: translateY(-10px); } }
+@keyframes cl-shadow { 0%, 18%, 25%, 43%, 50%, 68%, 75%, 93%, 100% { transform: scaleX(1); } 21%, 46%, 71%, 96% { transform: scaleX(.75); } }
+@keyframes cl-f0 { 0% { opacity: 1; } 22%, 100% { opacity: 0; } }
+@keyframes cl-f1 { 0% { opacity: 0; } 22% { opacity: 1; } 47%, 100% { opacity: 0; } }
+@keyframes cl-f2 { 0% { opacity: 0; } 47% { opacity: 1; } 72%, 100% { opacity: 0; } }
+@keyframes cl-f3 { 0% { opacity: 0; } 72% { opacity: 1; } 97%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cl-handle, .cl-hop, .cl-shadow, .cl-f { animation: none !important; } .cl-f3 { opacity: 1; } }
 
 /* Fun moments (components/Moments.tsx) */
 .moment { flex-shrink: 0; overflow: visible; }
@@ -1012,3 +1018,11 @@ html, body { overscroll-behavior-y: contain; }
    instead of floating over the page (iPhone keeps fixed bars where the page was). */
 body:has(:is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), textarea, select):focus) :is(.nav, .feedback-tab) { display: none; }
 .somm-gps { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+
+/* a sommelier's pick: two buttons the same size, then "another" and "not for me" on one line */
+.somm-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; } /* side by side, or one above the other when they don't fit */
+.somm-actions .btn { width: 100%; justify-content: center; text-align: center; font-size: 14px; padding-inline: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.somm-more { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.somm-ask { border: 1.5px dashed var(--border); border-radius: 18px; padding: 14px 16px; }
+.somm-ask-head { all: unset; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; }
+.somm-ask-head:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; border-radius: 8px; }

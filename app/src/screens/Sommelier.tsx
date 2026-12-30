@@ -9,6 +9,7 @@ import { TopActions } from "../components/TopActions";
 import { SavedBanner } from "../components/SavedBanner";
 import { UnsavedScan } from "../components/UnsavedScan";
 import { CameraIcon, ChevronIcon, SearchIcon } from "../components/Icons";
+import { TypeAhead } from "../components/TypeAhead";
 import { HomeExtras } from "./Start";
 import { TonightButton } from "../components/Tonight";
 import { Moment, MomentToast, type MomentKind } from "../components/Moments";
@@ -104,6 +105,12 @@ export function Sommelier() {
   const guess = useMemo(() => { const g = zoneCountry(); return g && countries.includes(g) ? g : null; }, [countries]);
   const [wineCountries, setWineCountries] = useState<Set<string> | null>(null);
   const [cards, setCards] = useState<Card[] | null>(null);
+  // "Something else?": a colour, a country the wine is from, a grape. Set, the sommelier picks only those.
+  const [askType, setAskType] = useState<string | null>(null);
+  const [askFrom, setAskFrom] = useState("");
+  const [askGrape, setAskGrape] = useState("");
+  const [openAsk, setOpenAsk] = useState(false);
+  const [grapes, setGrapes] = useState<string[]>([]);
   const [turn, setTurn] = useState<Record<string, number>>({});
   // "not for me": kept on the phone (counts per kind), and hidden from this answer at once
   const [noes, setNoes] = useState<Record<string, number>>(() => noList());
@@ -139,10 +146,14 @@ export function Sommelier() {
   const [shops, setShops] = useState<Set<string>>(new Set());
   useEffect(() => {
     if (!ready) return;
-    search.facets().then((f) => { setCountries(f.countries); setWineCountries(new Set(f.wineCountries)); });
+    search.facets().then((f) => { setCountries(f.countries); setWineCountries(new Set(f.wineCountries)); setGrapes(f.grapes); });
     search.shopWineries().then((w) => setShops(new Set(w)));
   }, [ready]);
 
+  // what was typed counts once it names a country or grape of the list
+  const from = countries.find((c) => norm(c) === norm(askFrom) || norm(countryName(c)) === norm(askFrom)) ?? "";
+  const grape = grapes.find((g) => norm(g) === norm(askGrape)) ?? "";
+  const asked = !!(askType || from || grape);
   useEffect(() => {
     if (!done || !ready || !rated) return setCards(null);
     let alive = true;
@@ -152,6 +163,21 @@ export function Sommelier() {
     const skip = new Set((real ?? []).map((x) => x.key));
     // a place that makes little wine: every pick from its kind's classic home in the world
     const local = country && wineCountries?.has(country) ? country : "";
+    if (asked) {
+      // asked for something: three wines of it, the best known first, three different producers
+      (async () => {
+        const res = await search.criteria({ type: askType ?? undefined, grape: grape || undefined, country: from || undefined, n: 60 });
+        const seen = new Set<string>();
+        const ok = res.results.filter((w) => !skip.has(w.key) && w.name && w.winery && (!grape || norm(w.grapes?.[0] ?? "") === norm(grape)));
+        const firsts = ok.filter((w) => !seen.has(w.winery) && seen.add(w.winery)).slice(0, 3);
+        const kind = grape ? KINDS.find((k) => norm(k.grape ?? "") === norm(grape) && (!askType || k.type === askType)) : undefined;
+        const roles: Card["role"][] = ["you", "insists", "classic"];
+        const out: Card[] = firsts.map((w, i) => ({ role: roles[i], kind: kind?.id ?? `asked-${i}`, wine: w, why: kind ? classicWhy(kind, a) : [],
+          local: !!from && from === country, tier: 3, alts: ok.filter((x) => x.key !== w.key && !firsts.includes(x)).slice(i * 5, i * 5 + 5) }));
+        if (alive) setCards(out);
+      })();
+      return () => { alive = false; };
+    }
     (async () => {
       const used = new Set<string>(), usedKinds = new Set<string>(), usedWineries = new Set<string>();
       // Where to look, nearest first. Each kind of wine has home areas in a country (lib/areas HOMES):
@@ -220,9 +246,9 @@ export function Sommelier() {
       if (alive) setCards(out);
     })();
     return () => { alive = false; };
-  }, [done, ready, rated, real, occasion, food, taste, country, area, season, shops, noes, hidden, wineCountries]);
+  }, [done, ready, rated, real, occasion, food, taste, country, area, season, shops, noes, hidden, wineCountries, asked, askType, from, grape]);
 
-  const reset = () => { scrolled.current = false; scrollTo({ top: 0 }); setOccasion(null); setFood(null); setDish(""); setTaste(null); setTurn({}); setHidden(new Set()); };
+  const reset = () => { scrolled.current = false; scrollTo({ top: 0 }); setOccasion(null); setFood(null); setDish(""); setTaste(null); setTurn({}); setHidden(new Set()); setAskType(null); setAskFrom(""); setAskGrape(""); setOpenAsk(false); };
   // An answer shrinks its question and the next one slides up under the finger: ignore a second tap that
   // lands within a moment, so a quick double tap can't answer the next question by accident.
   const lastTap = useRef(0);
@@ -383,7 +409,7 @@ export function Sommelier() {
         {!done && <HomeExtras />}
         {done && (cards === null || popping) && <CorkLoader />}
         {moment && <MomentToast kind={moment.kind} text={moment.text} onDone={() => setMoment(null)} />}
-        {done && cards !== null && (
+        {done && cards !== null && !popping && (
           <section className="stack gap-12" aria-live="polite" ref={(el) => { if (el && !scrolled.current) { scrolled.current = true; el.scrollIntoView({ behavior: "smooth", block: "start" }); } }}>
             {cards.length > 0 && <div className="say"><span className="say-face" aria-hidden="true"><Cork size={36} /></span><p>{tr("Here's what I'd pour. Tap a wine to see more.")}</p></div>}
             {season && <p className="small muted" style={{ margin: 0 }}>{season === "summer"
@@ -403,7 +429,29 @@ export function Sommelier() {
                 </Link>
               );
             })()}
-            {cards.length === 0 && <p className="small">{tr("No wine found for this. Try another answer.")}</p>}
+            <section className="somm-ask stack gap-10" aria-labelledby="h-ask">
+              <button className="somm-ask-head" aria-expanded={openAsk || asked} onClick={() => setOpenAsk((o) => !o)}>
+                <span className="stack gap-2" style={{ textAlign: "start" }}>
+                  <b id="h-ask">{tr("Something else?")}</b>
+                  <span className="small muted">{asked ? [askType ? tr(askType) : "", grape, from ? countryName(from) : ""].filter(Boolean).join(" · ") : tr("A colour, a country, a grape: tell the sommelier")}</span>
+                </span>
+                <span aria-hidden="true" className="gold" style={{ transform: openAsk || asked ? "rotate(90deg)" : "none", display: "inline-flex" }}><ChevronIcon /></span>
+              </button>
+              {(openAsk || asked) && <>
+                <div className="qgrid" role="group" aria-label={tr("Colour")}>
+                  {["Red", "White", "Rosé", "Sparkling"].map((t) => (
+                    <button key={t} className={`qopt${askType === t ? " on" : ""}`} aria-pressed={askType === t} onClick={() => setAskType(askType === t ? null : t)}>
+                      <span aria-hidden="true" style={{ display: "inline-block", width: 10, height: 10, borderRadius: 10, marginInlineEnd: 8, background: colourDot(t) }} />{tr(t)}
+                    </button>
+                  ))}
+                </div>
+                <TypeAhead label={tr("From a country")} field="country" value={askFrom} onChange={setAskFrom} placeholder={tr("e.g. Spain")} />
+                <TypeAhead label={tr("A grape")} field="grape" value={askGrape} onChange={setAskGrape} placeholder={tr("e.g. Tempranillo")} />
+                {(askFrom && !from) || (askGrape && !grape) ? <span className="tiny muted">{tr("Pick one from the suggestions.")}</span> : null}
+                {asked && <button className="somm-next" onClick={() => { setAskType(null); setAskFrom(""); setAskGrape(""); setOpenAsk(false); }}>{tr("Back to the sommelier's own picks")}</button>}
+              </>}
+            </section>
+            {cards.length === 0 && <p className="small">{asked ? tr("No wine of that kind in the list. Try fewer wishes.") : tr("No wine found for this. Try another answer.")}</p>}
             {cards.map((c) => {
               const n = turn[c.role] ?? 0;
               const list = [c.wine, ...c.alts];
@@ -411,7 +459,7 @@ export function Sommelier() {
               const s = serving({ type: w.type, grapes: w.grapes ?? [], name: w.name, region: w.region });
               return (
                 <article key={c.role} className={`somm-card ${c.role}`}>
-                  <span className="eyebrow">{tr(ROLE[c.role])}</span>
+                  <span className="eyebrow">{asked ? tr("What you asked for") : tr(ROLE[c.role])}</span>
                   <Link to={`/wine/${encodeURIComponent(w.key)}`} className="stack gap-2" style={{ textDecoration: "none", color: "inherit" }}>
                     <span className="row gap-8" style={{ alignItems: "baseline" }}><span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: 9, flexShrink: 0, background: colourDot(w.type) }} /><b><bdi>{w.winery}</bdi></b><span className="gold" aria-hidden="true" style={{ marginInlineStart: "auto", alignSelf: "center" }}><ChevronIcon /></span></span>
                     <span><bdi>{w.name}</bdi></span>
@@ -446,13 +494,16 @@ export function Sommelier() {
                   {country === "Israel" && shops.has(w.winery) && <span className="somm-badge">{tr("This producer is in Israeli supermarkets")}</span>}
                   <span className="tiny muted">{[tr("Serve at {temp}", { temp: ltr(s.temp.c) }), s.decantShort,
                     season === "summer" && w.type === "Red" ? tr("on a hot day, 15 minutes in the fridge first") : ""].filter(Boolean).join(" · ")}</span>
-                  {/* the whole wine page, as after a scan: taste, food, serving, where it's from, your notes */}
-                  <Link className="small gold" to={`/wine/${encodeURIComponent(w.key)}`} style={{ fontWeight: 600 }}>{tr("All about this wine")} ›</Link>
-                  <div className="row gap-12" style={{ alignItems: "center", flexWrap: "wrap" }}>
+                  {/* two buttons the same size, then the two softer choices on one line */}
+                  <div className="somm-actions">
                     {mine?.want.has(w.key)
-                      ? <Link className="small gold" to="/wines?tab=want" style={{ fontWeight: 600 }}>{tr("✓ On your Want to try list")}</Link>
-                      : <button className="btn small" onClick={async () => { await ensureWine(w); await ensureVintage(w.key, 0, { want: true, recommendedBy: tr("The sommelier") }); gotIt(w.key); setMoment({ kind: "cheers", text: tr("Cheers! It's on your shopping list.") }); }}>{tr("I'll get this one")}</button>}
-                    {list.length > 1 && <button className="somm-next" onClick={() => setTurn((t) => ({ ...t, [c.role]: n + 1 }))}>{tr("Another wine like this")}</button>}
+                      ? <Link className="btn small" to="/wines?tab=want">{tr("✓ On your list")}</Link>
+                      : <button className="btn small primary" onClick={async () => { await ensureWine(w); await ensureVintage(w.key, 0, { want: true, recommendedBy: tr("The sommelier") }); gotIt(w.key); setMoment({ kind: "cheers", text: tr("Cheers! It's on your shopping list.") }); }}>{tr("I'll get this one")}</button>}
+                    {/* the whole wine page, as after a scan: taste, food, serving, where it's from, your notes */}
+                    <Link className="btn small" to={`/wine/${encodeURIComponent(w.key)}`}>{tr("Wine details")}</Link>
+                  </div>
+                  <div className="somm-more">
+                    {list.length > 1 ? <button className="somm-next" onClick={() => setTurn((t) => ({ ...t, [c.role]: n + 1 }))}>{tr("Another wine like this")}</button> : <span />}
                     <button className="somm-next muted" onClick={() => { setMoment({ kind: "sulk", text: tr("Noted. I won't bring it up again.") }); sayNo(c.kind); setNoes(noList()); setHidden((h) => new Set(h).add(c.kind)); setTurn((t) => ({ ...t, [c.role]: 0 })); }}>{tr("Not for me")}</button>
                   </div>
                 </article>
