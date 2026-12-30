@@ -963,7 +963,7 @@ const d: Record<string, string> = {
   "One moment…": "רגע…",
   "One more": "עוד אחד",
   "One more glass?": "עוד כוס אחת?",
-  "One that's usually more affordable": "אחד שבדרך כלל זול יותר",
+  "One that's usually more affordable": "בדרך כלל זול יותר",
   "Only friends you accepted. Never where, with whom, or your photos.": "רק חברים שאישרתם. אף פעם לא איפה, עם מי או התמונות שלכם.",
   "Only on this device: sign in to back up": "שמור רק במכשיר הזה: התחברו כדי לגבות",
   "Only one kind of glass at home?": "יש לכם בבית רק סוג אחד של כוסות?",
