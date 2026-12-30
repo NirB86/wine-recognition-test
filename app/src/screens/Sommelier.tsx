@@ -8,7 +8,7 @@ import { Cork, Wordmark } from "../components/Logo";
 import { TopActions } from "../components/TopActions";
 import { SavedBanner } from "../components/SavedBanner";
 import { UnsavedScan } from "../components/UnsavedScan";
-import { CameraIcon, SearchIcon } from "../components/Icons";
+import { CameraIcon, ChevronIcon, SearchIcon } from "../components/Icons";
 import { HomeExtras } from "./Start";
 import { TonightButton } from "../components/Tonight";
 import { Moment, MomentToast, type MomentKind } from "../components/Moments";
@@ -25,6 +25,7 @@ import { db, ensureVintage, ensureWine } from "../lib/db";
 import { useCollection } from "./Collection";
 import { HowWasIt } from "../components/HowWasIt";
 import { areaById, areaOf, areasIn, globalHome, homesOf } from "../lib/areas";
+import { locate, LocateError } from "../lib/locate";
 import { clearNo, gotIt, keepLast, lastAnswers, noList, sayNo, undoNo } from "../lib/sommMemory";
 import { FOODS, KINDS, OCCASIONS, TASTES, cellarScore, classicWhy, dishOf, fromHome, triedKinds, recommend, seasonOf, youWhy, type Answers, type Occasion, type Taste } from "../lib/sommelier";
 
@@ -98,6 +99,8 @@ export function Sommelier() {
   const areas = areasIn(country);
   const myArea = area ? areaById(area) : undefined;
   const [countries, setCountries] = useState<string[]>([]);
+  // "Use my location": idle, looking, or why it didn't work
+  const [gps, setGps] = useState<"idle" | "busy" | "denied" | "failed">("idle");
   const guess = useMemo(() => { const g = zoneCountry(); return g && countries.includes(g) ? g : null; }, [countries]);
   const [wineCountries, setWineCountries] = useState<Set<string> | null>(null);
   const [cards, setCards] = useState<Card[] | null>(null);
@@ -257,8 +260,9 @@ export function Sommelier() {
         <HowWasIt />
         {!done && (() => {
           // a short guided path: say how many taps, and which one this is
-          const all = [true, areas.length > 0, true, true, !knowsTaste].filter(Boolean).length;
-          const n = [where !== null, areas.length > 0 && area !== null, !!occasion, !!food].filter(Boolean).length + 1;
+          // "Where in Spain?" belongs to "Where are you?", so the count stays the same whichever country
+          const all = [true, true, true, !knowsTaste].filter(Boolean).length;
+          const n = [where !== null && (areas.length === 0 || area !== null), !!occasion, !!food].filter(Boolean).length + 1;
           return (
             <div className="somm-steps" aria-live="polite">
               <span className="somm-steps-dots" aria-hidden="true">{Array.from({ length: all }, (_, i) => <i key={i} className={i < n ? "on" : ""} />)}</span>
@@ -276,7 +280,21 @@ export function Sommelier() {
                 <span className="tiny muted" style={{ textAlign: "center" }}>{tr("Guessed from your phone's time zone")}</span>
               </div>
             )}
-            <input id="somm-country" className="input" dir="auto" autoComplete="off" value={typed} placeholder={guess ? tr("Somewhere else? Type a country") : tr("Type your country")}
+            <button className="btn somm-gps" disabled={gps === "busy"} onClick={async () => {
+              setGps("busy");
+              try {
+                const at = await locate([...new Set([...countries, ...ELSEWHERE])]);
+                setWhere(at.country); store.set(COUNTRY_KEY, at.country); setTyped("");
+                if (at.area) { setAreaState(at.area); store.set(AREA_KEY, `${at.country}|${at.area}`); } else setAreaState(null);
+                setGps("idle");
+              } catch (e) { setGps(e instanceof LocateError && e.message === "denied" ? "denied" : "failed"); }
+            }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /><circle cx="12" cy="12" r="8" /></svg>
+              {gps === "busy" ? tr("Finding where you are…") : tr("Use my location")}
+            </button>
+            {gps === "denied" && <span className="tiny muted" role="status">{tr("Location is off for Corkino. Pick your country instead, or allow it in the phone's settings.")}</span>}
+            {gps === "failed" && <span className="tiny muted" role="status">{tr("Couldn't find where you are. Pick your country instead.")}</span>}
+            <input id="somm-country" className="input" dir="auto" autoComplete="off" name="somm-country-search" type="search" enterKeyHint="search" autoCorrect="off" value={typed} placeholder={guess ? tr("Somewhere else? Type a country") : tr("Type your country")}
               aria-label={tr("Where are you?")} onChange={(e) => setTyped(e.target.value)} />
             {(() => {
               const q = norm(typed);
@@ -381,6 +399,7 @@ export function Sommelier() {
                   <span className="eyebrow">{tr("In your cellar already")}</span>
                   <b><bdi>{best.i.w.winery}</bdi> · <bdi>{best.i.w.name}</bdi></b>
                   <span className="small">{tr("It goes with this, no need to buy. Or pick one of these:")}</span>
+                  <span className="small" style={{ fontWeight: 600, textDecoration: "underline" }}>{tr("All about this wine")} ›</span>
                 </Link>
               );
             })()}
@@ -394,7 +413,7 @@ export function Sommelier() {
                 <article key={c.role} className={`somm-card ${c.role}`}>
                   <span className="eyebrow">{tr(ROLE[c.role])}</span>
                   <Link to={`/wine/${encodeURIComponent(w.key)}`} className="stack gap-2" style={{ textDecoration: "none", color: "inherit" }}>
-                    <span className="row gap-8" style={{ alignItems: "baseline" }}><span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: 9, flexShrink: 0, background: colourDot(w.type) }} /><b><bdi>{w.winery}</bdi></b></span>
+                    <span className="row gap-8" style={{ alignItems: "baseline" }}><span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: 9, flexShrink: 0, background: colourDot(w.type) }} /><b><bdi>{w.winery}</bdi></b><span className="gold" aria-hidden="true" style={{ marginInlineStart: "auto", alignSelf: "center" }}><ChevronIcon /></span></span>
                     <span><bdi>{w.name}</bdi></span>
                     <span className="tiny muted">{[(w.grapes ?? []).slice(0, 2).join(", "), w.region, countryName(w.country)].filter(Boolean).join(" · ")}</span>
                   </Link>
@@ -427,6 +446,8 @@ export function Sommelier() {
                   {country === "Israel" && shops.has(w.winery) && <span className="somm-badge">{tr("This producer is in Israeli supermarkets")}</span>}
                   <span className="tiny muted">{[tr("Serve at {temp}", { temp: ltr(s.temp.c) }), s.decantShort,
                     season === "summer" && w.type === "Red" ? tr("on a hot day, 15 minutes in the fridge first") : ""].filter(Boolean).join(" · ")}</span>
+                  {/* the whole wine page, as after a scan: taste, food, serving, where it's from, your notes */}
+                  <Link className="small gold" to={`/wine/${encodeURIComponent(w.key)}`} style={{ fontWeight: 600 }}>{tr("All about this wine")} ›</Link>
                   <div className="row gap-12" style={{ alignItems: "center", flexWrap: "wrap" }}>
                     {mine?.want.has(w.key)
                       ? <Link className="small gold" to="/wines?tab=want" style={{ fontWeight: 600 }}>{tr("✓ On your Want to try list")}</Link>
