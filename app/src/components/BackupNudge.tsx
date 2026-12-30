@@ -16,8 +16,16 @@ const daysAgo = (n: number) => new Date(Date.now() - n * 864e5).toISOString().sl
 
 /** Save the backup file, and remember when (Settings and the nudge both use this). */
 export async function saveBackup() {
-  download(await exportAll(), `cepage-${today()}.json`);
+  const blob = await exportAll(), name = `corkino-backup-${today()}.json`;
+  // On phones, the share sheet ("Save to Files") instead of a file preview that offers whatever app claims JSON
   try { localStorage.setItem(BACKUP_AT, today()); } catch { /* private mode */ }
+  const file = new File([blob], name, { type: "application/json" });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; } catch (e) {
+      if ((e as Error).name === "AbortError") return; // closed the sheet
+    }
+  }
+  download(blob, name);
 }
 
 /** Should the nudge show? Pure, for the tests. */

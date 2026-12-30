@@ -39,7 +39,7 @@ export function ScanLogBox() {
       {s.scans > 0 && (
         <div className="row gap-8" style={{ flexWrap: "wrap" }}>
           <button className="btn" onClick={copy}>{tr("Copy the scan log")}</button>
-          <button className="btn link small" onClick={() => download(csv(), `cepage-scans-${today()}.csv`)}>{tr("Save the scan log as a file")}</button>
+          <button className="btn link small" onClick={() => download(csv(), `corkino-scans-${today()}.csv`)}>{tr("Save the scan log as a file")}</button>
           <button className="btn link small" onClick={async () => {
             if (!confirm(tr("Clear the scan log? Your wines and tastings stay."))) return;
             await clearScanLog();
