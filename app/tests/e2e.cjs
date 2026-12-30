@@ -71,6 +71,7 @@ const typeSearch = async (text) => {
     await page.getByRole('link', { name: /Know the name\?/ }).waitFor(); await page.getByText(/Step 1 of \d/).waitFor();
     // three tabs: Sommelier (Home), My wines, Me
     for (const t of ['Sommelier', 'My wines', 'Me']) await page.locator('.nav').getByRole('link', { name: t, exact: true }).waitFor();
+    await page.locator('#splash').waitFor({ state: 'hidden' });
     await page.screenshot({ path: S + '00b-home-new.png' });
   });
 
@@ -79,6 +80,7 @@ const typeSearch = async (text) => {
     await page.getByRole('heading', { name: 'A practice glass' }).waitFor();
     await page.getByText('A playful way to taste and rate a wine').waitFor(); // the three steps sit at the top
     await page.getByRole('button', { name: 'Scan a bottle' }).waitFor();
+    await page.locator('#splash').waitFor({ state: 'hidden' }); // the Corkino start screen has gone
     await page.screenshot({ path: S + '01-home.png' });
     // swirl: circles on the glass show smells to look for, and the tip moves on to step 2
     const g = await page.locator('svg.wine-glass').boundingBox();

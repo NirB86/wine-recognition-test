@@ -9,13 +9,47 @@ import { registerSW } from "virtual:pwa-register";
 import { App } from "./App";
 import { startSync } from "./lib/sync";
 import { applyTextSize } from "./lib/textSize";
-import { startLang } from "./lib/i18n";
+import { startLang, tr } from "./lib/i18n";
 
-registerSW({ immediate: true });
+// The Corkino screen (index.html) stays while the app starts, and comes back while a new version loads:
+// each time the app opens or returns to the front it asks for a new version; when there is one, the
+// screen says so and the app reloads with it (registerType autoUpdate), instead of showing the old one.
+const splash = document.getElementById("splash");
+let updating = false;
+function hideSplash() {
+  if (updating || !splash) return;
+  splash.classList.add("gone");
+  setTimeout(() => { if (!updating) splash.style.display = "none"; }, 300);
+}
+function showUpdating() {
+  if (!navigator.serviceWorker?.controller || !splash) return; // the very first visit: nothing old to replace
+  updating = true;
+  splash.style.display = "flex";
+  splash.classList.remove("gone");
+  const msg = document.getElementById("splash-msg");
+  if (msg) msg.textContent = tr("Getting the new version…");
+  setTimeout(() => { updating = false; hideSplash(); }, 12000); // never stuck: carry on with this version
+}
+registerSW({
+  immediate: true,
+  onRegisteredSW(_url, r) {
+    if (!r) return;
+    r.addEventListener("updatefound", showUpdating);
+    if (r.installing) showUpdating();
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") r.update().catch(() => {});
+    });
+  },
+});
 applyTextSize();
 // Safari ignores user-scalable=no; stopping its pinch gesture keeps the page at its size.
 // (The map still zooms: it handles touches itself.)
 for (const g of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(g, (e) => e.preventDefault(), { passive: false });
 void startSync();
 // The language's words load first, so the first screen is already in it.
-startLang().finally(() => createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>));
+startLang().finally(() => {
+  createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
+  // Gone once the first screen is drawn, and not before half a second: a moment for Corkino, never a flicker.
+  // A new version found later brings it back (showUpdating).
+  requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(hideSplash, Math.max(0, 500 - performance.now()))));
+});
