@@ -1497,7 +1497,6 @@ const d: Record<string, string> = {
   "This one shows best at {temp}.": "Este luce mejor a {temp}.",
   "This one shows best at {temp}. Next time take it out of the fridge a little earlier, or warm the glass in your hands: too cold hides the fruit.": "Este luce mejor a {temp}. La próxima vez sácalo de la nevera un poco antes, o calienta la copa con las manos: demasiado frío oculta la fruta.",
   "This photo couldn't be sent to Claude. Try another, or type the name.": "No se pudo enviar esta foto a Claude. Prueba con otra o escribe el nombre.",
-  "This producer is in Israeli supermarkets": "Esta bodega se vende en supermercados de Israel",
   "This wine can't be edited here: only your private wines can.": "Este vino no se puede editar aquí: solo tus vinos propios.",
   "This wine isn't in our list yet. Add it in one tap: the details are filled in, and we'll recognise it the next time.": "Este vino aún no está en nuestra lista. Añádelo con un toque: los datos ya están rellenados y lo reconoceremos la próxima vez.",
   "Three wines to start with": "Tres vinos para empezar",

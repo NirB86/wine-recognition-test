@@ -1497,7 +1497,6 @@ const d: Record<string, string> = {
   "This one shows best at {temp}.": "היין הזה במיטבו ב-{temp}.",
   "This one shows best at {temp}. Next time take it out of the fridge a little earlier, or warm the glass in your hands: too cold hides the fruit.": "היין הזה במיטבו ב-{temp}. בפעם הבאה כדאי להוציא אותו מהמקרר קצת קודם, או לחמם את הכוס בידיים: קר מדי מסתיר את הפרי.",
   "This photo couldn't be sent to Claude. Try another, or type the name.": "לא ניתן לשלוח את התמונה ל-Claude. אפשר לנסות אחרת, או להקליד את השם.",
-  "This producer is in Israeli supermarkets": "היקב הזה נמכר בסופרמרקטים בישראל",
   "This wine can't be edited here: only your private wines can.": "אי אפשר לערוך כאן את היין הזה: אפשר לערוך רק יינות פרטיים שהוספתם.",
   "This wine isn't in our list yet. Add it in one tap: the details are filled in, and we'll recognise it the next time.": "היין הזה עוד לא ברשימה שלנו. הוסיפו אותו בהקשה אחת: הפרטים כבר מולאו, ובפעם הבאה נזהה אותו.",
   "Three wines to start with": "שלושה יינות להתחלה",

@@ -491,7 +491,6 @@ export function Sommelier() {
                       : tr("{what} is at home in {there}: worth seeking out.", { what, there })}</span>;
                   })()}
                   <p className={c.role === "insists" ? "somm-quote" : "small"} style={{ margin: 0 }}>{c.why.map((x) => tr(x)).join(" ")}</p>
-                  {country === "Israel" && shops.has(w.winery) && <span className="somm-badge">{tr("This producer is in Israeli supermarkets")}</span>}
                   <span className="tiny muted">{[tr("Serve at {temp}", { temp: ltr(s.temp.c) }), s.decantShort,
                     season === "summer" && w.type === "Red" ? tr("on a hot day, 15 minutes in the fridge first") : ""].filter(Boolean).join(" · ")}</span>
                   {/* two buttons the same size, then the two softer choices on one line */}
