@@ -219,7 +219,7 @@ export function Collection() {
       )}
 
       {items && all.length === 0 && (
-        <p className="pad muted small" style={{ paddingTop: 24 }}>{tr("No notes yet. Search or scan a wine, then tap “Tasting it now” or “Want to try”. You can also add wines you remember: type a name on the Cellar tab.")}</p>
+        <p className="pad muted small" style={{ paddingTop: 24 }}>{tr("No notes yet. Search or scan a wine, then tap “Taste & rate” or “Want to try”. You can also add wines you remember: type a name on the Cellar tab.")}</p>
       )}
       {items && all.length > 0 && shown.length === 0 && <p className="pad muted small" style={{ paddingTop: 24 }}>{tr("No wines match these filters.")}</p>}
       {all.some((i) => i.tastings.length) && <Link to="/profile" className="pad small" style={{ display: "block", paddingTop: 14 }}>{tr("Your taste profile: favourite grapes, regions and styles ›")}</Link>}

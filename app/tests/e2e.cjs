@@ -576,7 +576,7 @@ const typeSearch = async (text) => {
     await page.getByText('Origem Merlot').first().click();
     await page.waitForURL(/#\/wine\/[^/?]+(\?.*)?$/);
     await page.evaluate(() => { window.__copied = ''; navigator.share = undefined; navigator.clipboard.writeText = (t) => { window.__copied = t; return Promise.resolve(); }; });
-    await page.getByText('Share, buy, remove').click(); // folded on the wine page
+    await page.getByText('Share, find, remove').click(); // folded on the wine page
     await page.getByRole('button', { name: 'Share with a friend' }).click();
     const sheet = page.getByRole('dialog', { name: 'Share with a friend' });
     if (!(await sheet.getByRole('checkbox', { name: 'Include my stars and a note' }).isChecked())) throw new Error('stars should be included');
@@ -680,7 +680,7 @@ const typeSearch = async (text) => {
   await step('remove a wine from the cellar', async () => {
     await page.goto(BASE + '#/collection');
     await page.getByText('Domaine Imaginaire Cuvee Zzyzx').first().click();
-    await page.getByText('Share, buy, remove').click(); // folded on the wine page
+    await page.getByText('Share, find, remove').click(); // folded on the wine page
     await page.getByRole('button', { name: 'Remove from my cellar' }).click();
     await page.locator('.sheet').getByRole('button', { name: 'Remove from my cellar' }).click();
     await page.getByRole('heading', { name: 'My wines' }).waitFor();
@@ -706,7 +706,7 @@ const typeSearch = async (text) => {
   await step('merge a duplicate wine', async () => {
     await page.goto(BASE + '#/collection');
     await page.getByText('Origem Merlot').first().click();
-    await page.getByText('Share, buy, remove').click(); // folded on the wine page
+    await page.getByText('Share, find, remove').click(); // folded on the wine page
     await page.getByRole('button', { name: 'Merge with another wine' }).click();
     await page.getByLabel('Search for the wine it duplicates').fill('casa valduga terroir merlot');
     await page.getByRole('button', { name: /Terroir Merlot/ }).first().click();

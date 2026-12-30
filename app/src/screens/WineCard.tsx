@@ -382,7 +382,7 @@ export function WineCard() {
             </details>
           )}
           <details className="wfold">
-            <summary><span><b>{tr("Share, buy, remove")}</b></span></summary>
+            <summary><span><b>{tr("Share, find, remove")}</b></span></summary>
             <div className="wfold-body stack gap-10">
         <button className="btn" onClick={() => setSharing(true)}><ShareIcon s={16} /> {tr("Share with a friend")}</button>
         {sharing && (() => {
