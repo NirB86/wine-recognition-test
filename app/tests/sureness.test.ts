@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aiBetter, leads } from "../src/lib/sureness";
+import { aiBetter, leads , unreadColour, preferYours, certainOf } from "../src/lib/sureness";
 
 describe("when the AI reader is asked, and when its list is used", () => {
   it("a phone list that leads clearly is sure: no AI read", () => {
@@ -13,5 +13,34 @@ describe("when the AI reader is asked, and when its list is used", () => {
     expect(aiBetter([{ score: 40 }], [{ score: 30 }])).toBe(false);
     expect(aiBetter([], [])).toBe(false);
     expect(aiBetter([], [{ score: 20 }])).toBe(true);
+  });
+});
+
+describe("unread colour words and your own wines", () => {
+  const w = (key: string, name: string, score: number) => ({ key, name, score });
+  it("puts the unmarked red before a white whose Bianco wasn't read", () => {
+    const h = [w("b", "Villa Antinori Toscana Bianco", 70), w("r", "Villa Antinori Rosso", 67)];
+    expect(unreadColour(h, "villa antinori toscana 2023")[0].key).toBe("r");
+  });
+  it("keeps the white when Bianco was read", () => {
+    const h = [w("b", "Villa Antinori Toscana Bianco", 70), w("r", "Villa Antinori Rosso", 67)];
+    expect(unreadColour(h, "villa antinori bianco toscana")[0].key).toBe("b");
+  });
+  it("Guigal: the Rouge before the Blanc when neither word was read", () => {
+    const h = [w("b", "Crozes-Hermitage Blanc", 60), w("r", "Crozes-Hermitage Rouge", 60)];
+    expect(unreadColour(h, "e guigal crozes hermitage 2022")[0].key).toBe("r");
+  });
+  it("a near tie with one of yours: yours leads, but is never certain", () => {
+    const h = [w("b", "Crozes-Hermitage Blanc", 99), w("r", "Crozes-Hermitage Rouge", 98)];
+    const out = preferYours(h, new Set(["r"]));
+    expect(out.yours).toBe(true);
+    expect(out.list[0].key).toBe("r");
+    expect(leads(out.list)).toBe(true);
+    expect(certainOf(out.list)).toBe(false);
+  });
+  it("no change when two of yours tie, or none", () => {
+    const h = [w("a", "A", 60), w("b", "B", 58)];
+    expect(preferYours(h, new Set(["a", "b"])).yours).toBe(false);
+    expect(preferYours(h, new Set()).yours).toBe(false);
   });
 });

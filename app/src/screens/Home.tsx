@@ -28,7 +28,8 @@ const memo = {
   set: (k: string, v: string) => { try { sessionStorage.setItem(k, v); } catch { /* not allowed here */ } },
 };
 
-export function StatusBadge({ s }: { s?: { tasted: boolean; want: boolean } }) {
+export function StatusBadge({ s }: { s?: { tasted: boolean; want: boolean; bottles?: number } }) {
+  if (s?.bottles) return <span className="badge tasted">{tr("In your cellar")}</span>;
   if (s?.tasted) return <span className="badge tasted">{tr("Tasted")}</span>;
   if (s?.want) return <span className="badge want">{tr("Want to try")}</span>;
   return <span className="badge new">{tr("New to you")}</span>;

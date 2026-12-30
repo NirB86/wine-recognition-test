@@ -12,7 +12,9 @@ import { coarse, focusJudge, motion, sharpness, STEADY } from "../lib/steady";
 import { warmScan } from "../lib/warmup";
 import { barcodeInPhoto, findByBarcode, pendingBarcode, readBarcode, rememberBarcode } from "../lib/barcode";
 
-const HOLD_MS = 900; // how long the bottle must fit the outline; then the sharpest look of that time is taken
+const HOLD_MS = 1400; // how long the bottle must fit the outline; then the sharpest still look of that time is taken
+const STILL_LOOKS = 4; // and the phone held still this many looks in a row (0.6 s) just before
+const SETTLE_MS = 1500; // no photo by itself sooner than this after the camera opens (focus and exposure settle)
 const SHARP_W = 160, SHARP_H = 120; // the label, small, to judge focus and stillness
 
 // The most common bottle: a 750 ml Bordeaux, 300 mm tall and 75 mm across, with a 30 mm neck and short,
@@ -111,7 +113,7 @@ export function Capture() {
     const sctx = sc.getContext("2d", { willReadFrequently: true })!;
     const judge = focusJudge();
     let last: Uint8Array | null = null;
-    let streak = 0, held = 0; // held: ms the bottle has fitted the outline
+    let streak = 0, held = 0, still = 0; // held: ms the bottle has fitted the outline; still: still looks in a row
     // The sharpest look while the bottle fits, kept at full size: the photo is that look, so a
     // hand's shake or a moment of refocusing costs nothing (no waiting for a perfect instant).
     const best = document.createElement("canvas");
@@ -130,14 +132,16 @@ export function Capture() {
       const moved = last ? motion(last, small) : 255;
       last = small;
       const focus = judge(sharpness(g, SHARP_W, SHARP_H));
+      still = moved < STEADY.still ? still + 1 : 0;
       streak = fit.ok ? streak + 1 : Math.min(streak, 0) - 1;
       const on = streak >= 2; // two checks in a row, so a passing flicker doesn't count
       setGreen(on);
-      if (!on) { held = 0; bestScore = 0; setHold(0); }
+      if (!on) { held = 0; bestScore = 0; still = 0; setHold(0); }
       else {
         held += 150;
-        // A look's worth: its sharpness, less if the phone was moving (motion smears the label).
-        const score = focus.sharp ? focus.value * (moved < STEADY.still ? 1 : 0.6) : 0;
+        // A look's worth: its sharpness, only once the phone has been still a moment (a moving look smears
+        // the label, and the first looks after a move are often still refocusing).
+        const score = focus.sharp && still >= 2 ? focus.value : 0;
         if (score > bestScore) {
           bestScore = score;
           best.width = v.videoWidth;
@@ -145,7 +149,7 @@ export function Capture() {
           best.getContext("2d")!.drawImage(v, 0, 0);
         }
         setHold(Math.min(1, held / HOLD_MS));
-        if (held >= HOLD_MS && bestScore > 0) shootRef.current(best);
+        if (held >= HOLD_MS && bestScore > 0 && still >= STILL_LOOKS && Date.now() - opened >= SETTLE_MS) shootRef.current(best);
       }
       setHint(!on ? (Date.now() - opened > 5000 ? tk("Close enough? Tap the button to take it") : fit.hint)
         : focus.tooClose && !bestScore ? tk("Blurry: move the phone a little farther from the bottle")

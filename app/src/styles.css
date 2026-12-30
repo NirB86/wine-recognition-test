@@ -1005,3 +1005,4 @@ html, body { overscroll-behavior-y: contain; }
 .photo-viewer-close { position: absolute; top: calc(12px + env(safe-area-inset-top)); inset-inline-end: 16px; }
 .photo-viewer-replace { background: var(--bg); color: var(--text); position: absolute; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); white-space: nowrap; }
 .top-actions .top-scan { height: 40px; padding: 0 14px; gap: 6px; font-size: 14px; margin-inline-end: 4px; }
+.yours-note { border-inline-start: 4px solid var(--gold); }

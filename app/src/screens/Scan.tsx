@@ -7,13 +7,13 @@ import { Photo, Spinner, colourDot } from "../components/bits";
 import { Moment } from "../components/Moments";
 import { StatusBadge } from "./Home";
 import { AiError, readLabel, shrinkImage } from "../lib/ai";
-import { db, ensureVintage, ensureWine } from "../lib/db";
+import { collectionKeys, db, ensureVintage, ensureWine } from "../lib/db";
 import { readBottles, readHebrewOnDevice, readLabelOnDevice } from "../lib/ocr";
 import { readHebrew } from "../lib/hebrewNames";
 import { handoff } from "../lib/handoff";
 import { logOutcome, logScan } from "../lib/scanLog";
 import { combine, needsReread } from "../lib/reread";
-import { useCollectionKeys, useStatuses } from "../lib/hooks";
+import { useStatuses } from "../lib/hooks";
 import { looksHebrew } from "../lib/labelLanguage";
 import { producerRead } from "../lib/recognize";
 import { photoPrints, rememberLabel, rememberPicture, seenPicture } from "../lib/labelMemory";
@@ -22,7 +22,8 @@ import { keepScan } from "../lib/correction";
 import { checkWine, type WineCheck } from "../lib/notWine";
 import { winePicture } from "../lib/bottleCheck";
 import type { LabelReading } from "../lib/types";
-import { countryName, tk, tr } from "../lib/i18n";
+import { countryName, fmtDate, plural, tk, tr } from "../lib/i18n";
+import { useLiveQuery } from "dexie-react-hooks";
 import { tellApart, type Hint } from "../lib/tellApart";
 import { markUnsaved } from "../lib/unsaved";
 import { norm } from "../lib/normalize";
@@ -45,7 +46,7 @@ const UNSURE = 35;
 /** The first three wines are one winery's and within this many points: the winery was read, not the wine. */
 const SAME_WINERY = { gap: 10 };
 export { SURE, CERTAIN, certainOf, leads } from "../lib/sureness";
-import { CERTAIN, aiBetter, certainOf, leads } from "../lib/sureness";
+import { CERTAIN, aiBetter, certainOf, leads, preferYours, unreadColour } from "../lib/sureness";
 /** A "look for" word of the first wine was read ("Vino" on a Carmel Vino label): the wine is known, not only its winery. */
 const hintRead = (h: Hint, read: string) => {
   if (h?.kind !== "has") return false;
@@ -98,7 +99,6 @@ export function VintagePicker({ value, onChange, years, label = tk("Vintage") }:
 export function Scan() {
   const { photoId } = useParams();
   const nav = useNavigate();
-  const inColl = useCollectionKeys();
   const statuses = useStatuses();
   const [reading, setReading] = useState<LabelReading | null>(null);
   const [hits, setHits] = useState<ScoredEntry[] | null>(null);
@@ -130,6 +130,8 @@ export function Scan() {
     (async () => {
       const t0 = Date.now();
       const at = new Date().toISOString();
+      // Your wines (cellar, tasted, want to try), read now: a live query would still be empty on the first look.
+      const inColl = await collectionKeys().catch(() => [] as string[]);
       let label: Blob | undefined;
       let fellBack: AiError | null = null;
       try {
@@ -203,6 +205,11 @@ export function Scan() {
         // Still not sure: ask the AI reader, when it is set up (off, offline or over the day's limit: the
         // phone's list stays). Its reading is kept to fill in the form when the wine isn't in the list.
         phoneWords.current = r.onDevice ? r.readerWords : undefined;
+        // A white or rosé whose "Bianco"/"Blanc" wasn't read drops behind its unmarked red (lib/sureness.ts).
+        if (!bottles) h = unreadColour(h, norm([r.producer, r.wine_name, ...(r.visible_text ?? []), ...(r.readerWords ?? []).map(([t]) => t)].join(" ")));
+        // A near tie, and one of the wines is yours: yours (lib/sureness.ts).
+        const yours = bottles ? { list: h, yours: false } : preferYours(h, new Set(inColl));
+        h = yours.list;
         let ai: LabelReading | null = null;
         if (r.onDevice && !bottles && !leads(h)) {
           try {
@@ -236,7 +243,7 @@ export function Scan() {
         const check = r.onDevice
           ? checkWine(r.wine_name, h[0]?.score, undefined, picture, r.readerWords)
           : r.is_wine === false || !(h[0] && h[0].score >= MATCH) ? checkWine([r.producer, r.wine_name, ...(r.visible_text ?? [])].join(" "), h[0]?.score, r.is_wine, picture) : { wine: true };
-        if (!check.wine && !bottles) setNotWine(check);
+        if (!check.wine && !bottles && !(yours.yours && check.doubt)) setNotWine(check);
         else if (h[0] && !bottles && check.wine && (h[0].score >= MATCH || h[0].score >= UNSURE)) setPick(h[0]);
         const why = fellBack as AiError | null;
         void logScan({
@@ -355,6 +362,17 @@ export function Scan() {
   const aiName = !!hits && strong.length === 0 && aiRead?.is_wine !== false && aiRead?.wine_name ? [aiRead.producer, aiRead.wine_name].filter(Boolean).join(" ") : undefined;
   const readProducer = unsure && !aiName && reading?.onDevice && draft?.producer && producerRead(draft.producer, reading.readerWords ?? []) ? draft.producer : undefined;
 
+  // The wine on show is already yours: say so (in your cellar, when you last tasted it).
+  const yourKey = !notWine && !bottles ? (pick ?? sure ?? recommended)?.key : undefined;
+  const yourInfo = useLiveQuery(async () => {
+    if (!yourKey) return null;
+    const [t, v] = await Promise.all([db.tastings.where("wineKey").equals(yourKey).toArray(), db.vintages.where("wineKey").equals(yourKey).toArray()]);
+    const last = t.sort((a, b) => b.date.localeCompare(a.date))[0];
+    const n = v.reduce((x, y) => x + (y.bottles ?? 0), 0);
+    return n || last || v.some((x) => x.want) ? { n, last, want: v.some((x) => x.want) } : null;
+  }, [yourKey]);
+  const yourWine = yourKey ? shown.find((x) => x.key === yourKey) : undefined;
+
   const [stay, setStay] = useState(false);
   const [showGuesses, setShowGuesses] = useState(false);
   const confirmRef = useRef(confirm);
@@ -409,6 +427,15 @@ export function Scan() {
             )}
           </div>
         </div>
+
+        {yourInfo && yourWine && (
+          <div className="notice yours-note stack gap-4" role="status">
+            <span className="small" dir="auto" style={{ fontWeight: 600 }}>{yourWine.winery} {yourWine.name}</span>
+            {yourInfo.n > 0 && <span style={{ fontSize: 16, fontWeight: 600 }}>{tr("Already in your cellar: {n}", { n: plural(yourInfo.n, "1 bottle", "{n} bottles") })}</span>}
+            {yourInfo.last && <span style={{ fontSize: 16 }}>{tr("You tasted it on {date}", { date: fmtDate(yourInfo.last.date, { day: "numeric", month: "long", year: "numeric" }) })}{yourInfo.last.rating ? ` · ★ ${yourInfo.last.rating}` : ""}</span>}
+            {!yourInfo.n && !yourInfo.last && yourInfo.want && <span style={{ fontSize: 16 }}>{tr("It's on your want-to-try list")}</span>}
+          </div>
+        )}
 
         {reading?.onDevice && noClaude && (
           <div className="notice stack gap-6">
@@ -511,7 +538,7 @@ export function Scan() {
                   <div className="bar" style={{ background: colourDot(h.type) }} />
                   <div className="grow stack gap-4">
                     <span style={{ fontWeight: recommended?.key === h.key || sure?.key === h.key ? 800 : 500 }}>{h.winery} {h.name}</span>
-                    <span className="tiny muted">{[[h.region, countryName(h.country)].filter(Boolean).join(", "), h.type && tr(h.type)].filter(Boolean).join(" · ")}{h.score < MATCH && sure?.key !== h.key ? ` · ${tr("possible")}` : ""}</span>
+                    <span className="tiny muted">{[[h.region, countryName(h.country)].filter(Boolean).join(", "), h.type && tr(h.type), h.grapes?.length ? h.grapes.slice(0, 3).join(", ") : ""].filter(Boolean).join(" · ")}{h.score < MATCH && sure?.key !== h.key ? ` · ${tr("possible")}` : ""}</span>
                     {hints[i] && <span className="tiny gold">{hintText(hints[i]!)}</span>}
                   </div>
                   {sure?.key === h.key ? <span className="badge sure row gap-4"><CheckIcon s={12} />{tr("Recognized")}</span>
