@@ -1,4 +1,5 @@
 import { Quiz } from "./screens/Quiz";
+import { PullToRefresh } from "./components/PullToRefresh";
 import { Pair } from "./screens/Pair";
 import { Sommelier } from "./screens/Sommelier";
 import { useAppBadge, usePushSync } from "./components/DueCard";
@@ -94,6 +95,7 @@ function Shell() {
       <ScrollTop />
       <FeedbackButton />
       <OfflineNote />
+      <PullToRefresh />
       <Routes key={prefsRev}>
         <Route path="/" element={<Sommelier />} />
         <Route path="/glass" element={<GlassHome />} />

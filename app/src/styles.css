@@ -944,7 +944,7 @@ h1.display { font-size: 28px !important; line-height: 1.15 !important; }
 .moment-toast { display: flex; align-items: center; gap: 12px; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 8px); color: #fff; }
 .moment-toast .moment { color: #fff; }
 .offline-note { margin: calc(8px + env(safe-area-inset-top)) 16px 0;
-  display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 999px; background: var(--rose); color: var(--text); font-size: 14px; font-weight: 600; box-shadow: 0 6px 18px rgba(18,60,48,.18); }
+  display: flex; align-items: center; gap: 10px; padding: 6px 16px 6px 10px; border-radius: 999px; background: var(--rose); color: var(--text); font-size: 14px; font-weight: 600; box-shadow: 0 6px 18px rgba(18,60,48,.18); }
 .moment-row { display: flex; align-items: center; gap: 12px; }
 .mo-echo { color: var(--muted); }
 .scan-moment { color: var(--text); }
@@ -978,3 +978,12 @@ h1.display { font-size: 28px !important; line-height: 1.15 !important; }
 .glass-intro-steps { margin: 0; padding-inline-start: 22px; display: grid; gap: 8px; font-size: 14px; line-height: 1.45; }
 .glass-intro-steps li::marker { font-weight: 700; color: var(--green); }
 .btn.somm-guess { width: 100%; border-radius: 24px; }
+
+/* Pull to refresh: a small pill that slides down from the top */
+html, body { overscroll-behavior-y: contain; }
+.ptr { position: fixed; top: calc(env(safe-area-inset-top) + 4px); left: 50%; z-index: 60; display: flex; align-items: center; gap: 8px;
+  padding: 6px 16px 6px 10px; border-radius: 999px; background: var(--surface); box-shadow: 0 4px 14px rgba(0,0,0,.14); font-size: 14px; font-weight: 600; pointer-events: none; }
+.ptr-cork { display: inline-flex; transform-origin: 50% 90%; transition: transform .08s linear; }
+.ptr-cork.on { animation: ptr-hop .7s ease-in-out infinite; }
+@keyframes ptr-hop { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-6px) rotate(-10deg); } 50% { transform: translateY(0) rotate(0); } 75% { transform: translateY(-6px) rotate(10deg); } }
+@media (prefers-reduced-motion: reduce) { .ptr-cork.on { animation: none; } }
