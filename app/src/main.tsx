@@ -30,10 +30,15 @@ function showUpdating() {
   if (msg) msg.textContent = tr("Getting the new version…");
   setTimeout(() => { updating = false; hideSplash(); }, 12000); // never stuck: carry on with this version
 }
+// The start screen stays until the check for a new version has answered (at most 3 s; none offline).
+let checked: () => void = () => {};
+const versionChecked = new Promise<void>((ok) => { checked = ok; setTimeout(ok, 3000); });
+if (!("serviceWorker" in navigator) || !navigator.onLine) checked();
 registerSW({
   immediate: true,
   onRegisteredSW(_url, r) {
-    if (!r) return;
+    if (!r) return checked();
+    r.update().catch(() => {}).finally(checked);
     r.addEventListener("updatefound", showUpdating);
     if (r.installing) showUpdating();
     document.addEventListener("visibilitychange", () => {
@@ -49,7 +54,9 @@ void startSync();
 // The language's words load first, so the first screen is already in it.
 startLang().finally(() => {
   createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
-  // Gone once the first screen is drawn, and not before half a second: a moment for Corkino, never a flicker.
+  // Gone once the first screen is drawn, the cork has popped once, and the new-version check has answered.
   // A new version found later brings it back (showUpdating).
-  requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(hideSplash, Math.max(0, 500 - performance.now()))));
+  const drawn = new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok())));
+  const onePop = new Promise<void>((ok) => setTimeout(ok, Math.max(0, 1600 - performance.now()))); // the cork pops once
+  void Promise.all([drawn, onePop, versionChecked]).then(hideSplash);
 });
