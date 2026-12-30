@@ -1,4 +1,5 @@
 // The compact wines.json format written by scripts/build_dataset.py.
+import { withAppellation } from "./appellations";
 import type { WineEntry } from "./matcher";
 
 export interface Dataset {
@@ -29,6 +30,7 @@ export function expand(d: Dataset): WineEntry[] {
     const o = c.origin?.[i];
     if (o && o !== 3 && o <= 8) out[i].origin = o as WineEntry["origin"]; // 3 is only the shared list, never this file
     if (c.pop?.[i]) out[i].pop = c.pop[i];
+    out[i] = withAppellation(out[i]); // one-grape appellations: Chablis is Chardonnay (lib/appellations.ts)
   }
   return out;
 }

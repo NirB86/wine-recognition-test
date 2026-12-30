@@ -1,3 +1,4 @@
+import { fillPlaces } from "./lib/fillPlaces";
 import { Quiz } from "./screens/Quiz";
 import { PullToRefresh } from "./components/PullToRefresh";
 import { Pair } from "./screens/Pair";
@@ -54,7 +55,8 @@ function PrivateSync() {
     void sendLearned(); // labels learned from confirmed scans
     void moveRenamedWines().catch(() => {}); // wines merged in the wine list
     const t = setTimeout(() => void printSavedLabels().catch(() => {}), 5000); // pictures of labels saved before
-    return () => clearTimeout(t);
+    const t2 = setTimeout(() => void fillPlaces().catch(() => {}), 8000); // wines saved with no region (lib/place.ts)
+    return () => { clearTimeout(t); clearTimeout(t2); };
   }, []);
   // What makes a wine likelier in a scan, beyond your own wines: friends' wines, and home (Israel in Hebrew).
   const prefs = useLiveQuery(async () => {

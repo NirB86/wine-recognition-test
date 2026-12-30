@@ -111,8 +111,10 @@ export function PrivateWine() {
       nav(-1);
       return;
     }
+    // No place given: take it from the name or the winery's wines (lib/place.ts), as the wine page would.
+    const place = !region.trim() && !country.trim() ? await search.place(winery.trim(), name.trim()).catch(() => null) : null;
     const w: StoredWine = {
-      key: `p:${uid()}`, source: "private", name: name.trim(), winery: winery.trim(), country: country.trim(), region: region.trim(),
+      key: `p:${uid()}`, source: "private", name: name.trim(), winery: winery.trim(), country: country.trim() || place?.country || "", region: region.trim() || place?.region || "",
       type, grapes: grapes.split(",").map((g) => g.trim()).filter(Boolean), labelPhotoId: photoId || undefined, createdAt: now(),
       ...(share ? {} : { unshared: true }),
     };

@@ -46,7 +46,7 @@ const UNSURE = 35;
 /** The first three wines are one winery's and within this many points: the winery was read, not the wine. */
 const SAME_WINERY = { gap: 10 };
 export { SURE, CERTAIN, certainOf, leads } from "../lib/sureness";
-import { CERTAIN, aiBetter, certainOf, leads, preferYours, unreadColour } from "../lib/sureness";
+import { CERTAIN, aiBetter, certainOf, leads, preferYours, unreadColour, colourChoice } from "../lib/sureness";
 /** A "look for" word of the first wine was read ("Vino" on a Carmel Vino label): the wine is known, not only its winery. */
 const hintRead = (h: Hint, read: string) => {
   if (h?.kind !== "has") return false;
@@ -101,6 +101,7 @@ export function Scan() {
   const nav = useNavigate();
   const statuses = useStatuses();
   const [reading, setReading] = useState<LabelReading | null>(null);
+  const [readText, setReadText] = useState(""); // the label's words, normalised (is a colour named?)
   const [hits, setHits] = useState<ScoredEntry[] | null>(null);
   const [error, setError] = useState<AiError | Error | null>(null);
   const [noClaude, setNoClaude] = useState<AiError | null>(null);
@@ -206,7 +207,9 @@ export function Scan() {
         // phone's list stays). Its reading is kept to fill in the form when the wine isn't in the list.
         phoneWords.current = r.onDevice ? r.readerWords : undefined;
         // A white or rosé whose "Bianco"/"Blanc" wasn't read drops behind its unmarked red (lib/sureness.ts).
-        if (!bottles) h = unreadColour(h, norm([r.producer, r.wine_name, ...(r.visible_text ?? []), ...(r.readerWords ?? []).map(([t]) => t)].join(" ")));
+        const words = norm([r.producer, r.wine_name, ...(r.visible_text ?? []), ...(r.readerWords ?? []).map(([t]) => t)].join(" "));
+        setReadText(words);
+        if (!bottles) h = unreadColour(h, words);
         // A near tie, and one of the wines is yours: yours (lib/sureness.ts).
         const yours = bottles ? { list: h, yours: false } : preferYours(h, new Set(inColl));
         h = yours.list;
@@ -284,25 +287,26 @@ export function Scan() {
   // Typing the name instead: what this scan read waits for the wine found (lib/correction.ts).
   const leaveToSearch = () => keepScan(phoneWords.current, looked.current, photoId ?? null);
 
-  async function confirm() {
-    if (!pick) return;
+  async function confirm(chosen?: ScoredEntry) {
+    const it = chosen ?? pick;
+    if (!it) return;
     if (photoId) {
       outcome.current = "done";
-      const rank = (hits ?? []).findIndex((h) => h.key === pick.key) + 1;
-      void logOutcome(photoId, { outcome: "picked", rank: rank || undefined, chosen: pick.key });
+      const rank = (hits ?? []).findIndex((h) => h.key === it.key) + 1;
+      void logOutcome(photoId, { outcome: "picked", rank: rank || undefined, chosen: it.key });
     }
-    await ensureWine(pick);
+    await ensureWine(it);
     // Learn the label: the next time it is read like this, this wine comes straight up (lib/learned.ts).
-    if (phoneWords.current?.length) await rememberLabel(pick.key, phoneWords.current).catch(() => {});
-    void queueConfirm(pick.key); // a wine someone shared: your pick backs it for everyone
-    if (looked.current) await rememberPicture(pick.key, looked.current).catch(() => {});
-    const w = await db.wines.get(pick.key);
-    if (w && !w.labelPhotoId && photoId) await db.wines.update(pick.key, { labelPhotoId: photoId });
-    if (vintage !== null) await ensureVintage(pick.key, vintage, { labelPhotoId: photoId });
-    const taught = await teachBarcode(pick.key);
-    markUnsaved(pick.key, `${pick.winery} ${pick.name}`);
+    if (phoneWords.current?.length) await rememberLabel(it.key, phoneWords.current).catch(() => {});
+    void queueConfirm(it.key); // a wine someone shared: your pick backs it for everyone
+    if (looked.current) await rememberPicture(it.key, looked.current).catch(() => {});
+    const w = await db.wines.get(it.key);
+    if (w && !w.labelPhotoId && photoId) await db.wines.update(it.key, { labelPhotoId: photoId });
+    if (vintage !== null) await ensureVintage(it.key, vintage, { labelPhotoId: photoId });
+    const taught = await teachBarcode(it.key);
+    markUnsaved(it.key, `${it.winery} ${it.name}`);
     const q = [vintage !== null ? `v=${vintage}` : "", taught ? "barcode=saved" : "", "scan=1"].filter(Boolean).join("&");
-    nav(`/wine/${encodeURIComponent(pick.key)}${q ? `?${q}` : ""}`, { replace: true });
+    nav(`/wine/${encodeURIComponent(it.key)}${q ? `?${q}` : ""}`, { replace: true });
   }
 
   // Read on the phone: the raw words make a poor name, so draft the form from what the wine list knows.
@@ -362,6 +366,8 @@ export function Scan() {
   const aiName = !!hits && strong.length === 0 && aiRead?.is_wine !== false && aiRead?.wine_name ? [aiRead.producer, aiRead.wine_name].filter(Boolean).join(" ") : undefined;
   const readProducer = unsure && !aiName && reading?.onDevice && draft?.producer && producerRead(draft.producer, reading.readerWords ?? []) ? draft.producer : undefined;
 
+  // Red or white? The same wine in two colours and no colour on the label: ask (lib/sureness.ts).
+  const colours = reading && !blocked && !bottles && !unsure && !sure && !aiName ? colourChoice(shown, readText) : null;
   // The wine on show is already yours: say so (in your cellar, when you last tasted it).
   const yourKey = !notWine && !bottles ? (pick ?? sure ?? recommended)?.key : undefined;
   const yourInfo = useLiveQuery(async () => {
@@ -488,7 +494,7 @@ export function Scan() {
         )}
         {hits && !blocked && (!certain || stay) && (
           <>
-            {notWine?.doubt && !showAnyway && <div className="notice small">{tr("This may not be a wine label. If it is, check the guesses below.")}</div>}
+            {notWine?.doubt && !showAnyway && !colours && <div className="notice small">{tr("This may not be a wine label. If it is, check the guesses below.")}</div>}
             {readProducer && (
               <div className="card stack gap-8">
                 <span>{tr("We read “{producer}” on the label.", { producer: readProducer })}</span>
@@ -526,7 +532,20 @@ export function Scan() {
               <button className="btn link small" style={{ alignSelf: "flex-start", height: 40, padding: 0 }} onClick={() => setShowGuesses(true)}>
                 {tr("Show our best guesses anyway ({n})", { n: shown.length })}</button>
             )}
-            {oneWinery && <div className="notice small">{tr("We read “{winery}”, but not which of its wines. Check the wine's name or grape on the label (often under the winery's name), or photograph the whole front label.", { winery: oneWinery })}</div>}
+            {colours && (
+              <div className="help-card stack gap-10" role="group" aria-label={tr("Red or white?")}>
+                <span className="display" style={{ fontSize: 22, lineHeight: 1.2 }}>{colours.length > 2 ? tr("Which colour is it?") : tr("Red or white?")}</span>
+                <span style={{ fontSize: 15, lineHeight: 1.45 }}>{tr("We found the wine, but its label doesn't say the colour. One tap and we have it.")}</span>
+                <div className="row gap-8" style={{ flexWrap: "wrap" }}>
+                  {colours.map((c) => (
+                    <button key={c.key} className="btn" style={{ flex: 1, minWidth: 96, gap: 8 }} onClick={() => { setPick(c); void confirm(c); }}>
+                      <span aria-hidden="true" style={{ width: 14, height: 14, borderRadius: 999, background: colourDot(c.type ?? ""), border: "1px solid var(--border-strong)" }} />{tr(c.type ?? "")}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {oneWinery && !colours && <div className="notice small">{tr("We read “{winery}”, but not which of its wines. Check the wine's name or grape on the label (often under the winery's name), or photograph the whole front label.", { winery: oneWinery })}</div>}
             {(unsure || aiName) && shown.length > 0 && (readProducer || showGuesses) && <span className="caps">{tr("Guesses")}</span>}
             {strong.length > 0 && <span className="caps">{strong.length === 1 ? tr("Match") : tr("Matches")}</span>}
             {strong.length === 0 && !reading?.onDevice && !unsure && !aiName && <div className="notice">{tr("No sure match in the wine list. It may be missing from it, or the photo was hard to read.")}</div>}
@@ -538,7 +557,7 @@ export function Scan() {
                   <div className="bar" style={{ background: colourDot(h.type) }} />
                   <div className="grow stack gap-4">
                     <span style={{ fontWeight: recommended?.key === h.key || sure?.key === h.key ? 800 : 500 }}>{h.winery} {h.name}</span>
-                    <span className="tiny muted">{[[h.region, countryName(h.country)].filter(Boolean).join(", "), h.type && tr(h.type), h.grapes?.length ? h.grapes.slice(0, 3).join(", ") : ""].filter(Boolean).join(" · ")}{h.score < MATCH && sure?.key !== h.key ? ` · ${tr("possible")}` : ""}</span>
+                    <span className="tiny muted">{[[h.region, countryName(h.country)].filter(Boolean).join(", "), h.type && tr(h.type), h.grapes?.length ? h.grapes.slice(0, 3).join(", ") : ""].filter(Boolean).join(" · ")}</span>
                     {hints[i] && <span className="tiny gold">{hintText(hints[i]!)}</span>}
                   </div>
                   {sure?.key === h.key ? <span className="badge sure row gap-4"><CheckIcon s={12} />{tr("Recognized")}</span>
@@ -573,7 +592,7 @@ export function Scan() {
         )}
 
         {pick && (!certain || stay) && (
-          <button className="btn primary" onClick={confirm}>
+          <button className="btn primary" onClick={() => void confirm()}>
             {tr("Yes, this one")}
           </button>
         )}

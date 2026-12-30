@@ -1,4 +1,5 @@
 // React hooks over the local database and the search worker.
+import { withAppellation } from "./appellations";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useState } from "react";
 import { avg, db } from "./db";
@@ -34,7 +35,23 @@ export function useWine(key: string | undefined): { wine: AnyWine | null; loadin
     if (key.startsWith("x:") || key.startsWith("s:")) search.get([key]).then(([e]) => setEntry(e)).catch(() => setEntry(null));
     else setEntry(null);
   }, [key]);
-  const base = (stored ? { ...(entry ?? {}), ...stored, vintages: entry?.vintages } : entry ?? null) as AnyWine | null;
+  const known = (stored ? { ...(entry ?? {}), ...stored, vintages: entry?.vintages } : entry ?? null) as AnyWine | null;
+  // No region or country saved (a private or shared wine added without them): take the place from its name
+  // ("Santa Cristina Toscana Rosso": Toscana, Italy), else from the winery's wines in the list. Shown only.
+  const [place, setPlace] = useState<{ key: string; region: string; country: string } | null>(null);
+  const placeless = !!known && !known.region && !known.country;
+  useEffect(() => {
+    if (!placeless || !known) return;
+    let alive = true;
+    (async () => {
+      const p = await search.place(known.winery, known.name).catch(() => null);
+      if (alive && p) setPlace({ key: known.key, region: p.region, country: p.country });
+    })();
+    return () => { alive = false; };
+  }, [placeless, known?.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const placed = known && placeless && place?.key === known.key ? { ...known, region: place.region, country: place.country } : known;
+  // A wine with no grapes from a one-grape appellation (Chablis): that grape (lib/appellations.ts).
+  const base = placed && !placed.grapes?.length ? withAppellation(placed) : placed;
   // Little known about it (a private wine, or a row with no body or food): estimate from its relatives.
   const thin = !!base && !(base as WineEntry).body && !(base as WineEntry).food?.length;
   const sig = base ? JSON.stringify([base.winery, base.region, base.country, base.type, base.grapes]) : "";

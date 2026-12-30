@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 // Holds the X-Wines dataset (100K wines) and answers searches off the main thread.
 
+import { placeOf, type Place } from "./place";
 import { expand, type Dataset } from "./dataset";
 import { estimate } from "./estimate";
 import { Matcher, inRegion, type SearchOptions, type WineEntry } from "./matcher";
@@ -34,6 +35,14 @@ let byGrape = new Map<string, number[]>();
 let ready: Promise<void> | null = null;
 let dataset: Dataset | null = null;
 let drafter: Drafter | null = null;
+/** Built the first time it's needed: indexing 50K wineries takes a moment. */
+function getDrafter(): Drafter | null {
+  if (!drafter && dataset) {
+    const t = dataset.tables, rc = (dataset as Dataset & { regionCountry?: number[] }).regionCountry ?? [];
+    drafter = new Drafter({ wineries: t.winery, grapes: t.grape, regions: t.region.map((name, i) => ({ name, country: t.country[rc[i]] ?? "" })) });
+  }
+  return drafter;
+}
 let barcodes = new Map<string, string>(); // barcode -> wine key (from Open Food Facts)
 
 async function load(url: string) {
@@ -246,13 +255,14 @@ self.onmessage = async (ev: MessageEvent) => {
           result = w && xw ? suggestFrom(w, args.answers as TasteAnswers, xw.entries, coll) : [];
           break;
         }
-        case "draft": {
-          // Built the first time it's needed: indexing 50K wineries takes a moment.
-          if (!drafter && dataset) {
-            const t = dataset.tables, rc = (dataset as Dataset & { regionCountry?: number[] }).regionCountry ?? [];
-            drafter = new Drafter({ wineries: t.winery, grapes: t.grape, regions: t.region.map((name, i) => ({ name, country: t.country[rc[i]] ?? "" })) });
-          }
-          result = (drafter?.draft(xw ? xw.unglue(args.words) : args.words) ?? null) satisfies Draft | null;
+        case "draft":
+          result = (getDrafter()?.draft(xw ? xw.unglue(args.words) : args.words) ?? null) satisfies Draft | null;
+          break;
+        case "place": {
+          // A wine saved with no region or country: from its name, else its winery's wines (lib/place.ts).
+          const words = `${args.winery} ${args.name}`.split(/\s+/).filter(Boolean).map((t: string) => [t, 100] as [string, number]);
+          const d = getDrafter()?.draft(xw ? xw.unglue(words) : words) ?? null;
+          result = placeOf(args.winery, d, [...(xw?.entries ?? []), ...sharedEntries]) satisfies Place | null;
           break;
         }
         case "moved":

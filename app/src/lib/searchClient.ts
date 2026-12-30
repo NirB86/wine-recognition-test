@@ -1,4 +1,5 @@
 // Promise wrapper around the search worker.
+import type { Place } from "./place";
 import type { Draft } from "./draftWine";
 import type { PrefsArgs } from "./recognize";
 import type { Learned } from "./learned";
@@ -60,6 +61,7 @@ export const search = {
   complete: (field: "winery" | "region" | "country" | "grape", typed: string, country?: string) => call<string[]>("complete", { field, typed, country }),
   /** A private wine drafted from the words read on a label (lib/draftWine.ts). */
   draft: (words: [string, number][]) => call<Draft | null>("draft", { words }),
+  place: (winery: string, name: string) => call<Place | null>("place", { winery, name }),
   /** Wines merged into another in the wine list: [old key, new key] (lib/moved.ts). */
   moved: () => call<[string, string][]>("moved", {}),
   /** The wine-list wine with this barcode (Open Food Facts), if any. */

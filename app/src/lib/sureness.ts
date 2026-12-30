@@ -36,3 +36,17 @@ export function unreadColour<T extends { name: string; score: number }>(h: T[], 
   if (!h.some(pale) || !h.some((x) => !pale(x) && x.score >= (h[0]?.score ?? 0) - drop)) return h;
   return h.map((x) => (pale(x) ? { ...x, score: x.score - drop } : x)).sort((a, b) => b.score - a.score);
 }
+/** Colour words on a label, to see whether the colour was read at all. */
+const COLOUR = /\b(blanc|blanche|bianco|bianca|blanco|branco|white|weiss|weisser|rose|rosato|rosado|rouge|rosso|tinto|red|rot)\b/;
+const KINDS = ["Red", "White", "Rosé"];
+/** Red or white? When the first guesses are one winery's same wine in more than one colour and the label's
+ * words name no colour, the person is asked: the best guess of each colour, red first. `read`: the label's
+ * words, lower case without accents. */
+export function colourChoice<T extends { winery: string; name: string; type?: string; score: number }>(h: T[], read: string, spread = 25): T[] | null {
+  const top = h[0];
+  if (!top || COLOUR.test(read)) return null;
+  const best = new Map<string, T>();
+  for (const x of h)
+    if (x.winery === top.winery && x.score >= top.score - spread && x.type && KINDS.includes(x.type) && !best.has(x.type)) best.set(x.type, x);
+  return best.size >= 2 ? KINDS.filter((k) => best.has(k)).map((k) => best.get(k)!) : null;
+}

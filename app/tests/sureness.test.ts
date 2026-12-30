@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aiBetter, leads , unreadColour, preferYours, certainOf } from "../src/lib/sureness";
+import { aiBetter, leads , unreadColour, preferYours, certainOf, colourChoice } from "../src/lib/sureness";
 
 describe("when the AI reader is asked, and when its list is used", () => {
   it("a phone list that leads clearly is sure: no AI read", () => {
@@ -42,5 +42,23 @@ describe("unread colour words and your own wines", () => {
     const h = [w("a", "A", 60), w("b", "B", 58)];
     expect(preferYours(h, new Set(["a", "b"])).yours).toBe(false);
     expect(preferYours(h, new Set()).yours).toBe(false);
+  });
+});
+
+describe("red or white?", () => {
+  const w = (key: string, name: string, type: string, score: number, winery = "E. Guigal") => ({ key, name, type, score, winery });
+  const h = [w("r", "Crozes-Hermitage Rouge", "Red", 60), w("h", "Hermitage", "Red", 55), w("b", "Crozes-Hermitage Blanc", "White", 52)];
+  it("asks when one winery's wine comes in two colours and no colour was read", () => {
+    expect(colourChoice(h, "e guigal crozes hermitage 2022")?.map((x) => x.key)).toEqual(["r", "b"]);
+  });
+  it("doesn't ask when a colour word was read", () => {
+    expect(colourChoice(h, "e guigal crozes hermitage rouge 2022")).toBeNull();
+  });
+  it("doesn't ask for one colour, or for another winery's white", () => {
+    expect(colourChoice(h.slice(0, 2), "guigal")).toBeNull();
+    expect(colourChoice([h[0], w("x", "Blanc", "White", 58, "Other")], "guigal")).toBeNull();
+  });
+  it("doesn't ask when the other colour scored far lower", () => {
+    expect(colourChoice([h[0], w("b", "Crozes-Hermitage Blanc", "White", 20)], "guigal")).toBeNull();
   });
 });
