@@ -9,7 +9,8 @@ import type { AnyWine } from "../lib/hooks";
 import { vintageLabel, type Vintage } from "../lib/types";
 import { Sheet } from "./Sheet";
 import { serving, type ServeInput } from "../lib/serving";
-import { currencySign, money, plural, tr } from "../lib/i18n";
+import { currencySign, money, plural, tk, tr } from "../lib/i18n";
+import { PinIcon } from "./Icons";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../lib/db";
 
@@ -79,6 +80,7 @@ export function CellarBox({ w, year, v, onPickVintage }: { w: AnyWine; year: num
             onClick={() => changeBottles(w, year, +1)}>+</button>
         </div>
       </div>
+      {n > 0 && <BottlePlace w={w} year={year} place={v?.place ?? ""} />}
       {(window || facts) && (
         <div className="stack gap-2">
           {window && tone && (tone === "wait"
@@ -102,6 +104,48 @@ export function CellarBox({ w, year, v, onPickVintage }: { w: AnyWine; year: num
         )}
       </div>
       {edit && <BottleDetails w={w} year={year} v={v} onClose={() => setEdit(false)} />}
+    </div>
+  );
+}
+
+// Where the bottles are kept: one tap on a place used before (or a usual one), or type another.
+const USUAL_PLACES = [tk("Wine fridge"), tk("Kitchen"), tk("Cellar")];
+function BottlePlace({ w, year, place }: { w: AnyWine; year: number; place: string }) {
+  const [typing, setTyping] = useState(false);
+  const [text, setText] = useState("");
+  const used = useLiveQuery(async () => {
+    const n = new Map<string, number>();
+    for (const v of await db.vintages.toArray()) if (v.place) n.set(v.place, (n.get(v.place) ?? 0) + 1);
+    return [...n.entries()].sort((a, b) => b[1] - a[1]).map(([p]) => p);
+  }, []) ?? [];
+  const save = async (p: string) => {
+    await ensureWine(w);
+    await ensureVintage(w.key, year, { place: p.trim().slice(0, 60) || undefined });
+    setTyping(false);
+  };
+  if (place && !typing) return (
+    <div className="row gap-8 wine-place" style={{ justifyContent: "space-between" }}>
+      <span className="small" dir="auto"><PinIcon s={14} /> {tr("Kept in: {place}", { place })}</span>
+      <button className="btn link tiny" style={{ height: 36, padding: 0 }} onClick={() => { setText(place); setTyping(true); }}>{tr("Change")}</button>
+    </div>
+  );
+  const options = [...new Set([...used, ...USUAL_PLACES.map((p) => tr(p))])].filter((p) => p !== place).slice(0, 4);
+  return (
+    <div className="stack gap-6">
+      <span className="small" style={{ fontWeight: 600 }}>{tr("Where is it kept?")} <span className="muted" style={{ fontWeight: 400 }}>· {tr("so you can find it later")}</span></span>
+      {!typing ? (
+        <div className="chips" role="group" aria-label={tr("Where is it kept?")}>
+          {options.map((p) => <button key={p} className="chip" style={{ minHeight: 40 }} onClick={() => void save(p)}><bdi>{p}</bdi></button>)}
+          <button className="chip add" style={{ minHeight: 40 }} onClick={() => { setText(""); setTyping(true); }}>{tr("+ Another place")}</button>
+        </div>
+      ) : (
+        <form className="row gap-8" onSubmit={(e) => { e.preventDefault(); void save(text); }}>
+          <input className="input grow" autoFocus value={text} maxLength={60} onChange={(e) => setText(e.target.value)}
+            placeholder={tr("e.g. Top shelf, Mom's place")} aria-label={tr("Where is it kept?")} />
+          <button className="btn primary" style={{ height: 44 }}>{tr("Save")}</button>
+          {place && <button type="button" className="btn" style={{ height: 44 }} onClick={() => void save("")}>{tr("Clear")}</button>}
+        </form>
+      )}
     </div>
   );
 }

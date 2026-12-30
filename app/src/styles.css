@@ -993,3 +993,7 @@ html, body { overscroll-behavior-y: contain; }
 .somm-steps-dots { display: inline-flex; gap: 4px; }
 .somm-steps-dots i { width: 18px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--text) 15%, transparent); }
 .somm-steps-dots i.on { background: var(--gold); }
+
+/* Where bottles are kept */
+.wine-place { color: var(--green); }
+.wine-place svg { margin-inline-end: 2px; }

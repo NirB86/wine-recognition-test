@@ -48,3 +48,6 @@ export const GearIcon = ({ s = 20 }) => (
 export const ShareIcon = ({ s = 18 }) => (
   <svg width={s} height={s} viewBox="0 0 24 24" {...base} fill="none" strokeLinejoin="round"><path d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7" /></svg>
 );
+export const PinIcon = ({ s = 12 }) => (
+  <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: "-1px" }}><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" /><circle cx="12" cy="10" r="2.5" /></svg>
+);

@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Sheet } from "./Sheet";
+import { PinIcon } from "./Icons";
 import { useRated } from "./Fit";
 import { tonightPicks } from "../lib/tonight";
 import { plural, tr } from "../lib/i18n";
@@ -26,6 +27,7 @@ export function TonightButton({ items, className = "start-tonight", children }: 
               <b className="tonight-winery"><bdi>{p.item.w.winery}</bdi></b>
               <span className="tonight-name"><bdi>{p.item.w.name}{p.item.stockYear ? ` ${vintageLabel(p.item.stockYear)}` : ""}</bdi></span>
               <span className="small gold" style={{ fontWeight: 600 }}>{tr(p.why, { n: p.n ?? "" })}</span>
+              {p.item.place && <span className="small wine-place" dir="auto"><PinIcon s={14} /> {tr("It's in: {place}", { place: p.item.place })}</span>}
               <span className="tiny muted">{plural(p.item.bottles, "1 bottle", "{n} bottles")}{picks.length > 1 ? ` · ${tr("{a} of {b}", { a: (at % picks.length) + 1, b: picks.length })}` : ""}</span>
             </div>
             <Link className="btn primary" to={`/wine/${encodeURIComponent(p.item.w.key)}${p.item.stockYear ? `?v=${p.item.stockYear}` : ""}`} onClick={() => setOpen(false)}>{tr("Open this one")}</Link>

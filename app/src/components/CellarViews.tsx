@@ -8,6 +8,7 @@ import { vintageLabel } from "../lib/types";
 import { LabelThumb } from "./LabelCard";
 import { Flag } from "./RegionHero";
 import { compare, countryName, num, plural, tk, tr, money } from "../lib/i18n";
+import { PinIcon } from "./Icons";
 
 export type HomeView = "labels" | "list" | "country";
 export const HOME_VIEWS: { v: HomeView; label: string; icon: ReactElement }[] = [
@@ -41,6 +42,7 @@ export function WineRow({ item, isNew, mode = "all" }: { item: CollItem; isNew?:
         <span className="wine-row-title" dir="auto">{isNew && <span className="new-tag">{tr("New")}</span>}<bdi>{w.winery}</bdi></span>
         <span className="wine-row-name" dir="auto"><bdi>{w.name}</bdi></span>
         <span className="tiny muted wine-row-sub">{[where, year !== null ? vintageLabel(year) : "", tr(w.type)].filter(Boolean).join(" · ")}</span>
+        {item.bottles > 0 && item.place && <span className="tiny wine-row-sub wine-place" dir="auto"><PinIcon /> <bdi>{item.place}</bdi></span>}
         {(item.price || item.shop) && <span className="tiny muted wine-row-sub" dir="auto">{[item.price ? money(item.price) : "", item.shop].filter(Boolean).join(" · ")}</span>}
       </div>
       <div className="stack" style={{ alignItems: "flex-end", gap: 2, flexShrink: 0 }}>

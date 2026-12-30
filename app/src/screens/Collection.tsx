@@ -34,6 +34,8 @@ export interface CollItem {
   lastYear: number | null;
   /** The newest vintage you have bottles of; null with none. */
   stockYear: number | null;
+  /** Where its bottles are kept ("Wine fridge", or two places joined), "" when not said. */
+  place: string;
   last: string; // latest activity, for sorting
 }
 
@@ -70,6 +72,7 @@ export function useCollection(): CollItem[] | undefined {
           w, tastings: ts, want: wants.has(w.key), bottles: stock.get(w.key) ?? 0, drinkBy: drinkBy.get(w.key)?.to ?? null, drinkByEstimated: drinkBy.get(w.key)?.estimated ?? false, rating: avg(ts.map((t) => t.rating)),
           lastYear: ts[0]?.year ?? vs[0]?.year ?? null,
           stockYear: vs.filter((v) => (v.bottles ?? 0) > 0).sort((a, b) => b.year - a.year)[0]?.year ?? null,
+          place: [...new Set(vs.filter((v) => (v.bottles ?? 0) > 0 && v.place).map((v) => v.place!))].join(", "),
           last: [ts[0]?.date ?? "", vs[0]?.updatedAt ?? "", w.createdAt].sort().reverse()[0],
         };
       });

@@ -60,6 +60,8 @@ export interface Vintage {
   price?: number;
   /** Where it was bought, or where you saw it. */
   shop?: string;
+  /** Where the bottles are kept at home ("Wine fridge", "Top shelf", "Mom's place"). */
+  place?: string;
   /** Best drunk between these years. */
   drinkFrom?: number;
   drinkTo?: number;

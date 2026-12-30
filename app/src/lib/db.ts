@@ -124,7 +124,7 @@ export async function mergeWine(fromKey: string, to: WineEntry | StoredWine) {
       labelPhotoId: into?.labelPhotoId ?? v.labelPhotoId,
       price: into?.price ?? v.price, shop: into?.shop ?? v.shop,
       drinkFrom: into?.drinkFrom ?? v.drinkFrom, drinkTo: into?.drinkTo ?? v.drinkTo,
-      recommendedBy: into?.recommendedBy ?? v.recommendedBy,
+      recommendedBy: into?.recommendedBy ?? v.recommendedBy, place: into?.place ?? v.place,
     });
   }
   for (const t of ts) await db.tastings.update(t.id, { wineKey: target.key, updatedAt: now() });
