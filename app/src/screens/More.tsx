@@ -25,7 +25,7 @@ export function More() {
   const [install, setInstall] = useState(false);
   return (
     <div className="screen with-nav">
-      <header className="start-top"><h1 className="display" style={{ fontSize: 30, margin: 0 }}>{tr("Me")}</h1><TopActions /></header>
+      <header className="start-top"><h1 className="display" style={{ fontSize: 30, margin: 0 }}>{tr("Me")}</h1><TopActions scan /></header>
       <div className="pad stack gap-12" style={{ paddingTop: 12 }}>
         <AccountCard />
         <div className="list">

@@ -238,7 +238,7 @@ export function Sommelier() {
   return (
     <div className="screen with-nav">
       <header className="blendi-top">
-        <div className="blendi-bar"><Wordmark size={24} color="#fff" /><TopActions /></div>
+        <div className="blendi-bar"><Wordmark size={24} color="#fff" /><TopActions scan /></div>
         <div className="blendi-hero">
           <div className="grow">
             <span className="small">{tr(now.hello)}</span>
