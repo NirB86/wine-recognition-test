@@ -45,6 +45,8 @@ const WINE_ABV = /\b(?:[89]|1[0-6])(?:[.,]\d)?\s?%\s?(?:vol|alc)/i;
 
 export interface WineCheck {
   wine: boolean;
+  /** A wine bottle, but the label couldn't be read (blur, glare, too far): ask for another photo, no guesses. */
+  unreadable?: boolean;
   /** Only the picture doubts it. On 148 real phone photos of wine the picture model said no to 45, so it
    * never hides the guesses on its own: the screen shows them with a note. */
   doubt?: true;
@@ -62,6 +64,8 @@ export const WINE_PICTURE = 0.02;
  */
 /** Real words read surely: four letters or more, at 85% or more. Stray letters on a photo of feet or a sofa aren't. */
 export const SURE_WORDS = { min: 2 };
+/** Below this best match score (0-100), a label with hardly a real word read counts as unreadable. */
+export const UNREADABLE_BELOW = 40;
 export const sureWords = (words: [string, number][]) =>
   words.filter(([t, c]) => c >= 85 && /^\p{L}{4,}$/u.test(t.replace(/[.,;:!'"()]/g, ""))).length;
 
@@ -80,6 +84,9 @@ export function checkWine(text: string, best: number | undefined, isWine?: boole
   // other things the guesses went from 180 to 11; on 148 real wine photos 7 were hidden, none with the
   // right wine among its guesses.
   if (picture != null && picture < WINE_PICTURE && read && sureWords(read) < SURE_WORDS.min) return { wine: false };
+  // Hardly a real word read and nothing matched well: the guesses would be noise. On saved scans this asked
+  // for a retake on 5 of 148 real photos and 2 of the 100 test labels, none with the right wine in its guesses.
+  if (read && sureWords(read) < SURE_WORDS.min && (best ?? 0) < UNREADABLE_BELOW) return { wine: false, unreadable: true };
   if (picture != null) return picture >= WINE_PICTURE ? { wine: true } : { wine: false, doubt: true };
   return { wine: (best ?? 0) >= 25 };
 }

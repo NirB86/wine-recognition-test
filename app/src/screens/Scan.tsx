@@ -409,8 +409,12 @@ export function Scan() {
 
         {hits && blocked && (
           <div className="notice stack gap-10">
-            <span className="moment-row"><Moment kind="spill" size={40} /><span style={{ fontWeight: 600 }}>{tr("Oops, I spilled that one.")} {tr("This doesn't look like a wine label.")}</span></span>
-            <span className="small">{notWine.instead
+            <span className="moment-row"><Moment kind="spill" size={40} /><span style={{ fontWeight: 600 }}>{notWine.unreadable
+              ? tr("I couldn't read this label.")
+              : <>{tr("Oops, I spilled that one.")} {tr("This doesn't look like a wine label.")}</>}</span></span>
+            <span className="small">{notWine.unreadable
+              ? tr("Take it again: fill the frame with the front label, hold still, and avoid glare.")
+              : notWine.instead
               ? tr("The photo says “{word}”. Photograph the front label of a wine bottle.", { word: notWine.instead })
               : tr("No wine words could be read. Photograph the front label of a wine bottle, close up and in good light.")}</span>
             <div className="row gap-8" style={{ flexWrap: "wrap" }}>

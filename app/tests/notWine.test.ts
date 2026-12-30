@@ -28,3 +28,14 @@ describe("is it a wine label?", () => {
   it("words that say water win over a bottle-shaped picture", () =>
     expect(checkWine("Natural Mineral Water", 30, undefined, 0.4)).toEqual({ wine: false, instead: "mineral" }));
 });
+
+describe("unreadable label", () => {
+  it("asks for another photo when a wine bottle's label gave no real words and only weak matches", () => {
+    // a real scan: "ge Sy Wy", the picture looked like wine, best guess 38
+    expect(checkWine("ge Sy Wy", 38, undefined, 0.107, [["3", 98]])).toEqual({ wine: false, unreadable: true });
+  });
+  it("keeps the guesses when a real word was read or a match is decent", () => {
+    expect(checkWine("irla Chardonnay", 78, undefined, 0.8, [["irla", 78], ["Chardonnay", 95]]).wine).toBe(true);
+    expect(checkWine("ge Sy Wy", 55, undefined, 0.5, [["3", 98]]).wine).toBe(true);
+  });
+});
