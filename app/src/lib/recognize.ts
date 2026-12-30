@@ -87,11 +87,35 @@ function placeWords(m: Matcher | null): Set<string> {
 export const HEBREW_LABEL = { foreignMin: 80, nameOnlyMin: 40 };
 
 export function matchReading(ctx: Ctx, r: LabelReading, prefs: Prefs): ScoredEntry[] {
-  const hits = matchSeen(ctx, r, prefs);
-  if (!r.onDevice) return hits;
+  const seen = matchSeen(ctx, r, prefs);
+  if (!r.onDevice) return seen;
+  const hits = wineryOnLabel(seen, r.readerWords ?? []);
   if (r.hebrewSeen || r.hebrewOnly || looksHebrew(r.readerWords ?? [])) return israeliFirst(ctx, r, prefs, hits, HEBREW_LABEL.foreignMin);
   // A name alone can be a word on a foreign label too ("Cuvée Alexander"): foreign wines that match fairly well stay.
   return israeliNameRead(ctx, r) ? israeliFirst(ctx, r, prefs, hits, HEBREW_LABEL.nameOnlyMin) : hits;
+}
+
+/**
+ * The winery's own name found on the label, also inside words run together ("TOECORMONS", "DESTHER"),
+ * puts its wines above near ties from wineries not read at all ("Martinez Palacios" over "Martinez
+ * Lacuesta" when "Lacuesta" isn't on the label). Tuned on the saved scans: reports/20261230-winery-read.
+ */
+export const WINERY_SEEN = { bonus: 5 };
+const LABEL_WORDS = new Set(["grand", "saint", "sainte", "royal", "reserve", "riserva", "reserva", "cuvee", "tradition", "vieilles", "vignes", "noble", "superieur", "superiore", "classico", "premium", "selection", "family", "estate", "wines", "vineyards", "cellars", "sweet", "fruity", "natural"]);
+function wineryOnLabel(hits: ScoredEntry[], words: [string, number][]): ScoredEntry[] {
+  if (!WINERY_SEEN.bonus || hits.length < 2 || !words.length) return hits;
+  const toks = new Set(words.flatMap(([t]) => tokens(t)));
+  const joined = [...toks].join("");
+  const found = (t: string) => toks.has(t) || (t.length >= 5 && joined.includes(t));
+  // Words the leading wine's own name explains ("Visionary" in "Taylors The Visionary") or on every label
+  // ("Grand" of "Grand vin") prove nothing about another winery.
+  const lead = new Set(tokens(`${hits[0].winery} ${hits[0].name}`));
+  const out = hits.map((e) => {
+    const need = producerWords(e.winery).filter((t) => !/^\d/.test(t));
+    const telling = need.filter((t) => t.length >= 5 && !lead.has(t) && !LABEL_WORDS.has(t));
+    return e !== hits[0] && telling.length && need.every(found) ? { ...e, score: Math.min(100, e.score + WINERY_SEEN.bonus) } : e;
+  });
+  return out.sort((a, b) => b.score - a.score);
 }
 
 /** An Israeli winery's name read in full and with confidence ("CARMEL", "BARKAN"): an Israeli label, Hebrew read or not. */
