@@ -32,7 +32,7 @@ import { ratingWord, vintageLabel, type Tasting, type Vintage } from "../lib/typ
 import { hasAnswers, reasonText, tempTip } from "../lib/suggest";
 import { serving } from "../lib/serving";
 import { regionStory, wineryStory, type WikiStory } from "../lib/wiki";
-import { countryName, currentLang, grapeNames, num, pct, plural, tk, tr, trNodes } from "../lib/i18n";
+import { countryName, currentLang, grapeNames, num, pct, plural, regionName, tk, tr, trNodes } from "../lib/i18n";
 
 function Fact({ k, v }: { k: string; v: string }) {
   return (
@@ -273,7 +273,7 @@ export function WineCard() {
       <div className="stack gap-22" style={{ padding: "20px 20px 32px" }}>
         <div className="stack gap-6" style={{ paddingInlineEnd: 88 }}>
           <h1 className="display" style={{ fontSize: 30, lineHeight: 1.1 }}><span className="wine-winery"><bdi>{w.winery}</bdi></span><bdi>{w.name}</bdi></h1>
-          <span className="small muted">{[w.type && tr(w.type), [w.region, countryName(w.country)].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}{w.source === "private" ? ` · ${tr("Private wine")}` : ""}</span>
+          <span className="small muted">{[w.type && tr(w.type), [regionName(w.region), countryName(w.country)].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}{w.source === "private" ? ` · ${tr("Private wine")}` : ""}</span>
           {w.source === "private" && <Link to={`/add?edit=${encodeURIComponent(w.key)}`} className="small" style={{ alignSelf: "flex-start" }}>{tr("Edit details")}</Link>}
           {tastings.length > 0 && (() => {
             const a = avg(tastings.map((t) => t.rating))!;
@@ -362,13 +362,13 @@ export function WineCard() {
         {winery && winery.title !== region?.title && <Story s={winery} theme={theme} />}
 
         {pos && (
-          <Link to={`/map?focus=${encodeURIComponent(`${w.region}|${w.country}`)}`} aria-label={tr("Open {place} on the map", { place: w.region || countryName(w.country) })}
+          <Link to={`/map?focus=${encodeURIComponent(`${w.region}|${w.country}`)}`} aria-label={tr("Open {place} on the map", { place: regionName(w.region) || countryName(w.country) })}
             style={{ height: 150, borderRadius: 0, position: "relative", overflow: "hidden", display: "block" }}>
             <div style={{ pointerEvents: "none", height: "100%" }}>
               <LeafletMap pins={[{ id: "here", pos, colour: "#C8576E", size: 18, label: "", selected: true }]} height={150} zoom={5} interactive={false} countries={[w.country]} />
             </div>
             <span style={{ position: "absolute", insetInlineStart: 14, bottom: 12, fontSize: 13, fontWeight: 600, color: "var(--text)", zIndex: 500, background: "var(--surface)", padding: "2px 8px", borderRadius: 4 }}>
-              {[w.region, countryName(w.country)].filter(Boolean).join(", ")}
+              {[regionName(w.region), countryName(w.country)].filter(Boolean).join(", ")}
             </span>
           </Link>
         )}

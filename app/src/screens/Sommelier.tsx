@@ -17,7 +17,7 @@ import { useRated, useRealRated } from "../components/Fit";
 import { useDataset } from "../lib/hooks";
 import { search, type WineEntry } from "../lib/searchClient";
 import { serving } from "../lib/serving";
-import { allCountries, countryName, grapeName, grapeNames, ltr, money, plural, tk, tr } from "../lib/i18n";
+import { allCountries, countryName, grapeName, grapeNames, ltr, money, plural, regionName, tk, tr } from "../lib/i18n";
 import { readQuiz } from "../lib/quiz";
 import { priceyBecause } from "../lib/pricey";
 import { norm } from "../lib/normalize";
@@ -492,7 +492,7 @@ export function Sommelier() {
                   <Link to={`/wine/${encodeURIComponent(w.key)}`} className="stack gap-2" style={{ textDecoration: "none", color: "inherit" }}>
                     <span className="row gap-8" style={{ alignItems: "baseline" }}><span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: 9, flexShrink: 0, background: colourDot(w.type) }} /><b><bdi>{w.winery}</bdi></b><span className="gold" aria-hidden="true" style={{ marginInlineStart: "auto", alignSelf: "center" }}><ChevronIcon /></span></span>
                     <span><bdi>{w.name}</bdi></span>
-                    <span className="tiny muted">{[grapeNames(w.grapes), w.region, countryName(w.country)].filter(Boolean).join(" · ")}</span>
+                    <span className="tiny muted">{[grapeNames(w.grapes), regionName(w.region), countryName(w.country)].filter(Boolean).join(" · ")}</span>
                   </Link>
                   {(() => {
                     // The list has no prices: a sommelier's warning when the place or the label says expensive,
@@ -506,7 +506,7 @@ export function Sommelier() {
                     if (!what && !you) return null;
                     return (
                       <p className="somm-price" style={{ margin: 0 }}>
-                        {you ? tr("You paid {price} for it.", { price: money(you) }) : tr("A note: usually on the expensive side ({what}).", { what: what ?? "" })}
+                        {you ? tr("You paid {price} for it.", { price: money(you) }) : tr("A note: usually on the expensive side ({what}).", { what: regionName(what ?? "") || (what ?? "") })}
                         {cheaper >= 0 && <>{" "}<button className="somm-next" onClick={() => setTurn((t) => ({ ...t, [c.role]: cheaper }))}>{tr("One that's usually more affordable")}</button></>}
                       </p>
                     );
@@ -514,7 +514,7 @@ export function Sommelier() {
                   {(() => {
                     // how near it's made: said when it comes from a home area that isn't yours
                     const from = areaById(areaOf(w.country, w.region, w.name));
-                    const there = from ? tr(from.name) : w.region || countryName(w.country);
+                    const there = from ? tr(from.name) : regionName(w.region) || countryName(w.country);
                     const what = grapeName(tr(KINDS.find((k) => k.id === c.kind)?.name ?? ""));
                     if (c.tier === 4) return <span className="somm-local">{tr("From {there}, the classic home of {what}.", { what, there: from ? `${there}, ${countryName(w.country)}` : countryName(w.country) })}</span>;
                     if (!myArea || (c.tier !== 1 && c.tier !== 2)) return null;

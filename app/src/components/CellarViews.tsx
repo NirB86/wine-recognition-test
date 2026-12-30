@@ -7,7 +7,7 @@ import { regionTheme } from "../lib/regions";
 import { vintageLabel } from "../lib/types";
 import { LabelThumb } from "./LabelCard";
 import { Flag } from "./RegionHero";
-import { compare, countryName, num, plural, tk, tr, money } from "../lib/i18n";
+import { compare, countryName, money, num, plural, regionName, tk, tr } from "../lib/i18n";
 import { PinIcon } from "./Icons";
 
 export type HomeView = "labels" | "list" | "country";
@@ -34,7 +34,7 @@ export type RowMode = "cellar" | "tasted" | "want" | "all";
 export function WineRow({ item, isNew, mode = "all" }: { item: CollItem; isNew?: boolean; mode?: RowMode }) {
   const { w } = item;
   const year = mode === "cellar" && item.stockYear !== null ? item.stockYear : item.lastYear;
-  const where = [w.region, countryName(w.country)].filter(Boolean).join(", ");
+  const where = [regionName(w.region), countryName(w.country)].filter(Boolean).join(", ");
   return (
     <Link to={`/wine/${encodeURIComponent(w.key)}${year !== null ? `?v=${year}` : ""}`} className="wine-row">
       <LabelThumb item={item} size={40} />

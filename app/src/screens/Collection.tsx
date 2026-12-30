@@ -13,7 +13,7 @@ import { norm } from "../lib/normalize";
 import { hasHebrew, hebrewFor } from "../lib/hebrewNames";
 import { COLOUR_DOT } from "../lib/regions";
 import { vintageLabel, type StoredWine, type Tasting, type Vintage } from "../lib/types";
-import { compare, countryName, grapeName, plural, tk, tr } from "../lib/i18n";
+import { compare, countryName, grapeName, plural, regionName, tk, tr } from "../lib/i18n";
 
 export interface CollItem {
   w: StoredWine;
@@ -237,7 +237,7 @@ export function Collection() {
               </div>
               <div className="grow stack gap-2">
                 <span className="serif" style={{ fontSize: 18, lineHeight: 1.2 }}>{i.w.name}</span>
-                <span className="tiny muted">{[i.w.winery, i.w.region || countryName(i.w.country)].filter(Boolean).join(" · ")}</span>
+                <span className="tiny muted">{[i.w.winery, regionName(i.w.region) || countryName(i.w.country)].filter(Boolean).join(" · ")}</span>
                 {note && <span className="hand" style={{ fontSize: 21, lineHeight: 1.1, color: "var(--gold)" }}>“{note.length > 90 ? `${note.slice(0, 88)}…` : note}”</span>}
               </div>
               {i.rating !== null ? <span className="stamp" style={{ color: "var(--gold)" }} aria-label={tr("Rated {n}", { n: i.rating })}>{stampText(i.rating)}</span>

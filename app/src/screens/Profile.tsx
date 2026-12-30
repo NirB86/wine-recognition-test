@@ -10,7 +10,7 @@ import { COLOUR_DOT } from "../lib/regions";
 import { avg, db, median } from "../lib/db";
 import { ratingWord, vintageLabel, type Vintage } from "../lib/types";
 import { useCollection, type CollItem } from "./Collection";
-import { countryName, grapeName, money, num, plural, tr } from "../lib/i18n";
+import { countryName, grapeName, money, num, plural, regionName, tr } from "../lib/i18n";
 
 interface Row { name: string; count: number; avg: number | null; to?: string }
 
@@ -132,7 +132,7 @@ export function Profile() {
   const mean = avg(all.map((t) => t.rating));
   const grapes = tally(items, (i) => i.w.grapes, (g) => `/collection?grape=${encodeURIComponent(g)}`);
   const countries = tally(items, (i) => [i.w.country], (c) => `/collection?country=${encodeURIComponent(c)}`);
-  const regions = tally(items, (i) => [i.w.region ? `${i.w.region}, ${countryName(i.w.country)}` : ""]);
+  const regions = tally(items, (i) => [i.w.region ? `${regionName(i.w.region)}, ${countryName(i.w.country)}` : ""]);
   const styles = tally(items, (i) => [i.w.type === "Dessert/Port" ? "Dessert" : i.w.type]);
   const aromaCount = new Map<string, number>();
   for (const t of all) for (const a of t.aromas) aromaCount.set(a, (aromaCount.get(a) ?? 0) + 1);

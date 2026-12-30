@@ -10,7 +10,7 @@ import { search, type WineEntry } from "../lib/searchClient";
 import { WINE_COLOURS } from "../lib/types";
 import { colourOf } from "../lib/normalize";
 import { useCollection } from "./Collection";
-import { countryName, grapeNames, locale, tr } from "../lib/i18n";
+import { countryName, grapeNames, locale, regionName, tr } from "../lib/i18n";
 
 const MAX = 10;
 
@@ -127,7 +127,7 @@ function Tile({ to, title, region, country, sub, gold, wineKey, type, winery, na
   return (
     <Link to={to} className="stack gap-6" style={{ color: "var(--text)" }}>
       <MiniLabel wineKey={wineKey} type={type} winery={winery} name={name} width="100%" height={150} />
-      <span className="tiny muted">{[region, countryName(country)].filter(Boolean).join(", ")}</span>
+      <span className="tiny muted">{[regionName(region), countryName(country)].filter(Boolean).join(", ")}</span>
       <span className="tile-title">{title}</span>
       <span className={`tiny ${gold ? "gold" : "muted"}`} style={{ fontWeight: 500 }}>{sub}</span>
     </Link>

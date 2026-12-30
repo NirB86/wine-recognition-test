@@ -22,7 +22,7 @@ import { keepScan } from "../lib/correction";
 import { checkWine, type WineCheck } from "../lib/notWine";
 import { winePicture } from "../lib/bottleCheck";
 import type { LabelReading } from "../lib/types";
-import { countryName, fmtDate, grapeNames, plural, tk, tr } from "../lib/i18n";
+import { countryName, fmtDate, grapeNames, plural, regionName, tk, tr } from "../lib/i18n";
 import { useLiveQuery } from "dexie-react-hooks";
 import { tellApart, type Hint } from "../lib/tellApart";
 import { markUnsaved } from "../lib/unsaved";
@@ -489,7 +489,7 @@ export function Scan() {
           <div className="sure-card stack gap-10" role="status">
             <span className="caps" style={{ color: "var(--green)" }}>{tr("Recognized")}</span>
             <span className="display" style={{ fontSize: 24, lineHeight: 1.15 }} dir="auto">{certain.winery} <i style={{ fontWeight: 500 }}>{certain.name}</i></span>
-            <span className="small muted">{[[certain.region, countryName(certain.country)].filter(Boolean).join(", "), certain.type && tr(certain.type)].filter(Boolean).join(" · ")}</span>
+            <span className="small muted">{[[regionName(certain.region), countryName(certain.country)].filter(Boolean).join(", "), certain.type && tr(certain.type)].filter(Boolean).join(" · ")}</span>
             <span className="row gap-6 small" style={{ color: "var(--green)", fontWeight: 600 }}>✓ {tr("A sure match. Opening it…")}</span>
             <div className="sure-bar" aria-hidden="true"><div style={{ animationDuration: `${CERTAIN.waitMs}ms` }} /></div>
             <button className="btn sure-open" onClick={() => void confirmRef.current()}>{tr("Open now")}</button>
@@ -561,7 +561,7 @@ export function Scan() {
                   <div className="bar" style={{ background: colourDot(h.type) }} />
                   <div className="grow stack gap-4">
                     <span style={{ fontWeight: recommended?.key === h.key || sure?.key === h.key ? 800 : 500 }}>{h.winery} {h.name}</span>
-                    <span className="tiny muted">{[[h.region, countryName(h.country)].filter(Boolean).join(", "), h.type && tr(h.type), grapeNames(h.grapes, 3)].filter(Boolean).join(" · ")}</span>
+                    <span className="tiny muted">{[[regionName(h.region), countryName(h.country)].filter(Boolean).join(", "), h.type && tr(h.type), grapeNames(h.grapes, 3)].filter(Boolean).join(" · ")}</span>
                     {hints[i] && <span className="tiny gold">{hintText(hints[i]!)}</span>}
                   </div>
                   {sure?.key === h.key ? <span className="badge sure row gap-4"><CheckIcon s={12} />{tr("Recognized")}</span>

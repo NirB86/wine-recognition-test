@@ -6,7 +6,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BookmarkIcon, CloseIcon } from "../components/Icons";
 import { db, ensureVintage, ensureWine, now, changeBottles } from "../lib/db";
-import { countryName, grapeNames, num, tr } from "../lib/i18n";
+import { countryName, grapeNames, num, regionName, tr } from "../lib/i18n";
 import { serving } from "../lib/serving";
 import { dropShared, rememberShared } from "../lib/sharedInbox";
 import { unpackWine } from "../lib/shareWine";
@@ -36,7 +36,7 @@ export function SharedWine() {
   const onList = !!vintage?.want;
   const bottles = vintage?.bottles ?? 0;
   const details = `/wine/${encodeURIComponent(x.key)}${x.year !== null ? `?v=${x.year}` : ""}`;
-  const place = [x.region, x.country && countryName(x.country)].filter(Boolean).join(", ");
+  const place = [regionName(x.region), x.country && countryName(x.country)].filter(Boolean).join(", ");
   const who = x.from?.trim();
   const temp = serving({ type: x.type, grapes: x.grapes, name: x.name, region: x.region }).temp.c;
   const wine: StoredWine = {

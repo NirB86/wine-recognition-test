@@ -10,7 +10,7 @@ import { readListLines } from "../lib/ocr";
 import { search, type ScoredEntry } from "../lib/searchClient";
 import { useCollectionKeys, useStatuses } from "../lib/hooks";
 import { queriesOf, rowsOf, type Row } from "../lib/wineList";
-import { countryName, currentLang, num, plural, tr } from "../lib/i18n";
+import { countryName, currentLang, num, plural, regionName, tr } from "../lib/i18n";
 import { vintageLabel } from "../lib/types";
 import { logListScan } from "../lib/scanLog";
 import { colourDot } from "../components/bits";
@@ -94,7 +94,7 @@ export function WineList() {
         <div className="grow stack gap-4" style={{ minWidth: 0 }}>
           <b><bdi>{f.w.winery}</bdi></b>
           <span><bdi>{f.w.name}{f.year ? ` ${vintageLabel(f.year)}` : ""}</bdi></span>
-          <span className="tiny muted">{[[f.w.region, countryName(f.w.country)].filter(Boolean).join(", "), f.w.type && tr(f.w.type), f.price].filter(Boolean).join(" · ")}</span>
+          <span className="tiny muted">{[[regionName(f.w.region), countryName(f.w.country)].filter(Boolean).join(", "), f.w.type && tr(f.w.type), f.price].filter(Boolean).join(" · ")}</span>
           {!s?.tasted && fit?.because[0] && <span className="tiny muted"><bdi>{becauseText(fit.because[0])}</bdi></span>}
         </div>
         <div className="stack" style={{ alignItems: "flex-end", gap: 2, flexShrink: 0 }}>
