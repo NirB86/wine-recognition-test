@@ -17,7 +17,7 @@ import { useRated, useRealRated } from "../components/Fit";
 import { useDataset } from "../lib/hooks";
 import { search, type WineEntry } from "../lib/searchClient";
 import { serving } from "../lib/serving";
-import { countryName, ltr, money, plural, tk, tr } from "../lib/i18n";
+import { allCountries, countryName, ltr, money, plural, tk, tr } from "../lib/i18n";
 import { readQuiz } from "../lib/quiz";
 import { priceyBecause } from "../lib/pricey";
 import { norm } from "../lib/normalize";
@@ -309,7 +309,7 @@ export function Sommelier() {
             <button className="btn somm-gps" disabled={gps === "busy"} onClick={async () => {
               setGps("busy");
               try {
-                const at = await locate([...new Set([...countries, ...ELSEWHERE])]);
+                const at = await locate([...new Set([...countries, ...ELSEWHERE, ...allCountries()])]);
                 setWhere(at.country); store.set(COUNTRY_KEY, at.country); setTyped("");
                 if (at.area) { setAreaState(at.area); store.set(AREA_KEY, `${at.country}|${at.area}`); } else setAreaState(null);
                 setGps("idle");
@@ -324,7 +324,7 @@ export function Sommelier() {
               aria-label={tr("Where are you?")} onChange={(e) => setTyped(e.target.value)} />
             {(() => {
               const q = norm(typed);
-              const all = [...new Set([...countries, ...ELSEWHERE])].filter(Boolean).map((c) => ({ c, name: countryName(c) }))
+              const all = [...new Set([...countries, ...ELSEWHERE, ...allCountries()])].filter(Boolean).map((c) => ({ c, name: countryName(c) }))
                 .sort((a, b) => a.name.localeCompare(b.name));
               const pick = (c: string) => { setWhere(c); store.set(COUNTRY_KEY, c); setTyped(""); setAreaState(null); };
               if (q.length < 2) return null; // suggestions once you've typed two letters

@@ -1409,7 +1409,7 @@ const d: Record<string, string> = {
   "Tap all that are on the label, or type another.": "Touchez tous ceux indiqués sur l'étiquette, ou tapez-en un autre.",
   "Tapas": "Tapas",
   "Tar": "Goudron",
-  "Taste & rate": "Goûter et noter",
+  "Taste & rate": "Noter",
   "Taste it now ›": "Le goûter maintenant ›",
   "Taste one and tap the stars": "Goûtez-en un et touchez les étoiles",
   "Taste profile": "Profil de goût",

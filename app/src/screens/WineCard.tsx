@@ -452,11 +452,11 @@ export function WineCard() {
           <span>{tr("Home")}</span>
         </button>
         {tastings.length === 0 && !stored && picked === null && ( // with a vintage, the cellar box has "Want to try"
-          <button className="btn" style={{ flex: 1, ...(want ? { borderColor: "var(--gold)", color: "var(--gold)" } : {}) }} onClick={toggleWant} aria-pressed={want}>
+          <button className="btn" style={{ flex: 1, justifyContent: "center", ...(want ? { borderColor: "var(--gold)", color: "var(--gold)" } : {}) }} onClick={toggleWant} aria-pressed={want}>
             <BookmarkIcon filled={want} /><span style={{ whiteSpace: "nowrap" }}>{want ? tr("On my list") : tr("Want to try")}</span>
           </button>
         )}
-        <Link to={`/wine/${encodeURIComponent(key)}/taste${vq}`} className="btn primary" style={{ flex: 1.4 }}>
+        <Link to={`/wine/${encodeURIComponent(key)}/taste${vq}`} className="btn primary" style={{ flex: 1, justifyContent: "center", textAlign: "center", whiteSpace: "nowrap" }}>
           {tr("Taste & rate")}
         </Link>
       </div>

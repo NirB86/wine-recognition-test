@@ -96,6 +96,28 @@ export const ISO: Record<string, string> = {
   "San Marino": "SM", Luxembourg: "LU", Slovakia: "SK", Thailand: "TH", Albania: "AL", Jordan: "JO", Colombia: "CO",
 };
 let names: Intl.DisplayNames | null = null;
+// Two-letter codes that are not countries (groups, test codes)
+const NOT_COUNTRIES = new Set(["EU", "EZ", "UN", "QO", "XA", "XB", "ZZ", "AQ", "BV", "HM", "UM", "TF", "IO", "CP", "DG", "EA", "IC", "TA", "AC", "CQ"]);
+let world: string[] | null = null;
+/** Every country in the world, in English as stored (the list's own names where it has them, e.g.
+ *  "Czech Republic"), each one shown in the chosen language by countryName. */
+export function allCountries(): string[] {
+  if (world) return world;
+  const byCode = new Map(Object.entries(ISO).map(([name, code]) => [code, name]));
+  const en = new Intl.DisplayNames(["en"], { type: "region", fallback: "none" });
+  const out: string[] = [];
+  for (let i = 0; i < 26 * 26; i++) {
+    const code = String.fromCharCode(65 + Math.floor(i / 26), 65 + (i % 26));
+    if (NOT_COUNTRIES.has(code)) continue;
+    let name: string | undefined;
+    try { name = en.of(code); } catch { continue; }
+    if (!name || name === code) continue;
+    const ours = byCode.get(code) ?? ({ CD: "DR Congo", CG: "Congo" } as Record<string, string>)[code] ?? name.replace(/ \(.*\)$/, "").replace(/ SAR China$/, "");
+    if (!ISO[ours]) ISO[ours] = code; // so countryName can say it in Hebrew, Spanish, French
+    out.push(ours);
+  }
+  return (world = [...new Set(out)]);
+}
 /** A country (stored in English) in the chosen language; unknown names are shown as they are. */
 export function countryName(country: string | undefined | null): string {
   if (!country) return "";

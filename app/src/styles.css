@@ -1026,3 +1026,7 @@ body:has(:is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not(
 .somm-ask { border: 1.5px dashed var(--border); border-radius: 18px; padding: 14px 16px; }
 .somm-ask-head { all: unset; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; }
 .somm-ask-head:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; border-radius: 8px; }
+/* the wine page's bar: the buttons share the width inside its margins, never wider than the screen */
+.wine-actions { box-sizing: border-box; width: 100%; }
+.wine-actions > .btn:not(.home-btn) { min-width: 0; flex: 1 1 0; padding-inline: 10px; }
+@media (max-width: 360px) { .wine-actions > .btn:not(.home-btn) { font-size: 14px; padding-inline: 6px; gap: 4px; } }
