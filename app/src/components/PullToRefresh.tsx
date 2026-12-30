@@ -28,8 +28,9 @@ export function PullToRefresh() {
     const move = (e: TouchEvent) => {
       if (start.current === null) return;
       const dy = e.touches[0].clientY - start.current;
-      if (dy <= 0 || window.scrollY > 0) { pullRef.current = 0; setPull(0); return; }
-      const d = Math.min(MAX, dy * 0.5); // feels heavy, like a real pull
+      // a dead zone first, so a tap whose finger slides a little never moves anything
+      if (dy <= 16 || window.scrollY > 0) { if (pullRef.current) { pullRef.current = 0; setPull(0); } return; }
+      const d = Math.min(MAX, (dy - 16) * 0.5); // feels heavy, like a real pull
       pullRef.current = d; setPull(d);
       if (e.cancelable) e.preventDefault();
     };

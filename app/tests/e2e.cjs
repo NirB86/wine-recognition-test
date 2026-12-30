@@ -66,7 +66,7 @@ const typeSearch = async (text) => {
     await page.getByRole('heading', { name: /^(Which wine tonight\?|Wine for breakfast\?|A little early, no\?|A glass with lunch\?|Which wine for later\?|One more glass\?)$/ }).waitFor();
     await page.getByRole('link', { name: /In a shop/ }).waitFor();
     await page.getByRole('link', { name: /Restaurant/ }).waitFor();
-    await page.getByRole('link', { name: 'Type a name' }).waitFor();
+    await page.getByRole('link', { name: /Know the name\?/ }).waitFor(); await page.getByText(/Step 1 of \d/).waitFor();
     // three tabs: Sommelier (Home), My wines, Me
     for (const t of ['Sommelier', 'My wines', 'Me']) await page.locator('.nav').getByRole('link', { name: t, exact: true }).waitFor();
     await page.screenshot({ path: S + '00b-home-new.png' });

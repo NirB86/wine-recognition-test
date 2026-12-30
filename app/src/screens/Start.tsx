@@ -50,12 +50,6 @@ export function HomeExtras() {
         <DueCard />
         <BackupNudge />
 
-        {items && all.length === 0 && (
-          <div className="stack gap-10">
-            <p style={{ fontSize: 16, lineHeight: 1.45, margin: 0 }}>{tr("Find a wine to see if you've had it, then rate it so you remember.")}</p>
-            <Link to="/wines?search=1" className="btn">{tr("Type a name")}</Link>
-          </div>
-        )}
 
         {recent.length > 0 && (
           <section className="stack gap-10" aria-labelledby="h-recent">

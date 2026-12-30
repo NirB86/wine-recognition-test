@@ -159,6 +159,7 @@ export function WineCard() {
   const [askRemove, setAskRemove] = useState(false);
   const [merging, setMerging] = useState(false);
   const stored = useLiveQuery(async () => !!(await db.wines.get(key)), [key]);
+  const newFor = useRef<string | null>(null); // see newHere below
   const extras = useExtras();
 
   useEffect(() => {
@@ -213,6 +214,10 @@ export function WineCard() {
   );
   const vp = params.get("v");
   const picked = vp !== null ? Number(vp) : null; // the vintage asked about (none: the wine as a whole)
+  // A wine new to you keeps its first layout for this visit: tapping + makes it yours, and the page
+  // must not then rearrange under your finger (the bottle buttons would jump away). Next visit, it does.
+  if (stored === false && picked === null) newFor.current = key;
+  const newHere = newFor.current === key || (stored === false && picked === null);
   const years = [...new Set([...tastings.map((t) => t.year), ...vintages.map((v) => v.year), ...(picked !== null ? [picked] : [])])].sort((a, b) => b - a);
   const year = picked ?? years[0] ?? null;
   const want = vintages.find((v) => v.year === (picked ?? 0))?.want ?? false;
@@ -274,7 +279,7 @@ export function WineCard() {
 
         {params.get("barcode") === "saved" && <div className="notice small" role="status">{tr("Barcode saved: next time, scan the barcode to find this wine.")}</div>}
         {!justSaved && <ScanConfirm w={w} />}
-        {!justSaved && <WineStatus w={w} year={year} tastings={tastings} vintages={vintages} controls={!(stored || picked !== null)} />}
+        {!justSaved && <WineStatus w={w} year={year} tastings={tastings} vintages={vintages} controls={newHere} />}
         {!justSaved && <QuickRate w={w} year={picked ?? 0} rated={picked === null ? tastings.length > 0 : tastings.some((t) => t.year === picked)} />}
 
         <div className="chips" role="group" aria-label={tr("Vintage")}>

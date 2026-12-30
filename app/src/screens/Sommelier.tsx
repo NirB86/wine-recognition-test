@@ -8,7 +8,7 @@ import { Cork, Wordmark } from "../components/Logo";
 import { TopActions } from "../components/TopActions";
 import { SavedBanner } from "../components/SavedBanner";
 import { UnsavedScan } from "../components/UnsavedScan";
-import { CameraIcon } from "../components/Icons";
+import { CameraIcon, SearchIcon } from "../components/Icons";
 import { HomeExtras } from "./Start";
 import { TonightButton } from "../components/Tonight";
 import { Moment, MomentToast, type MomentKind } from "../components/Moments";
@@ -220,11 +220,15 @@ export function Sommelier() {
   }, [done, ready, rated, real, occasion, food, taste, country, area, season, shops, noes, hidden, wineCountries]);
 
   const reset = () => { scrolled.current = false; scrollTo({ top: 0 }); setOccasion(null); setFood(null); setDish(""); setTaste(null); setTurn({}); setHidden(new Set()); };
-  const options = <T extends string>(list: { v: T; label: string }[], on: T | null, pick: (v: T) => void, label: string) => (
+  // An answer shrinks its question and the next one slides up under the finger: ignore a second tap that
+  // lands within a moment, so a quick double tap can't answer the next question by accident.
+  const lastTap = useRef(0);
+  const once = <T,>(f: (v: T) => void) => (v: T) => { const t = Date.now(); if (t - lastTap.current < 450) return; lastTap.current = t; f(v); };
+  const options = <T extends string>(list: { v: T; label: string }[], on: T | null, pickNow: (v: T) => void, label: string) => { const pick = once(pickNow); return (
     <div className="qgrid" role="group" aria-label={label}>
       {list.map((o) => <button key={o.v} className={`qopt ${on === o.v ? "on" : ""}`} aria-pressed={on === o.v} onClick={() => pick(o.v)}>{tr(o.label)}</button>)}
     </div>
-  );
+  ); };
   // An answered question shrinks to one line; tap it to change the answer.
   const answered = (q: string, a: string, change: () => void) => (
     <button className="somm-answer" onClick={change}><span className="tiny muted">{q}</span><b>{a}</b><span className="tiny gold">{tr("Change")}</span></button>
@@ -251,6 +255,17 @@ export function Sommelier() {
         <SavedBanner />
         <UnsavedScan />
         <HowWasIt />
+        {!done && (() => {
+          // a short guided path: say how many taps, and which one this is
+          const all = [true, areas.length > 0, true, true, !knowsTaste].filter(Boolean).length;
+          const n = [where !== null, areas.length > 0 && area !== null, !!occasion, !!food].filter(Boolean).length + 1;
+          return (
+            <div className="somm-steps" aria-live="polite">
+              <span className="somm-steps-dots" aria-hidden="true">{Array.from({ length: all }, (_, i) => <i key={i} className={i < n ? "on" : ""} />)}</span>
+              <span className="small muted">{tr("Step {n} of {total}", { n: Math.min(n, all), total: all })} · {tr("then I pick 3 wines for you")}</span>
+            </div>
+          );
+        })()}
         {where === null ? (
           <section className="stack gap-8">
             <h2 className="somm-q">{tr("Where are you?")}</h2>
@@ -303,7 +318,7 @@ export function Sommelier() {
               </button>
             )}
             <h2 className="somm-q">{tr("What's the occasion?")}</h2>
-            {now.extra && <button className="qopt somm-extra" onClick={() => setOccasion(now.extra!.v)}>{tr(now.extra.label)}</button>}
+            {now.extra && <button className="qopt somm-extra" onClick={() => once(setOccasion)(now.extra!.v)}>{tr(now.extra.label)}</button>}
             {options(OCCASIONS, occasion, setOccasion, tr("What's the occasion?"))}
           </section>
         ) : answered(tr("The occasion"), label(OCCASIONS, occasion), () => { setOccasion(null); setFood(null); }))}
@@ -332,7 +347,7 @@ export function Sommelier() {
 
         {!done && (
           <section className="stack gap-10" aria-labelledby="h-bottle">
-            <h2 id="h-bottle" className="somm-q">{tr("Already looking at a bottle?")}</h2>
+            <h2 id="h-bottle" className="somm-q">{tr("Or jump straight in")}</h2>
             <div className="blendi-tiles">
               <Link to="/capture" className="blendi-tile"><span className="blendi-tile-icon" aria-hidden="true"><CameraIcon s={20} /></span><b>{tr("In a shop")}</b><span className="small">{tr("Is it right for you?")}</span></Link>
               {(() => {
@@ -343,6 +358,7 @@ export function Sommelier() {
                 return bottles ? <TonightButton items={items ?? []} className="blendi-tile">{inner}</TonightButton> : <Link to="/wines" className="blendi-tile">{inner}</Link>;
               })()}
               <Link to="/list" className="blendi-tile"><span className="blendi-tile-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6M9 12h6M9 16h4" /></svg></span><b>{tr("Restaurant")}</b><span className="small">{tr("Scan the wine list")}</span></Link>
+              <Link to="/wines?search=1" className="blendi-tile"><span className="blendi-tile-icon" aria-hidden="true"><SearchIcon s={20} /></span><b>{tr("Know the name?")}</b><span className="small">{tr("Type it to find the wine")}</span></Link>
             </div>
           </section>
         )}

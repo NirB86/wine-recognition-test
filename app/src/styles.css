@@ -988,3 +988,8 @@ html, body { overscroll-behavior-y: contain; }
 @keyframes ptr-hop { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-6px) rotate(-10deg); } 50% { transform: translateY(0) rotate(0); } 75% { transform: translateY(-6px) rotate(10deg); } }
 @media (prefers-reduced-motion: reduce) { .ptr-cork.on { animation: none; } }
 .qopt.somm-extra { width: 100%; margin-bottom: 8px; border-style: dashed; }
+/* Home: a short guided path */
+.somm-steps { display: flex; align-items: center; gap: 10px; }
+.somm-steps-dots { display: inline-flex; gap: 4px; }
+.somm-steps-dots i { width: 18px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--text) 15%, transparent); }
+.somm-steps-dots i.on { background: var(--gold); }
