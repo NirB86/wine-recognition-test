@@ -533,7 +533,13 @@ export function Sommelier() {
                   </div>
                   <div className="somm-more">
                     {list.length > 1 ? <button className="somm-next" onClick={() => setTurn((t) => ({ ...t, [c.role]: n + 1 }))}>{tr("Another wine like this")}</button> : <span />}
-                    <button className="somm-next muted" onClick={() => { setMoment({ kind: "sulk", text: tr("Noted. I won't bring it up again.") }); sayNo(c.kind); setNoes(noList()); setHidden((h) => new Set(h).add(c.kind)); setTurn((t) => ({ ...t, [c.role]: 0 })); }}>{tr("Not for me")}</button>
+                    <button className="somm-next muted" onClick={() => {
+                      // the kind of the wine on screen: the local star and "what you asked for" show more than one kind
+                      const g = norm(w.grapes?.[0] ?? "");
+                      const kind = c.star ? KINDS.find((k) => k.type === w.type && (k.grape ? norm(k.grape) === g : true))?.id : c.kind;
+                      // what you asked for (you chose it), or a wine of no kind the sommelier knows: just the next wine
+                      if (asked || !kind) { setTurn((t) => ({ ...t, [c.role]: n + 1 })); return; }
+                      setMoment({ kind: "sulk", text: tr("Noted. I won't bring it up again.") }); sayNo(kind); setNoes(noList()); setHidden((h) => new Set(h).add(kind)); setTurn((t) => ({ ...t, [c.role]: 0 })); }}>{tr("Not for me")}</button>
                   </div>
                 </article>
               );

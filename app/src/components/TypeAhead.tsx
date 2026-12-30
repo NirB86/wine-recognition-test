@@ -12,18 +12,21 @@ export function TypeAhead({ label, value, onChange, field, country, placeholder,
 }) {
   const [focused, setFocused] = useState(false);
   const [options, setOptions] = useState<string[]>([]);
+  const [picked, setPicked] = useState(""); // just tapped: no suggestions for it until it is changed
+
   const parts = list ? value.split(",") : [value];
   const current = parts[parts.length - 1].trim();
   useEffect(() => {
-    if (!focused || current.length < 2) return setOptions([]);
+    if (!focused || current.length < 2 || current === picked) return setOptions([]);
     let alive = true;
     const t = setTimeout(() => {
       search.complete(field, current, country).then((r) => alive && setOptions(r)).catch(() => {});
     }, 120);
     return () => { alive = false; clearTimeout(t); };
-  }, [current, field, country, focused]);
+  }, [current, field, country, focused, picked]);
   const pick = (o: string) => {
     onChange(list ? [...parts.slice(0, -1).map((p) => p.trim()), o].join(", ") + ", " : o);
+    setPicked(o);
     setOptions([]);
   };
   const shown = (o: string) => (field === "country" ? countryName(o) : o);
