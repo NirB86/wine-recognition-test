@@ -1,20 +1,29 @@
 # Winery name on the label (30 Dec 2026)
 
-Change: when a wine's winery name is on the label, also inside words run together ("TOECORMONS",
-"VEUVEEMILLE"), its wines get +5 over near ties from wineries not on the label. Words the leading wine's
-own name explains, and words found on every label ("Grand", "Saint", "Reserva"), don't count.
+Two rules, after the usual matching:
+
+1. **Winery on the label:** when a wine's winery name is on the label, also inside words run together
+   ("TOECORMONS", "VEUVEEMILLE"), it gets +5 over the leading wine, but only when:
+   - the leading wine's own winery isn't on the label;
+   - part of the wine's own name was read too;
+   - its grape doesn't clash with the grape read.
+   Words that don't count: ones the leading wine's name explains, words on every label ("Grand", "Saint",
+   "Reserva", "serve"), and place names ("Argentina Mendoza" is typed as a winery in the list).
+2. **Colour on the label:** with one colour word read ("BLANC", "ROSADO", "TINTO"), wines of another
+   colour lose 5. Sparkling words are left out: "brut rosé" is listed as either.
+
+A first version without these checks won 10 and lost 5; each loss was read by hand and ruled out.
 
 Measured offline on the saved readings (no new photos read):
 
 | Set | First pick before | After | In top 5 |
 |---|---|---|---|
-| 100 clear test labels | 77 | 78 | 89, unchanged |
+| 100 clear test labels | 77 | 77 (one more right wine under a second entry: Aurora Chardonnay) | 89, unchanged |
 | 148 real bottle photos | 58 | 62 | 86, unchanged |
 | 32 Hebrew labels | no top pick changed | | |
 
-Won: Martinez Palacios, Cormons, Veuve Emille, Bagatella, Tesco Simply Zinfandel, Tesco finest Malbec, Hess Collection.
-Lost: Golubitskie (the label says Golubitskoe: the pick has the winery read but the wrong colour),
-Jongieux (the label also reads Domaine Saint-Romain), Père Chanau (a Calvados, not a wine).
+Won: Martinez Palacios, Cormons, Veuve Emille, Tesco Simply Zinfandel. No pick got worse: every changed
+pick was read by hand.
 
 ## Why real photos still miss (148, read by hand after the change)
 

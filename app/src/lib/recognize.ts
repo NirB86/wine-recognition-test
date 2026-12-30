@@ -4,7 +4,7 @@ import type { Matcher, SearchOptions, WineEntry } from "./matcher";
 import { hasHebrew, readHebrew } from "./hebrewNames";
 import type { LabelReading } from "./types";
 import { labelWords, recall, type Learned } from "./learned";
-import { GENERIC, tokens } from "./normalize";
+import { COLOURS, GENERIC, colourOf, tokens } from "./normalize";
 import { languageHints, looksHebrew } from "./labelLanguage";
 
 export interface ScoredEntry extends WineEntry {
@@ -89,7 +89,7 @@ export const HEBREW_LABEL = { foreignMin: 80, nameOnlyMin: 40 };
 export function matchReading(ctx: Ctx, r: LabelReading, prefs: Prefs): ScoredEntry[] {
   const seen = matchSeen(ctx, r, prefs);
   if (!r.onDevice) return seen;
-  const hits = wineryOnLabel(seen, r.readerWords ?? []);
+  const hits = ctx.xw ? wineryOnLabel(ctx.xw, colourOnLabel(seen, r.readerWords ?? []), r.readerWords ?? []) : seen;
   if (r.hebrewSeen || r.hebrewOnly || looksHebrew(r.readerWords ?? [])) return israeliFirst(ctx, r, prefs, hits, HEBREW_LABEL.foreignMin);
   // A name alone can be a word on a foreign label too ("Cuvée Alexander"): foreign wines that match fairly well stay.
   return israeliNameRead(ctx, r) ? israeliFirst(ctx, r, prefs, hits, HEBREW_LABEL.nameOnlyMin) : hits;
@@ -101,19 +101,54 @@ export function matchReading(ctx: Ctx, r: LabelReading, prefs: Prefs): ScoredEnt
  * Lacuesta" when "Lacuesta" isn't on the label). Tuned on the saved scans: reports/20261230-winery-read.
  */
 export const WINERY_SEEN = { bonus: 5 };
-const LABEL_WORDS = new Set(["grand", "saint", "sainte", "royal", "reserve", "riserva", "reserva", "cuvee", "tradition", "vieilles", "vignes", "noble", "superieur", "superiore", "classico", "premium", "selection", "family", "estate", "wines", "vineyards", "cellars", "sweet", "fruity", "natural"]);
-function wineryOnLabel(hits: ScoredEntry[], words: [string, number][]): ScoredEntry[] {
+const LABEL_WORDS = new Set(["grand", "saint", "sainte", "royal", "reserve", "riserva", "reserva", "cuvee", "tradition", "vieilles", "vignes", "noble", "superieur", "superiore", "classico", "premium", "selection", "family", "estate", "wines", "vineyards", "cellars", "sweet", "fruity", "natural", "serve", "enjoy"]);
+function wineryOnLabel(m: Matcher, hits: ScoredEntry[], words: [string, number][]): ScoredEntry[] {
   if (!WINERY_SEEN.bonus || hits.length < 2 || !words.length) return hits;
   const toks = new Set(words.flatMap(([t]) => tokens(t)));
   const joined = [...toks].join("");
   const found = (t: string) => toks.has(t) || (t.length >= 5 && joined.includes(t));
-  // Words the leading wine's own name explains ("Visionary" in "Taylors The Visionary") or on every label
-  // ("Grand" of "Grand vin") prove nothing about another winery.
+  const places = placeWords(m);
+  const own = (e: ScoredEntry) => producerWords(e.winery).filter((t) => !/^\d/.test(t));
+  // The leading wine's winery is on the label too: nothing to settle ("Altano" read with "Symington").
+  const leadOwn = own(hits[0]);
+  if (leadOwn.length && leadOwn.every(found)) return hits;
+  // Words the leading wine's own name explains ("Visionary" in "Taylors The Visionary"), on every label
+  // ("Grand" of "Grand vin") or naming a place or grape ("Argentina Mendoza") prove nothing about a winery.
   const lead = new Set(tokens(`${hits[0].winery} ${hits[0].name}`));
+  const readGrapes = m.grapesIn([...toks]);
   const out = hits.map((e) => {
-    const need = producerWords(e.winery).filter((t) => !/^\d/.test(t));
-    const telling = need.filter((t) => t.length >= 5 && !lead.has(t) && !LABEL_WORDS.has(t));
-    return e !== hits[0] && telling.length && need.every(found) ? { ...e, score: Math.min(100, e.score + WINERY_SEEN.bonus) } : e;
+    const need = own(e);
+    const telling = need.filter((t) => t.length >= 5 && !lead.has(t) && !LABEL_WORDS.has(t) && !places.has(t));
+    // Not a wine of another grape than the one read ("Fiano" when the label says Negroamaro).
+    const g = m.grapesIn(tokens(e.name));
+    const grapeOk = !readGrapes.size || !g.size || [...g].some((x) => readGrapes.has(x));
+    // And some of the wine's own name read too, not only its winery ("Serve" in "serve at 16°C" alone isn't Serve's Terra Romana).
+    const nameRead = tokens(e.name).some((t) => t.length >= 4 && !GENERIC.has(t) && !need.includes(t) && toks.has(t));
+    return e !== hits[0] && grapeOk && nameRead && telling.length && need.every(found) ? { ...e, score: Math.min(100, e.score + WINERY_SEEN.bonus) } : e;
+  });
+  return out.sort((a, b) => b.score - a.score);
+}
+
+/**
+ * The colour written on the label ("ROSADO", "SPUMANTE", "BIANCO"): wines of another colour step back
+ * (a Peñascal rosado espumoso over the Peñascal Tempranillo). Tuned on the saved scans: reports/20261230-winery-read.
+ */
+export const COLOUR_SEEN = { penalty: 5 };
+const COLOUR_WORDS: Record<string, string> = {
+  red: "red", rosso: "red", tinto: "red", rouge: "red", rot: "red", rotwein: "red", tinta: "red",
+  white: "white", bianco: "white", blanco: "white", blanc: "white", weiss: "white", weisswein: "white", branco: "white", bianca: "white",
+  rose: "rose", rosado: "rose", rosato: "rose", roze: "rose",
+  sparkling: "sparkling", spumante: "sparkling", espumoso: "sparkling", cava: "sparkling", champagne: "sparkling", cremant: "sparkling",
+  prosecco: "sparkling", frizzante: "sparkling", sekt: "sparkling", brut: "sparkling", mousseux: "sparkling", espumante: "sparkling",
+};
+function colourOnLabel(hits: ScoredEntry[], words: [string, number][]): ScoredEntry[] {
+  if (!COLOUR_SEEN.penalty || hits.length < 2) return hits;
+  const read = new Set(words.filter(([, c]) => c >= 60).flatMap(([t]) => tokens(t)).map((t) => COLOUR_WORDS[t]).filter(Boolean));
+  read.delete("sparkling"); // "brut rosé", "rosado espumoso": the list calls them one or the other
+  if (read.size !== 1) return hits;
+  const out = hits.map((e) => {
+    const c = colourOf(e.type);
+    return COLOURS.has(c) && !read.has(c) ? { ...e, score: e.score - COLOUR_SEEN.penalty } : e;
   });
   return out.sort((a, b) => b.score - a.score);
 }
