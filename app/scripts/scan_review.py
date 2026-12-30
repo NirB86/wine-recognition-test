@@ -3,8 +3,9 @@
 
 Input, any mix of:
   - scan logs saved on a phone (Settings → For testing → "Save the scan log as a file"), .csv
-  - the shared scan logs from the Supabase dashboard (Table Editor → scan_reports → Export to CSV),
-    whose "data" column holds one scan as JSON (only from friends who chose to share scan logs)
+  - the shared scan logs from the Supabase dashboard: run supabase/missed_scans.sql in the SQL Editor and
+    export the result as CSV (no user ids: a phone number per person, and the name of the wine added
+    after a miss). A plain Table Editor export of scan_reports works too.
 
   python3 scripts/scan_review.py cepage-scans-*.csv scan_reports_rows.csv > scan-review.md
 
@@ -35,7 +36,7 @@ def load(paths):
                 if "data" in r and r["data"].strip().startswith("{"):  # scan_reports export
                     d = json.loads(r["data"])
                     e = {**d, "top": (d.get("suggestions") or [{}])[0].get("name"), "topScore": (d.get("suggestions") or [{}])[0].get("score"),
-                         "who": (r.get("user_id") or "")[:8]}
+                         "who": r.get("phone") or (r.get("user_id") or "")[:8], "added": (r.get("added") or "").strip()}
                 else:  # a phone's own log
                     e = {COLS.get(k, k): v for k, v in r.items()}
                     e["who"] = pathlib.Path(p).stem
@@ -83,7 +84,7 @@ def list_lines(entries):
 def main(paths):
     entries = load(paths)
     list_lines(entries)
-    scans = [e for e in entries if e.get("kind") not in ("list", "receipt") and e.get("outcome") != "pending"]
+    scans = [e for e in entries if e.get("kind") not in ("list", "receipt") and e.get("outcome") in ("picked", "private", "left")]
     if not scans:
         print("No finished scans in these files.")
         return
@@ -104,14 +105,20 @@ def main(paths):
     print("\nBy camera and reader: " + ", ".join(f"{s or '?'}/{r or '?'}: {v}" for (s, r), v in by.most_common()))
 
     miss = [e for e in scans if e["outcome"] in ("private", "left")]
+    added = collections.Counter(e["added"] for e in miss if e.get("added"))
+    if added:
+        print(f"\n## Wines people added after a missed scan ({len(added)}): candidates for the list\n")
+        print("| wine | times |\n|---|---:|")
+        for w, c in added.most_common():
+            print(f"| {w.replace('|', '/')} | {c} |")
     if miss:
         print(f"\n## The {len(miss)} misses\n")
-        print("| when | how | words read | best guess (score) | why |\n|---|---|---|---|---|")
+        print("| when | how | words read | best guess (score) | added as | why |\n|---|---|---|---|---|---|")
         for e in sorted(miss, key=lambda e: e.get("at") or ""):
             guess = f'{e.get("top") or "–"} ({e["topScore"]:.2f})' if e.get("topScore") is not None else (e.get("top") or "–")
             flags = ", ".join(x for x in [e.get("why") or "", "not a wine?" if e.get("notWine") else "", "read twice" if e.get("reread") else ""] if x)
             read = (e.get("read") or "").replace("|", "/")[:90] or "(nothing)"
-            print(f'| {(e.get("at") or "")[:16]} | {e["outcome"]} | {read} | {guess} | {flags} |')
+            print(f'| {(e.get("at") or "")[:16]} | {e["outcome"]} | {read} | {guess} | {(e.get("added") or "–").replace("|", "/")} | {flags} |')
         words = collections.Counter(w for e in miss for w in set(re.findall(r"[^\W\d_]{4,}", (e.get("read") or "").lower())))
         common = [(w, c) for w, c in words.most_common(25) if c > 1]
         if common:
