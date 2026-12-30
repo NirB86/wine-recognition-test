@@ -997,3 +997,11 @@ html, body { overscroll-behavior-y: contain; }
 /* Where bottles are kept */
 .wine-place { color: var(--green); }
 .wine-place svg { margin-inline-end: 2px; }
+
+/* A photo full screen (components/PhotoViewer.tsx): the whole picture, nothing cut */
+.photo-viewer { position: fixed; inset: 0; z-index: 60; background: rgba(12, 10, 9, 0.94); display: flex; align-items: center; justify-content: center;
+  padding: calc(64px + env(safe-area-inset-top)) 16px calc(88px + env(safe-area-inset-bottom)); }
+.photo-viewer img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; }
+.photo-viewer-close { position: absolute; top: calc(12px + env(safe-area-inset-top)); inset-inline-end: 16px; }
+.photo-viewer-replace { background: var(--bg); color: var(--text); position: absolute; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.top-actions .top-scan { height: 40px; padding: 0 14px; gap: 6px; font-size: 14px; margin-inline-end: 4px; }

@@ -203,7 +203,7 @@ export function Home() {
     <div className="screen with-nav">
       <header className="start-top">
         <h1 className="display" style={{ fontSize: 30, margin: 0 }}>{tr("My wines")}</h1>
-        <TopActions onSearch={openSearch} />
+        <TopActions onSearch={openSearch} scan={!!items && all.length > 0} />
       </header>
       <SavedBanner />
       <UnsavedScan />

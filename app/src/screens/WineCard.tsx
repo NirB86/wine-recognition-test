@@ -15,6 +15,7 @@ import { Sheet } from "../components/Sheet";
 import { VintagePicker } from "./Scan";
 import { BackIcon, BookmarkIcon, CameraIcon, SearchIcon, ShareIcon } from "../components/Icons";
 import { Photo, Spinner, stars } from "../components/bits";
+import { PhotoViewer } from "../components/PhotoViewer";
 import { TastingLine } from "./Result";
 import { becauseText, fitColour, useFit } from "../components/Fit";
 import { useExtras } from "../lib/extras";
@@ -154,6 +155,7 @@ export function WineCard() {
   const [pos, setPos] = useState<LatLng | null>(null);
   const [similar, setSimilar] = useState<{ entry: WineEntry; reason: string }[]>([]);
   const labelRef = useRef<HTMLInputElement>(null);
+  const [viewing, setViewing] = useState(false); // the label photo, full screen
   const [sharing, setSharing] = useState(false);
   const [pickVintage, setPickVintage] = useState(false);
   const [askRemove, setAskRemove] = useState(false);
@@ -257,13 +259,15 @@ export function WineCard() {
         <RegionHero theme={theme} height={170} className="hero-with-back" />
         <button onClick={() => exit("back")} className="icon-btn" aria-label={tr("Back")}
           style={{ position: "absolute", top: "calc(16px + env(safe-area-inset-top))", insetInlineStart: 16 }}><BackIcon /></button>
-        <button onClick={() => labelRef.current?.click()} aria-label={labelId ? tr("Replace label photo") : tr("Add a label photo")}
+        <button onClick={() => (labelId ? setViewing(true) : labelRef.current?.click())} aria-label={labelId ? tr("Your label") : tr("Add a label photo")}
           style={{ position: "absolute", insetInlineEnd: 20, bottom: -36, width: 72, height: 96, borderRadius: 6, padding: 0, overflow: "hidden",
             background: "var(--surface)", border: labelId ? "3px solid var(--bg)" : "1.5px dashed var(--text)", color: "var(--text)",
             display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, fontFamily: "var(--mono)", fontSize: 10, textTransform: "uppercase", letterSpacing: "0.06em" }}>
-          {labelId ? <Photo id={labelId} alt={tr("Your label")} style={{ width: "100%", height: "100%" }} /> : <><CameraIcon s={20} />{tr("Add label")}</>}
+          {labelId ? <Photo id={labelId} alt={tr("Your label")} style={{ width: "100%", height: "100%", objectFit: "contain", background: "var(--surface-2)" }} /> : <><CameraIcon s={20} />{tr("Add label")}</>}
         </button>
         <input ref={labelRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => addLabel(e.target.files?.[0])} />
+        {viewing && labelId && <PhotoViewer id={labelId} alt={tr("Your label")} onClose={() => setViewing(false)}
+          onReplace={() => { setViewing(false); labelRef.current?.click(); }} />}
       </div>
 
       <div className="stack gap-22" style={{ padding: "20px 20px 32px" }}>

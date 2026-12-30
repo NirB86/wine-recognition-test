@@ -1117,7 +1117,6 @@ const d: Record<string, string> = {
   "Remove photo": "Retirer la photo",
   "Remove this wine?": "Retirer ce vin ?",
   "Remove {name} from your friends?": "Retirer {name} de vos amis ?",
-  "Replace label photo": "Remplacer la photo de l'étiquette",
   "Replace photo": "Remplacer la photo",
   "Restaurant": "Restaurant",
   "Restore a backup": "Restaurer une sauvegarde",
