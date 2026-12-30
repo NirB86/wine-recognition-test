@@ -172,17 +172,26 @@ async function refreshFriends(sb: SupabaseClient) {
   await setSetting("friendTastings", t.data as FriendTasting[]);
 }
 
-async function pushScans(sb: SupabaseClient, uid: string) {
+export async function pushScans(sb: SupabaseClient, uid: string) {
+  // A scan is first sent while still "pending"; what the person did next (picked, added, left) comes
+  // later, so a scan is sent again whenever its outcome changes.
   const since = await getSetting("scansReportedAt", "");
-  const fresh: { id: string; at: string }[] = [
+  const seen = await getSetting<Record<string, string> | null>("scansSentOutcome", null);
+  const sent = seen ?? {};
+  // Before outcomes were re-sent (null): send every finished scan once, so the old ones get theirs.
+  const scans = (await scanLog()).filter((e) => e.at > since || (seen === null ? e.outcome !== "pending" : sent[e.id] !== undefined && sent[e.id] !== e.outcome));
+  const fresh: { id: string; at: string; outcome?: string }[] = [
     // No photos, and not the reason text (it can mention settings); the words read, matches and choice.
-    ...(await scanLog()).filter((e) => e.at > since).map(({ why: _why, ...e }) => e),
+    ...scans.map(({ why: _why, ...e }) => e),
     // Wine lists read: only the lines no wine matched.
     ...(await listScanLog()).filter((e) => e.at > since),
   ];
   if (!fresh.length) return;
   const rows = fresh.map((e) => ({ user_id: uid, id: e.id, data: e }));
   fail(await sb.from("scan_reports").upsert(rows));
+  const keep: Record<string, string> = {};
+  for (const e of await scanLog()) if (e.id in sent || scans.some((x) => x.id === e.id)) keep[e.id] = e.outcome;
+  await setSetting("scansSentOutcome", keep); // only scans still in the log
   await setSetting("scansReportedAt", fresh.reduce((m, e) => (e.at > m ? e.at : m), since));
 }
 
