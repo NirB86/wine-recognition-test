@@ -86,3 +86,38 @@ set role anon; select pg_temp.as_user('');
 select count(*) = 0 as hidden_by_owner from public.shared_wine_list() where name = 'Tzuba Metzuda';
 reset role;
 select count(*) as suggested_rows from public.suggested_wines;
+
+\echo '--- a wine someone adds reaches everyone only once another person backs it'
+\set D '00000000-0000-0000-0000-00000000000d'
+set role authenticated; select pg_temp.as_user(:'D');
+insert into public.profiles (name) values ('Dee');
+select count(*) = 0 as stranger_cannot_see from public.shared_wine_list() where name = 'Liber Pater';
+select count(*) = 1 as barcode_of_list_wine_shown from public.shared_wine_list() where key = 'x:101463';
+select pg_temp.as_user(:'A'); select count(*) = 1 as owner_sees from public.shared_wine_list() where name = 'Liber Pater';
+select public.confirm_wine((select id from public.shared_wine_list() where name = 'Liber Pater'));
+select pg_temp.as_user(:'D'); select count(*) = 0 as owner_confirm_not_enough from public.shared_wine_list() where name = 'Liber Pater';
+select pg_temp.as_user(:'B'); select public.ask_friend(:'A'); select pg_temp.as_user(:'A'); select public.answer_friend(:'B', true);
+select pg_temp.as_user(:'B'); select count(*) = 1 as friend_sees from public.shared_wine_list() where name = 'Liber Pater';
+select public.confirm_wine((select id from public.shared_wine_list() where name = 'Liber Pater'));
+select pg_temp.as_user(:'D'); select count(*) = 1 as shown_after_friend_confirms from public.shared_wine_list() where name = 'Liber Pater';
+select public.confirm_wine('x:101463'); select public.confirm_wine('junk');
+reset role; select count(*) = 2 as only_s_ids_kept from public.wine_confirms;
+set role authenticated; select pg_temp.as_user(:'D');
+do $$ begin perform 1 from public.wine_confirms; raise exception 'FAIL: read confirms'; exception when insufficient_privilege then raise notice 'ok: confirms closed'; end $$;
+\echo '--- a suggestion made once waits; the owner can approve it'
+select public.suggest_wine('Once Only', 'Lone', '', '', '', '{}') as once_id \gset
+select count(*) = 0 as once_hidden from public.shared_wine_list() where name = 'Once Only';
+reset role; insert into public.wine_approvals (id) values (:'once_id');
+set role anon; select pg_temp.as_user('');
+select count(*) = 1 as shown_after_approval from public.shared_wine_list() where name = 'Once Only';
+
+\echo '--- AI reads: a daily limit per user and in total'
+reset role; set role anon; select pg_temp.as_user('');
+do $$ begin perform public.ai_take(3, 100); raise exception 'FAIL: anon took'; exception when insufficient_privilege then raise notice 'ok: anon refused'; end $$;
+reset role; set role authenticated; select pg_temp.as_user(:'A');
+select public.ai_take(3, 100) and public.ai_take(3, 100) and public.ai_take(3, 100) as three_allowed;
+select public.ai_take(3, 100) = false as fourth_refused;
+select pg_temp.as_user(:'B'); select public.ai_take(3, 4) as b_first_allowed;
+select public.ai_take(3, 4) = false as total_reached;
+do $$ begin perform 1 from public.ai_use; raise exception 'FAIL: read ai_use'; exception when insufficient_privilege then raise notice 'ok: ai_use closed'; end $$;
+reset role;

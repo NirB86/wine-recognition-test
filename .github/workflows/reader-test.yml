@@ -1,0 +1,50 @@
+# The AI reader test: Claude reads the 280 test photos, compared with the phone's reader.
+# Run by hand: Actions → AI reader test → Run workflow. Needs the repository secret ANTHROPIC_API_KEY.
+# With Haiku it costs well under $1; it stops at max_usd whatever happens. The result shows on the run's
+# page (Summary) and as a file to download (reader-test).
+name: AI reader test
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Claude model
+        default: claude-haiku-5-5
+        type: choice
+        options: [claude-haiku-5-5, claude-sonnet-5-6, claude-opus-5-5]
+      max_usd:
+        description: Stop after spending this many dollars
+        default: "2"
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - name: Photos
+        run: pip install --quiet pillow && python3 scripts/reader_photos.py "$RUNNER_TEMP/photos"
+      - name: Claude reads them
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_MODEL: ${{ inputs.model }}
+          MAX_USD: ${{ inputs.max_usd }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then echo "::error::Add the repository secret ANTHROPIC_API_KEY first (Settings → Secrets and variables → Actions)."; exit 1; fi
+          npx tsx scripts/reader_test.ts "$RUNNER_TEMP/photos" reader-test.md
+          cat reader-test.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reader-test
+          path: app/reader-test.md
+          if-no-files-found: ignore

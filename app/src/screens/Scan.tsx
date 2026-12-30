@@ -1,5 +1,5 @@
-// Label photo -> Claude reads it (or, without Claude, the phone's own text reader)
-// -> fuzzy match in X-Wines -> the user confirms wine and vintage.
+// Label photo -> the phone's own text reader (free) -> fuzzy match in the wine list -> when the phone isn't
+// sure, the AI reader (Claude, when set up: lib/ai.ts) reads it too -> the user confirms wine and vintage.
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { CameraIcon, CheckIcon, CloseIcon, PlusIcon, SearchIcon } from "../components/Icons";
@@ -28,6 +28,7 @@ import { markUnsaved } from "../lib/unsaved";
 import { norm } from "../lib/normalize";
 import type { Draft } from "../lib/draftWine";
 import { teachBarcode } from "../lib/barcode";
+import { queueConfirm } from "../lib/community";
 
 /** "Look for “Ardanza”" — quotes inside the text, so each language can use its own. */
 function hintText(h: NonNullable<Hint>): string {
@@ -43,13 +44,8 @@ const MATCH = 80; // same threshold as the recognition test
 const UNSURE = 35;
 /** The first three wines are one winery's and within this many points: the winery was read, not the wine. */
 const SAME_WINERY = { gap: 10 };
-/** The first wine is recognised: it scores at least min and leads the next by lead points. On 280 real phone
- * photos 74 were marked so and 67 were right; 3 of the 7 others were the same wine listed under another name. */
-export const SURE = { min: 35, lead: 15 };
-/** Certain: opened straight away. On 280 real phone photos 21 scored so (95+, 15 ahead), all 21 right. */
-export const CERTAIN = { min: 95, lead: 15, waitMs: 1600 };
-export const certainOf = (h: { score: number }[]) => !!h[0] && h[0].score >= CERTAIN.min && h[0].score - (h[1]?.score ?? 0) >= CERTAIN.lead;
-export const leads = (h: { score: number }[]) => !!h[0] && h[0].score >= SURE.min && h[0].score - (h[1]?.score ?? 0) >= SURE.lead;
+export { SURE, CERTAIN, certainOf, leads } from "../lib/sureness";
+import { CERTAIN, aiBetter, certainOf, leads } from "../lib/sureness";
 /** A "look for" word of the first wine was read ("Vino" on a Carmel Vino label): the wine is known, not only its winery. */
 const hintRead = (h: Hint, read: string) => {
   if (h?.kind !== "has") return false;
@@ -58,20 +54,20 @@ const hintRead = (h: Hint, read: string) => {
 };
 const BOTTLE_MIN = 25; // a bottle's best wine is offered from this score (the four bottles of a kitchen-table photo: 30-56)
 
-/** Claude, or when Claude can't be reached or isn't set up, the text reader on the phone. */
+/** The text reader on the phone (free); the AI reader only if the phone's reader can't run. */
 async function readAnyway(photo: Blob, onFallback: (why: AiError) => void, onProgress?: (stage: "loading" | "reading", share: number) => void, label?: Blob): Promise<LabelReading> {
   try {
-    return await readLabel(photo);
+    return await readLabelOnDevice(photo, onProgress, label);
   } catch (e) {
-    if (!(e instanceof AiError)) throw e;
-    onFallback(e);
     try {
-      return await readLabelOnDevice(photo, onProgress, label);
+      return await readLabel(photo);
     } catch (e2) {
-      throw e2 instanceof Error && e2.message.startsWith(tr("Couldn't read")) ? e2 : e; // reader failed to load: show why Claude didn't work
+      if (e2 instanceof AiError) onFallback(e2);
+      throw e;
     }
   }
 }
+
 
 export function VintagePicker({ value, onChange, years, label = tk("Vintage") }: {
   value: number | null; onChange: (y: number) => void; years: number[]; label?: string;
@@ -117,6 +113,10 @@ export function Scan() {
   const backRef = useRef<HTMLInputElement>(null);
   const started = useRef(false);
   const looked = useRef<Blob | null>(null); // the picture read: remembered with the wine you confirm
+  // The phone's words, kept when the AI reading is used: learned with the wine you confirm, so the next
+  // scan of this bottle is found on the phone, for free.
+  const phoneWords = useRef<[string, number][] | undefined>(undefined);
+  const [aiRead, setAiRead] = useState<LabelReading | null>(null);
   const [progress, setProgress] = useState<{ stage: "loading" | "reading"; share: number } | null>(null);
   const [slow, setSlow] = useState(false);
   useEffect(() => {
@@ -144,6 +144,7 @@ export function Scan() {
         const pictureSeen = photoPrints(looked.current).then(seenPicture).catch(() => null); // a label photographed before?
         const onProgress = (stage: "loading" | "reading", share: number) => setProgress({ stage, share });
         let r = await readAnyway(small, (why) => { fellBack = why; setNoClaude(why); }, onProgress, label);
+        if (!r.onDevice) setAiRead(r); // the phone's reader couldn't run: the AI read it
         let h = await search.matchReading(r, inColl);
         let reread = false;
         const firstScore = Math.round(h[0]?.score ?? 0);
@@ -199,6 +200,21 @@ export function Scan() {
             }
           } catch { /* keep the reading of the whole photo */ }
         }
+        // Still not sure: ask the AI reader, when it is set up (off, offline or over the day's limit: the
+        // phone's list stays). Its reading is kept to fill in the form when the wine isn't in the list.
+        phoneWords.current = r.onDevice ? r.readerWords : undefined;
+        let ai: LabelReading | null = null;
+        if (r.onDevice && !bottles && !leads(h)) {
+          try {
+            ai = await readLabel(small);
+            const ha = await search.matchReading(ai, inColl);
+            if (aiBetter(h, ha)) { r = ai; h = ha; }
+            setAiRead(ai);
+          } catch (e) {
+            if (!(e instanceof AiError)) throw e;
+            fellBack = e;
+          }
+        }
         // The picture looks like a label you confirmed: that wine first when the words agree, and offered when
         // they don't (a look-alike alone is never taken as sure: lib/labelPrint.ts).
         const seen = await pictureSeen;
@@ -212,7 +228,7 @@ export function Scan() {
         }
         const readMs = Date.now() - t0;
         setReading(r);
-        setVintage(r.vintage ?? null);
+        setVintage(r.vintage ?? ai?.vintage ?? null);
         setHits(h);
         setBottles(bottles);
         // Water, beer, juice: no wine guesses (they would always find some wine sharing a word).
@@ -224,9 +240,9 @@ export function Scan() {
         else if (h[0] && !bottles && check.wine && (h[0].score >= MATCH || h[0].score >= UNSURE)) setPick(h[0]);
         const why = fellBack as AiError | null;
         void logScan({
-          id: photoId, at, source: label ? "camera" : "photo", reader: r.onDevice ? "phone" : "claude", why: why?.message,
+          id: photoId, at, source: label ? "camera" : "photo", reader: r.onDevice ? "phone" : "claude", why: why?.message, ai: ai ? (r === ai ? "used" : "asked") : undefined,
           read: (r.onDevice ? r.wine_name : `${r.producer} ${r.wine_name}`).slice(0, 160), vintage: r.vintage ?? null,
-          words: r.onDevice ? r.readerWords?.slice(0, 120) : undefined, he: heRead?.slice(0, 40), hebrewSeen: r.hebrewSeen || undefined,
+          words: phoneWords.current?.slice(0, 120), he: heRead?.slice(0, 40), hebrewSeen: r.hebrewSeen || undefined,
           suggestions: h.slice(0, 5).map((x) => ({ key: x.key, name: `${x.winery} ${x.name}`, score: Math.round(x.score) })),
           readMs, totalMs: Date.now() - t0, outcome: "pending", reread, seen: seen ? { key: seen.key, like: Math.round(seen.like * 100) / 100 } : undefined, hebrew: hebrew || undefined, firstScore, notWine: !check.wine || undefined, picture: picture == null ? undefined : Math.round(picture * 1000) / 1000,
         });
@@ -259,7 +275,7 @@ export function Scan() {
   }, [photoId]);
 
   // Typing the name instead: what this scan read waits for the wine found (lib/correction.ts).
-  const leaveToSearch = () => keepScan(reading?.onDevice ? reading.readerWords : undefined, looked.current, photoId ?? null);
+  const leaveToSearch = () => keepScan(phoneWords.current, looked.current, photoId ?? null);
 
   async function confirm() {
     if (!pick) return;
@@ -270,7 +286,8 @@ export function Scan() {
     }
     await ensureWine(pick);
     // Learn the label: the next time it is read like this, this wine comes straight up (lib/learned.ts).
-    if (reading?.onDevice && reading.readerWords?.length) await rememberLabel(pick.key, reading.readerWords).catch(() => {});
+    if (phoneWords.current?.length) await rememberLabel(pick.key, phoneWords.current).catch(() => {});
+    void queueConfirm(pick.key); // a wine someone shared: your pick backs it for everyone
     if (looked.current) await rememberPicture(pick.key, looked.current).catch(() => {});
     const w = await db.wines.get(pick.key);
     if (w && !w.labelPhotoId && photoId) await db.wines.update(pick.key, { labelPhotoId: photoId });
@@ -292,20 +309,23 @@ export function Scan() {
 
   const privateLink = () => {
     const p = new URLSearchParams();
-    if (reading?.onDevice && draft) {
+    // The AI reader's producer and name beat a draft from the phone's words.
+    const read = reading && !reading.onDevice ? reading : aiRead?.is_wine !== false && aiRead?.wine_name ? aiRead : null;
+    if (!read && reading?.onDevice && draft) {
       for (const [k, v] of [["name", draft.name], ["producer", draft.producer], ["type", draft.type], ["country", draft.country],
         ["region", draft.region], ["grapes", draft.grapes.join(", ")]] as const) if (v) p.set(k, v);
       if (vintage !== null) p.set("v", String(vintage));
       else if (reading.vintage) p.set("v", String(reading.vintage));
       p.set("drafted", "1");
-    } else if (reading) {
-      p.set("name", reading.wine_name);
-      p.set("producer", reading.producer);
-      if (reading.wine_type !== "unknown") p.set("type", reading.wine_type);
-      if (reading.country) p.set("country", reading.country);
-      if (reading.region) p.set("region", reading.region);
-      if (reading.grapes.length) p.set("grapes", reading.grapes.join(", "));
+    } else if (read) {
+      p.set("name", read.wine_name);
+      p.set("producer", read.producer);
+      if (read.wine_type !== "unknown") p.set("type", read.wine_type);
+      if (read.country) p.set("country", read.country);
+      if (read.region) p.set("region", read.region);
+      if (read.grapes.length) p.set("grapes", read.grapes.join(", "));
       if (vintage !== null) p.set("v", String(vintage));
+      else if (read.vintage) p.set("v", String(read.vintage));
     }
     if (photoId) p.set("photo", photoId);
     return `/add?${p}`;
@@ -331,7 +351,9 @@ export function Scan() {
   const recommended = !notWine && !unsure && !bottles && !sure && !oneWinery ? shown[0] : undefined;
   // Certain: open it after a moment, unless "Not this one" is tapped.
   const certain = sure && certainOf(shown) ? sure : undefined;
-  const readProducer = unsure && reading?.onDevice && draft?.producer && producerRead(draft.producer, reading.readerWords ?? []) ? draft.producer : undefined;
+  // The AI reader read the label but the wine isn't in the list: name it, and add it from there.
+  const aiName = !!hits && strong.length === 0 && aiRead?.is_wine !== false && aiRead?.wine_name ? [aiRead.producer, aiRead.wine_name].filter(Boolean).join(" ") : undefined;
+  const readProducer = unsure && !aiName && reading?.onDevice && draft?.producer && producerRead(draft.producer, reading.readerWords ?? []) ? draft.producer : undefined;
 
   const [stay, setStay] = useState(false);
   const [showGuesses, setShowGuesses] = useState(false);
@@ -451,33 +473,38 @@ export function Scan() {
                 }}><PlusIcon /> {tr("Add this wine")}</Link>
               </div>
             )}
-            {unsure && !readProducer && (
+            {(unsure || aiName) && !readProducer && (
               // Nothing fits well: no odd guesses up front. Ask for help adding it instead.
               <div className="help-card stack gap-10" role="status">
-                <span className="display" style={{ fontSize: 22, lineHeight: 1.2 }}>{tr("We don't know this wine yet")}</span>
-                <span style={{ fontSize: 15, lineHeight: 1.45 }}>{tr("Help us add it: a few taps, and we'll recognise it the next time you scan it. Your tastings of it stay yours.")}</span>
+                {aiName ? <>
+                  <span className="display" style={{ fontSize: 22, lineHeight: 1.2 }} dir="auto">{aiName}{aiRead?.vintage ? ` ${aiRead.vintage}` : ""}</span>
+                  <span style={{ fontSize: 15, lineHeight: 1.45 }}>{tr("This wine isn't in our list yet. Add it in one tap: the details are filled in, and we'll recognise it the next time.")}</span>
+                </> : <>
+                  <span className="display" style={{ fontSize: 22, lineHeight: 1.2 }}>{tr("We don't know this wine yet")}</span>
+                  <span style={{ fontSize: 15, lineHeight: 1.45 }}>{tr("Help us add it: a few taps, and we'll recognise it the next time you scan it. Your tastings of it stay yours.")}</span>
+                </>}
                 <Link to={privateLink()} className="btn primary" onClick={() => {
                   if (!photoId) return;
                   outcome.current = "done";
                   void logOutcome(photoId, { outcome: "private" });
                 }}><PlusIcon /> {tr("Add this wine")}</Link>
                 <div className="row gap-8" style={{ flexWrap: "wrap" }}>
-                  <Link to="/capture" className="btn" style={{ height: 40, flex: 1 }}><CameraIcon s={16} /> {tr("Take another photo")}</Link>
-                  <Link to="/wines?search=1" onClick={leaveToSearch} className="btn" style={{ height: 40, flex: 1 }}>{tr("Type the name")}</Link>
+                  <Link to="/capture" className="btn" style={{ minHeight: 40, height: "auto", padding: "8px 12px", flex: 1 }}><CameraIcon s={16} /> {tr("Take another photo")}</Link>
+                  <Link to="/wines?search=1" onClick={leaveToSearch} className="btn" style={{ minHeight: 40, height: "auto", padding: "8px 12px", flex: 1 }}>{tr("Type the name")}</Link>
                 </div>
                 <span className="tiny muted">{tr("Tip: a closer photo of the front label, in good light, is read best.")}</span>
               </div>
             )}
-            {unsure && !readProducer && shown.length > 0 && !showGuesses && (
+            {(unsure || aiName) && !readProducer && shown.length > 0 && !showGuesses && (
               <button className="btn link small" style={{ alignSelf: "flex-start", height: 40, padding: 0 }} onClick={() => setShowGuesses(true)}>
                 {tr("Show our best guesses anyway ({n})", { n: shown.length })}</button>
             )}
             {oneWinery && <div className="notice small">{tr("We read “{winery}”, but not which of its wines. Check the wine's name or grape on the label (often under the winery's name), or photograph the whole front label.", { winery: oneWinery })}</div>}
-            {unsure && shown.length > 0 && (readProducer || showGuesses) && <span className="caps">{tr("Guesses")}</span>}
+            {(unsure || aiName) && shown.length > 0 && (readProducer || showGuesses) && <span className="caps">{tr("Guesses")}</span>}
             {strong.length > 0 && <span className="caps">{strong.length === 1 ? tr("Match") : tr("Matches")}</span>}
-            {strong.length === 0 && !reading?.onDevice && !unsure && <div className="notice">{tr("No sure match in the wine list. It may be missing from it, or the photo was hard to read.")}</div>}
+            {strong.length === 0 && !reading?.onDevice && !unsure && !aiName && <div className="notice">{tr("No sure match in the wine list. It may be missing from it, or the photo was hard to read.")}</div>}
             {!sure && shown.length > 1 && hints.some(Boolean) && <span className="small muted">{tr("Not sure which? Under each wine: what to look for on the bottle.")}</span>}
-            {(!unsure || readProducer || showGuesses) && <div className="list">
+            {((!unsure && !aiName) || readProducer || showGuesses) && <div className="list">
               {shown.map((h, i) => (
                 <button key={h.key} className="list-row" onClick={() => setPick(h)} aria-pressed={pick?.key === h.key}
                   style={pick?.key === h.key ? { background: "var(--gold-bg)" } : undefined}>

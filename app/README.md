@@ -49,12 +49,31 @@ The app is on GitHub Pages: https://corkino.app/. Each push to `main` that chang
 
 Label photos are read **on the phone, for free** (see *Without Claude*). Claude is off in the published build: the app doesn't call it or mention it.
 
-To turn Claude reading on later, set `VITE_CLAUDE=on` in `.github/workflows/pages.yml`. Photos then go to the Supabase function `claude` (`supabase/functions/claude`, using the shared `src/server/claude.ts`), which holds the Claude key and only answers signed-in users:
+**The AI reader (Claude), for the scans the phone isn't sure of.** The phone always reads first. Only when its
+list isn't sure (`src/lib/sureness.ts`) does the app send the photo to Claude, and Claude's list is shown when it
+scores higher. The phone's words are still learned with the wine you confirm, so the next scan of that bottle is
+found on the phone, for free. When Claude reads a wine the list lacks, the screen names it and *Add this wine*
+opens with its details filled in. The model is Claude Haiku 5.5 (`claude-haiku-5-5`), about 0.05 cents a label.
 
-1. In Supabase: **Edge Functions → Secrets**, add `ANTHROPIC_API_KEY`. Optional: `CLAUDE_EFFORT` (`low` by default), `CLAUDE_MODEL`.
-2. Deploy the function with `scripts/deploy-function.sh` (it needs a Supabase access token).
+First measure it: **Actions → AI reader test → Run workflow** (`.github/workflows/reader-test.yml`). It needs
+the repository secret `ANTHROPIC_API_KEY` (Settings → Secrets and variables → Actions). Claude reads the 280
+test photos (`tests/reader-set/`), and the run's Summary compares the phone alone, Claude alone and the app's way,
+with the cost. Agreed rule: switch on only if the app's way finds at least 10 more of the real photos.
 
-Each label photo is then one Claude request, roughly 1–4 cents. Search, the collection and the map cost nothing.
+To switch it on:
+
+1. Supabase **SQL Editor**: run all of [`supabase/ai.sql`](supabase/ai.sql) (daily limits) and all of
+   [`supabase/community.sql`](supabase/community.sql) again (safe to re-run).
+2. Supabase **Edge Functions → Secrets**: add `ANTHROPIC_API_KEY`. Optional: `AI_DAILY_PER_USER` (30 reads a day
+   per person), `AI_DAILY_TOTAL` (500 a day for everyone), `CLAUDE_MODEL`, `CLAUDE_EFFORT` (`low`).
+3. Supabase **Edge Functions → Deploy a new function → Via editor**: name it `claude`, paste all of
+   [`supabase/functions/claude/paste/index.js`](supabase/functions/claude/paste/index.js), turn **Verify JWT** off
+   (the function checks the sign-in itself), and deploy. (`scripts/paste-function.sh` rewrites that file after a
+   change; `scripts/deploy-function.sh` deploys with a Supabase access token instead.)
+4. Set `VITE_CLAUDE=on` in `.github/workflows/pages.yml`.
+5. In the Claude Console, set a monthly spend limit on the account.
+
+Only signed-in users reach Claude, each up to the daily limit; over it, or offline, the phone's list stays.
 
 To use the app: open the site, add it to the home screen (iPhone: Share → *Add to Home Screen*; Android: ⋮ → *Add to Home screen*), and optionally create an account under ⚙ **Settings → Account and sync**.
 
@@ -119,7 +138,7 @@ SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=<anon key it prints> node 
 
 Wines already in X-Wines are skipped, and on a near tie the search prefers X-Wines, which knows more about each wine.
 
-**Wines people add.** A wine someone adds that the list lacks joins the shared list everyone searches (facts only: name, producer, colour, grapes, where from; never who). Signed in, it goes with their synced wines (`shared_wines`); signed out, the add form's "Help Corkino grow" box sends it through `suggest_wine()` (`suggested_wines`). Both need `supabase/community.sql` run once in the SQL Editor (safe to re-run). To hide a wrong suggestion: Table Editor → suggested_wines → untick `shown`.
+**Wines people add.** A wine someone adds that the list lacks joins the shared list everyone searches (facts only: name, producer, colour, grapes, where from; never who). Signed in, it goes with their synced wines (`shared_wines`); signed out, the add form's "Help Corkino grow" box sends it through `suggest_wine()` (`suggested_wines`). Both need `supabase/community.sql` run once in the SQL Editor (safe to re-run). To hide a wrong suggestion: Table Editor → suggested_wines → untick `shown`. **A new wine reaches everyone only once a second person backs it**: until then it shows to the person who added it and their friends. Backed means another signed-in user confirmed it from a scan, the same wine was suggested twice, or you approved it (Table Editor → `wine_approvals` → Insert row with the wine's `s:…` id). Wines already shared before this rule follow it too, once community.sql is run again.
 
 **Licences.** Open Food Facts allows any use, with credit, and the list built from it stays under ODbL. X-Wines has no formal licence: its page offers it "for wider free use" and requires citing the paper (de Azambuja, Morais & Filipe, BDCC 2023), which the app does in Settings and on each wine. Check that with its authors before commercial use. The 53,769 Wine Enthusiast wines (CC BY-NC-SA 4.0, non-commercial only) were taken out on 24 Dec 2026 (`scripts/drop_source.py "Wine Enthusiast"`) so the list can be used commercially. Wines people had already saved keep their details in their own cellar, still credited on the wine page. `add_sources.py` adds them back only with `--non-commercial-wine-enthusiast <csv>`.
 

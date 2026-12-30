@@ -50,6 +50,7 @@ export async function syncCommunity(sb: SupabaseClient, uid: string | null) {
   await flushSuggestions(sb).catch(() => {}); // kept on the phone until the database takes them
   try {
     if (uid) {
+      await flushConfirms(sb).catch(() => {}); // until community.sql has confirm_wine
       await scanShareDefault();
       const prefs = await getPrefs();
       await pushProfile(sb, uid, prefs);
@@ -290,4 +291,18 @@ export async function flushSuggestions(sb: SupabaseClient) {
   await setSetting("mySuggested", [...mine]);
   await setSetting("suggestQueue", left);
   if (left.length < q.length) await setSetting("sharedPulledAt", 0); // show the new wines at the next pull
+}
+
+/** A wine from the shared list ("s:…") that you confirmed from a scan: it then reaches everyone, not only its
+ *  owner's friends (community.sql). Kept on the phone until signed in and the database takes it. */
+export async function queueConfirm(id: string) {
+  if (!id.startsWith("s:")) return;
+  const q = await getSetting<string[]>("confirmQueue", []);
+  if (!q.includes(id)) await setSetting("confirmQueue", [...q, id].slice(-100));
+}
+export async function flushConfirms(sb: SupabaseClient) {
+  const q = await getSetting<string[]>("confirmQueue", []);
+  const left: string[] = [];
+  for (const id of q) if ((await sb.rpc("confirm_wine", { p_id: id })).error) left.push(id);
+  await setSetting("confirmQueue", left);
 }

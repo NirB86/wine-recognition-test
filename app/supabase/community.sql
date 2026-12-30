@@ -277,3 +277,80 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function public.shared_wine_list() from public;
 grant execute on function public.shared_wine_list() to anon, authenticated;
+
+-- A wine someone adds reaches everyone only once a second person backs it (31 Dec 2026). Until then it
+-- is shown to its owner and their friends. Backed means: another signed-in user confirmed it from a scan
+-- (confirm_wine), the same wine was suggested twice, or the project's owner approved it in the dashboard
+-- (Table Editor → wine_approvals → Insert row with the wine's id, the "s:…" in shared_wine_list).
+create table if not exists public.wine_confirms (
+  id      text not null check (id like 's:%' and length(id) <= 80),
+  by_user uuid not null default auth.uid() references auth.users on delete cascade,
+  at      timestamptz not null default now(),
+  primary key (id, by_user)
+);
+alter table public.wine_confirms enable row level security;
+revoke all on public.wine_confirms from anon, authenticated; -- written only through confirm_wine()
+
+create table if not exists public.wine_approvals (
+  id text primary key,
+  at timestamptz not null default now()
+);
+alter table public.wine_approvals enable row level security;
+revoke all on public.wine_approvals from anon, authenticated;
+
+alter table public.suggested_wines add column if not exists times int not null default 1;
+
+create or replace function public.confirm_wine(p_id text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null or p_id is null or p_id not like 's:%' or length(p_id) > 80 then return; end if;
+  insert into public.wine_confirms (id, by_user) values (p_id, auth.uid()) on conflict do nothing;
+end $$;
+revoke execute on function public.confirm_wine(text) from public;
+grant execute on function public.confirm_wine(text) to authenticated;
+
+create or replace function public.suggest_wine(p_name text, p_winery text, p_country text, p_region text,
+                                               p_type text, p_grapes text[]) returns text
+language plpgsql security definer set search_path = '' as $$
+declare
+  n text := btrim(coalesce(p_name, ''));
+  w text := btrim(coalesce(p_winery, ''));
+  wid text;
+begin
+  if length(n) < 2 or length(n) > 200 or length(w) > 200 then return null; end if;
+  if (select count(*) from public.suggested_wines where created_at > now() - interval '1 hour') >= 300 then return null; end if;
+  wid := 's:' || md5('suggested|' || lower(w) || '|' || lower(n));
+  insert into public.suggested_wines (id, name, winery, country, region, type, grapes)
+  values (wid, n, w, left(btrim(coalesce(p_country, '')), 80), left(btrim(coalesce(p_region, '')), 120),
+          left(btrim(coalesce(p_type, '')), 40),
+          coalesce((select array_agg(left(btrim(g), 60)) from unnest(p_grapes[1:20]) g where btrim(g) <> ''), '{}'))
+  on conflict (id) do update set times = least(public.suggested_wines.times + 1, 1000);
+  return wid;
+end $$;
+revoke execute on function public.suggest_wine(text, text, text, text, text, text[]) from public;
+grant execute on function public.suggest_wine(text, text, text, text, text, text[]) to anon, authenticated;
+
+create or replace function public.shared_wine_list()
+returns table (id text, key text, name text, winery text, country text, region text, type text,
+               grapes text[], barcodes text[], mine boolean)
+language sql stable security definer set search_path = '' as $$
+  (select x.id, x.key, x.name, x.winery, x.country, x.region, x.type, x.grapes, x.barcodes, x.owner = auth.uid()
+   from (select case when s.key like 'x:%' then s.key else 's:' || md5(s.owner::text || '|' || s.key) end as id, s.*
+         from public.shared_wines s
+         join public.profiles p on p.user_id = s.owner and p.share_wines) x
+   where x.key like 'x:%'                               -- barcodes taught for a wine of the app's list
+      or x.owner = auth.uid()
+      or exists (select 1 from public.friends f where f.me = auth.uid() and f.other = x.owner and f.status = 'ok')
+      or exists (select 1 from public.wine_confirms c where c.id = x.id and c.by_user <> x.owner)
+      or exists (select 1 from public.wine_approvals a where a.id = x.id)
+   limit 50000)
+  union all
+  (select g.id, g.id, g.name, g.winery, g.country, g.region, g.type, g.grapes, '{}'::text[], false
+   from public.suggested_wines g
+   where g.shown and (g.times >= 2
+      or exists (select 1 from public.wine_confirms c where c.id = g.id)
+      or exists (select 1 from public.wine_approvals a where a.id = g.id))
+   order by g.created_at limit 50000);
+$$;
+revoke execute on function public.shared_wine_list() from public;
+grant execute on function public.shared_wine_list() to anon, authenticated;

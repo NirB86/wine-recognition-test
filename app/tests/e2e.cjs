@@ -40,10 +40,12 @@ const typeSearch = async (text) => {
   page.on('pageerror', (e) => console.log('pageerror:', e.message));
   page.on('console', (m) => m.type() === 'error' && !/tile|wikipedia|nominatim|ERR_|Failed to load/i.test(m.text()) && console.log('console:', m.text()));
   let apiCalls = 0;
+  let fakeLabel = null; // set: the AI reader's answer for the next labels
   await page.route('**/api/claude', async (r) => {
     apiCalls++;
     const body = JSON.parse(r.request().postData() || '{}');
     if (r.request().headers()['x-app-passcode'] !== 'test') return r.fulfill({ status: 401, json: { error: 'bad passcode' } });
+    if (body.task === 'label' && fakeLabel) return r.fulfill({ json: fakeLabel });
     if (body.task === 'label') return r.fulfill({ json: { producer: 'Casa Valduga', wine_name: 'Origem Merlot', vintage: null, country: 'Brazil', region: 'Vale dos Vinhedos', wine_type: 'Red', grapes: ['Merlot'], visible_text: ['CASA VALDUGA', 'ORIGEM', 'MERLOT'], confidence: 'high' } });
     return r.fulfill({ json: { text: 'Test summary text.' } });
   });
@@ -242,12 +244,13 @@ const typeSearch = async (text) => {
     await page.screenshot({ path: S + '07-result-other.png' });
   });
 
-  await step('scan without Claude reads the words on the phone', async () => {
+  await step('scan reads the words on the phone first (no AI needed when sure)', async () => {
     await page.goto(BASE + '#/wines');
+    const before = apiCalls;
     await page.setInputFiles('input[type=file]', LABEL);
-    await page.getByText('Read on this device. It finds about half of labels first time').waitFor({ timeout: 60000 });
+    await page.getByText('Origem Merlot').first().waitFor({ timeout: 60000 });
     if (await page.getByText('Words read on this device').count()) throw new Error('raw words still shown');
-    await page.getByText('Origem Merlot').first().waitFor();
+    if (apiCalls !== before) throw new Error('the AI reader was asked for a label the phone was sure of');
     await page.screenshot({ path: S + '08-scan-nopass.png' });
   });
 
@@ -260,7 +263,25 @@ const typeSearch = async (text) => {
     await page.screenshot({ path: S + '09-settings.png' });
   });
 
+  await step('the phone can\'t read it: the AI reader is asked, and a wine not in the list is filled in to add', async () => {
+    fakeLabel = { is_wine: true, producer: 'Kerem Testim', wine_name: 'Nowhere Blend', vintage: 2021, country: 'Israel', region: 'Galilee',
+      wine_type: 'Red', grapes: ['Syrah'], visible_text: ['KEREM TESTIM', 'NOWHERE BLEND'], confidence: 'high' };
+    await page.goto(BASE + '#/wines');
+    const before = apiCalls;
+    await page.setInputFiles('input[type=file]', path.join(__dirname, 'fixtures', 'plain.jpg'));
+    await page.getByText("This wine isn't in our list yet").waitFor({ timeout: 60000 });
+    await page.getByText('Kerem Testim Nowhere Blend 2021').waitFor();
+    if (apiCalls !== before + 1) throw new Error('expected one AI read, got ' + (apiCalls - before));
+    await page.screenshot({ path: S + '09b-scan-ai-new-wine.png' });
+    await page.getByRole('link', { name: 'Add this wine' }).first().click();
+    await page.getByLabel('Wine name *').waitFor();
+    if ((await page.getByLabel('Wine name *').inputValue()) !== 'Nowhere Blend') throw new Error('name not filled in');
+    if ((await page.getByLabel('Producer', { exact: true }).inputValue()) !== 'Kerem Testim') throw new Error('producer not filled in');
+    fakeLabel = null;
+  });
+
   await step('scan reads label, matches, asks vintage', async () => {
+    fakeLabel = null;
     await page.goto(BASE + '#/wines');
     await page.setInputFiles('input[type=file]', LABEL);
     await page.getByText('Origem Merlot').first().waitFor({ timeout: 30000 });

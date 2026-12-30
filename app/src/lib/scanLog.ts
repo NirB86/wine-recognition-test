@@ -8,6 +8,7 @@ export interface ScanEntry {
   at: string; // ISO time the scan started
   source: "camera" | "photo"; // the bottle camera (with its label crop), or a picked/other photo
   reader: "claude" | "phone" | "failed";
+  ai?: "asked" | "used"; // the phone wasn't sure: the AI reader was asked, and its list used or not
   why?: string; // why the phone read it, or why it failed
   read: string; // what was read, shortened
   seen?: { key: string; like: number }; // the picture looked like a label confirmed before (lib/labelPrint.ts)
