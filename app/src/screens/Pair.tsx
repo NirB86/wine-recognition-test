@@ -6,7 +6,7 @@ import { BackIcon } from "../components/Icons";
 import { useCollection } from "./Collection";
 import { DISHES, dishKinds, grapesToBuy, pairScore, stylesToBuy, type DishKind } from "../lib/pairing";
 import { serving } from "../lib/serving";
-import { plural, tk, tr } from "../lib/i18n";
+import { grapeName, plural, tk, tr } from "../lib/i18n";
 import { colourDot } from "../components/bits";
 
 const memo = { get: (k: string) => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { sessionStorage.setItem(k, v); } catch { /* not allowed */ } } };
@@ -93,7 +93,7 @@ export function Pair() {
               <section className="stack gap-6">
                 <h2 className="caps" style={{ margin: 0 }}>{tr("If you're buying")}</h2>
                 <p className="small" style={{ margin: 0 }}>
-                  {buy.length ? tr("Look for: {grapes}", { grapes: buy.join(", ") }) : tr("Look for: {grapes}", { grapes: buyStyles.map((s) => tr(s)).join(", ") })}</p>
+                  {buy.length ? tr("Look for: {grapes}", { grapes: buy.map(grapeName).join(", ") }) : tr("Look for: {grapes}", { grapes: buyStyles.map((s) => tr(s)).join(", ") })}</p>
               </section>
             )}
             <span className="tiny muted">{tr("Classic pairing rules, as a guide. Your taste comes first.")}</span>

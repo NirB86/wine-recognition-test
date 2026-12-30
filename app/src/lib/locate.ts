@@ -1,6 +1,6 @@
 // "Use my location": the phone's position, turned into a country and an area of it (OpenStreetMap's
 // reverse lookup, the same service as the maps). Asked only when tapped; the position is not kept.
-import { areasIn, areaOf } from "./areas";
+import { AREA_AT, areasIn, areaOf } from "./areas";
 import { norm } from "./normalize";
 
 export interface Located { country: string; area: string | null }
@@ -18,8 +18,9 @@ export function countryFrom(a: Address, known: string[]): string | null {
   return names.length ? a.country ?? null : null;
 }
 
-/** The area of the country the address is in: by its cities or name, else by the wine words of its region. */
-export function areaFrom(country: string, a: Address): string | null {
+/** The area of the country the address is in: by its cities, else the nearest area to where you are
+ *  (when the position is known), else by its name or the wine words of its region. */
+export function areaFrom(country: string, a: Address, at?: [number, number]): string | null {
   const areas = areasIn(country);
   if (!areas.length) return null;
   const parts = [a.city, a.town, a.village, a.municipality, a.county, a.state_district, a.province, a.state, a.region].filter(Boolean).map((x) => norm(x!));
@@ -27,6 +28,13 @@ export function areaFrom(country: string, a: Address): string | null {
   for (const ar of areas) {
     const cities = ar.cities.split(",").map((c) => norm(c.trim())).filter(Boolean);
     if (cities.some((c) => parts.some((p) => p === c || p.startsWith(c + " ")) || said.includes(` ${c} `))) return ar.id;
+  }
+  if (at) {
+    // nearest area heart, by a flat distance with longitude scaled by latitude (good enough inside a country)
+    const k = Math.cos((at[0] * Math.PI) / 180);
+    const d = (p: [number, number]) => (p[0] - at[0]) ** 2 + ((p[1] - at[1]) * k) ** 2;
+    const near = areas.filter((x) => AREA_AT[x.id]).sort((x, y) => d(AREA_AT[x.id]) - d(AREA_AT[y.id]))[0];
+    if (near) return near.id;
   }
   for (const ar of areas) {
     const name = norm(ar.name).split(/,| and /).map((w) => w.trim()).filter((w) => w.length > 3);
@@ -49,5 +57,5 @@ export async function locate(known: string[]): Promise<Located> {
   const a = ((await r.json()) as { address?: Address }).address ?? {};
   const country = countryFrom(a, known);
   if (!country) throw new LocateError("unavailable");
-  return { country, area: areaFrom(country, a) };
+  return { country, area: areaFrom(country, a, [lat, lon]) };
 }

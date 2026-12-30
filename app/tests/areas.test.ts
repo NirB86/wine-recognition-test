@@ -36,6 +36,13 @@ describe("wine areas", () => {
     expect(areaFrom("Australia", { city: "Melbourne", state: "Victoria" })).toBe("au-vic");
     expect(areaFrom("Germany", { city: "Trier", state: "Rhineland-Palatinate" })).toBe("de-mosel");
   });
+  it("a town that isn't listed: the nearest area to where you are", () => {
+    // both in Rhineland-Palatinate: the Mosel and the Pfalz told apart by distance
+    expect(areaFrom("Germany", { town: "Bernkastel-Kues", state: "Rhineland-Palatinate" }, [49.92, 7.07])).toBe("de-mosel");
+    expect(areaFrom("Germany", { town: "Landau in der Pfalz", state: "Rhineland-Palatinate" }, [49.2, 8.12])).toBe("de-pfalz");
+    expect(areaFrom("France", { town: "Mâcon", state: "Bourgogne-Franche-Comté" }, [46.3, 4.83])).toBe("fr-bur");
+    expect(areaFrom("Chile", { town: "Santa Cruz", state: "O'Higgins" }, [-34.64, -71.36])).toBe("cl-rap");
+  });
 });
 
 describe("every country in the search", () => {

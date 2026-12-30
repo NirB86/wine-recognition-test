@@ -10,7 +10,7 @@ import { search, type WineEntry } from "../lib/searchClient";
 import { WINE_COLOURS } from "../lib/types";
 import { colourOf } from "../lib/normalize";
 import { useCollection } from "./Collection";
-import { countryName, locale, tr } from "../lib/i18n";
+import { countryName, grapeNames, locale, tr } from "../lib/i18n";
 
 const MAX = 10;
 
@@ -111,7 +111,7 @@ export function Find() {
             <div className="grid2">
               {others.slice(0, MAX).map((e) => (
                 <Tile key={e.key} to={`/wine/${encodeURIComponent(e.key)}`} title={`${e.winery} ${e.name}`} region={e.region} country={e.country} wineKey={e.key} type={e.type} winery={e.winery} name={e.name}
-                  sub={[tr(e.type), e.grapes.slice(0, 2).join(", ")].filter(Boolean).join(" · ")} />
+                  sub={[tr(e.type), grapeNames(e.grapes)].filter(Boolean).join(" · ")} />
               ))}
             </div>
           )}

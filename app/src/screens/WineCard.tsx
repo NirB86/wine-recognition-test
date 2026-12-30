@@ -32,7 +32,7 @@ import { ratingWord, vintageLabel, type Tasting, type Vintage } from "../lib/typ
 import { hasAnswers, reasonText, tempTip } from "../lib/suggest";
 import { serving } from "../lib/serving";
 import { regionStory, wineryStory, type WikiStory } from "../lib/wiki";
-import { countryName, currentLang, num, pct, plural, tk, tr, trNodes } from "../lib/i18n";
+import { countryName, currentLang, grapeNames, num, pct, plural, tk, tr, trNodes } from "../lib/i18n";
 
 function Fact({ k, v }: { k: string; v: string }) {
   return (
@@ -348,7 +348,7 @@ export function WineCard() {
             <div className="wfold-body stack gap-22">
         <EstimateNote e={w.estimated} />
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 1, background: "var(--border)", borderRadius: 0, overflow: "hidden" }}>
-          <Fact k={tk("Grape")} v={w.grapes?.length ? w.grapes.slice(0, 2).join(", ") + (w.grapes.length > 2 ? "…" : "") : "—"} />
+          <Fact k={tk("Grape")} v={w.grapes?.length ? grapeNames(w.grapes) + (w.grapes.length > 2 ? "…" : "") : "—"} />
           <Fact k={tk("Style")} v={style || "—"} />
           <Fact k={tk("Alcohol")} v={w.abv ? pct(w.abv) : "—"} />
         </div>

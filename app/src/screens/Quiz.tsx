@@ -10,7 +10,7 @@ import { ensureVintage, ensureWine } from "../lib/db";
 import { useCollection } from "./Collection";
 import { useRealRated } from "../components/Fit";
 import { CameraIcon } from "../components/Icons";
-import { tr } from "../lib/i18n";
+import { grapeName, tr } from "../lib/i18n";
 
 export function Quiz() {
   const nav = useNavigate();
@@ -113,10 +113,10 @@ function QuizResult({ answers, onChange }: { answers: Answers; onChange: () => v
                   <Link to={`/wine/${encodeURIComponent(p.w.key)}`} className="grow stack gap-2" style={{ color: "var(--text)", textDecoration: "none" }}>
                     <b><bdi>{p.w.winery}</bdi></b>
                     <span><bdi>{p.w.name}</bdi></span>
-                    <span className="tiny muted"><bdi>{p.grape}</bdi> · {tr(p.type)}</span>
+                    <span className="tiny muted"><bdi>{grapeName(p.grape)}</bdi> · {tr(p.type)}</span>
                   </Link>
                 ) : (
-                  <span className="grow stack gap-2"><b><bdi>{p.grape}</bdi></b><span className="tiny muted">{tr(p.type)}</span></span>
+                  <span className="grow stack gap-2"><b><bdi>{grapeName(p.grape)}</bdi></b><span className="tiny muted">{tr(p.type)}</span></span>
                 )}
                 {p.w && (wanted.has(p.w.key)
                   ? <span className="small gold" style={{ fontWeight: 600 }}>{tr("Saved ✓")}</span>
@@ -124,7 +124,7 @@ function QuizResult({ answers, onChange }: { answers: Answers; onChange: () => v
               </div>
             ))}
           </div>
-          <span className="tiny muted">{tr("Any {grape} will do: these are just well known and easy to find.", { grape: grapes[0]?.grape ?? "" })}{" "}
+          <span className="tiny muted">{tr("Any {grape} will do: these are just well known and easy to find.", { grape: grapeName(grapes[0]?.grape ?? "") })}{" "}
             <Link to={`/find?grape=${encodeURIComponent(grapes[0]?.grape ?? "")}&type=${encodeURIComponent(grapes[0]?.type ?? "")}&show=1`}>{tr("More like these")}</Link></span>
         </section>
         <section className="stack gap-8">

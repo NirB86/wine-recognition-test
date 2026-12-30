@@ -135,6 +135,29 @@ export function areaOf(country: string, region?: string, name?: string): string 
   cache.set(key, hit);
   return hit;
 }
+// Each area's heart on the map [latitude, longitude], for "Use my location": the nearest area when the
+// town isn't one of its cities (Rhineland-Palatinate holds both the Mosel and the Pfalz).
+export const AREA_AT: Record<string, [number, number]> = {
+  "fr-bdx": [44.84, -0.45], "fr-bur": [47.02, 4.84], "fr-rhone": [45.2, 4.8], "fr-loire": [47.3, 0.1], "fr-als": [48.1, 7.33],
+  "fr-cha": [49.1, 4.0], "fr-prov": [43.5, 6.1], "fr-lang": [43.4, 3.2], "fr-sw": [44.0, 1.0], "fr-jura": [46.2, 6.0], "fr-corse": [42.15, 9.1],
+  "fr-paris": [49.2, 2.5],
+  "it-abr": [42.4, 13.0], "it-pie": [44.8, 8.0], "it-tus": [43.4, 11.2], "it-ne": [46.1, 11.8], "it-ven": [45.5, 11.5], "it-lom": [45.6, 9.6],
+  "it-emi": [44.5, 11.2], "it-south": [41.0, 15.6], "it-isl": [38.6, 11.5],
+  "es-cyl": [41.65, -4.4], "es-rioja": [42.6, -2.4], "es-cat": [41.5, 1.6], "es-gal": [42.5, -8.3], "es-and": [37.0, -5.2], "es-mad": [39.6, -3.6],
+  "es-val": [38.9, -1.0], "es-ara": [41.6, -1.0], "es-isl": [33.5, -4.0],
+  "us-nc": [38.4, -122.5], "us-cc": [35.3, -120.6], "us-so": [33.9, -117.6], "us-in": [38.3, -121.0], "us-or": [45.2, -122.9], "us-wa": [46.6, -120.0],
+  "us-ny": [42.0, -75.5], "us-east": [38.6, -77.8], "us-tx": [30.8, -98.2],
+  "ar-uco": [-33.6, -69.2], "ar-men": [-33.0, -68.8], "ar-sj": [-30.3, -68.0], "ar-north": [-25.5, -65.8], "ar-pat": [-39.5, -68.2], "ar-ba": [-34.0, -61.5],
+  "cl-north": [-31.0, -71.0], "cl-coast": [-33.4, -71.5], "cl-mai": [-33.6, -70.6], "cl-rap": [-34.5, -71.1], "cl-maule": [-35.3, -71.6], "cl-south": [-37.5, -72.5],
+  "au-sa": [-34.6, 138.8], "au-vic": [-37.4, 145.0], "au-nsw": [-33.5, 150.5], "au-wa": [-32.5, 115.8], "au-tas": [-42.0, 147.0], "au-qld": [-27.0, 152.0],
+  "de-mosel": [49.9, 6.9], "de-rhine": [49.9, 8.0], "de-pfalz": [49.35, 8.15], "de-baden": [48.4, 8.6], "de-franken": [49.8, 10.4], "de-ahr": [50.6, 6.9],
+  "de-east": [52.0, 12.5],
+  "pt-vv": [41.6, -8.4], "pt-douro": [41.2, -7.6], "pt-centre": [40.5, -8.2], "pt-lis": [38.9, -9.0], "pt-alen": [38.5, -7.8], "pt-alg": [37.1, -8.2],
+  "pt-isl": [34.5, -21.0],
+  "za-stel": [-33.85, 18.9], "za-cpt": [-33.95, 18.5], "za-swart": [-33.2, 18.7], "za-coast": [-34.3, 19.3], "za-breede": [-33.8, 19.8], "za-north": [-26.5, 28.5],
+  "ca-bc": [49.6, -121.0], "ca-on": [43.6, -79.6], "ca-east": [46.0, -70.0],
+  "nz-north": [-39.5, 176.0], "nz-marl": [-41.5, 173.5], "nz-south": [-44.0, 170.5],
+};
 export const areasIn = (country: string) => (AREAS[country] ?? []).filter((a) => !a.hidden);
 export const areaById = (id: string) => Object.values(AREAS).flat().find((a) => a.id === id);
 

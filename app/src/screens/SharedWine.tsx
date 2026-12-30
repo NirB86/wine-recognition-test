@@ -6,7 +6,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BookmarkIcon, CloseIcon } from "../components/Icons";
 import { db, ensureVintage, ensureWine, now, changeBottles } from "../lib/db";
-import { countryName, num, tr } from "../lib/i18n";
+import { countryName, grapeNames, num, tr } from "../lib/i18n";
 import { serving } from "../lib/serving";
 import { dropShared, rememberShared } from "../lib/sharedInbox";
 import { unpackWine } from "../lib/shareWine";
@@ -85,7 +85,7 @@ export function SharedWine() {
       <div className="pad stack gap-14" style={{ paddingTop: 18, paddingBottom: 200 }}>
         <div className="stack gap-4">
           <h1 className="display" style={{ fontSize: 28, lineHeight: 1.1, margin: 0 }} dir="auto">{x.winery} <i style={{ fontWeight: 500 }}>{x.name}</i>{x.year !== null ? <>, {vintageLabel(x.year)}</> : null}</h1>
-          <span className="small muted" dir="auto">{[place, x.type && tr(x.type), x.grapes.slice(0, 3).join(", ")].filter(Boolean).join(" · ")}</span>
+          <span className="small muted" dir="auto">{[place, x.type && tr(x.type), grapeNames(x.grapes, 3)].filter(Boolean).join(" · ")}</span>
         </div>
 
         {!onList && !tasted && !bottles && (

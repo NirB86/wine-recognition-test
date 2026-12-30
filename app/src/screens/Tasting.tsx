@@ -19,7 +19,7 @@ import { COLOURS_FOR, PALATE_FOR, PALATE_NAMES, aromasFor, styleOf } from "../li
 import { ratingWord, vintageLabel, type Palate, type Tasting } from "../lib/types";
 import { expectedOf } from "../lib/expected";
 import { ENJOY, FEELS, MATCHES, MEALS, TEMPS, THROUGH, enjoyOf, feelLabels } from "../lib/suggest";
-import { num, plural, tk, tr } from "../lib/i18n";
+import { grapeNames, num, plural, tk, tr } from "../lib/i18n";
 
 /** One closed question: four answers, tap again to clear. */
 /** typical: the answer this wine usually gets (expected.ts), marked as a hint, never picked for you. */
@@ -160,7 +160,7 @@ export function TastingForm() {
   const { typical, all: styleAromas } = aromasFor(style, w.grapes);
   const aromas = [...new Set([...styleAromas, ...t.aromas])];
   const palate = [...new Set([...PALATE_FOR[style], ...(Object.keys(t.palate) as (keyof Palate)[]).filter((k) => t.palate[k])])];
-  const grapeNames = w.grapes?.filter(Boolean).slice(0, 2).join(" & ");
+  const grapeList = grapeNames(w.grapes?.filter(Boolean), 2, " & ");
   const shownAromas = allAromas ? aromas : [...new Set([...aromas.slice(0, Math.max(10, typical.length)), ...t.aromas])];
   const hasDetail = !!(t.colour || t.appearance || t.intensity || t.finish || Object.values(t.palate).some(Boolean));
   const hasExpert = hasDetail || !!(t.through || t.aromas.length || t.aromaOther || t.rating % 1);
@@ -262,7 +262,7 @@ export function TastingForm() {
 
       <section className="stack gap-10">
         <h2 className="form-head">{tr("Nose: aromas")}</h2>
-        {typical.length > 0 && <span className="small muted">{tr("The first ones are typical of {grapes}.", { grapes: grapeNames ?? "" })}</span>}
+        {typical.length > 0 && <span className="small muted">{tr("The first ones are typical of {grapes}.", { grapes: grapeList ?? "" })}</span>}
         <div className="chips big">
           {shownAromas.map((a) => {
             const on = t.aromas.includes(a);

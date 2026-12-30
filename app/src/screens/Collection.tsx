@@ -13,7 +13,7 @@ import { norm } from "../lib/normalize";
 import { hasHebrew, hebrewFor } from "../lib/hebrewNames";
 import { COLOUR_DOT } from "../lib/regions";
 import { vintageLabel, type StoredWine, type Tasting, type Vintage } from "../lib/types";
-import { compare, countryName, plural, tk, tr } from "../lib/i18n";
+import { compare, countryName, grapeName, plural, tk, tr } from "../lib/i18n";
 
 export interface CollItem {
   w: StoredWine;
@@ -115,7 +115,7 @@ export function Collection() {
     .filter((i) => !grape || i.w.grapes.includes(grape))
     .filter((i) => !region || `${i.w.region}|${i.w.country}` === region)
     .filter((i) => !status || (status === "tasted" ? i.tastings.length > 0 : status === "want" ? i.want : status === "stock" ? i.bottles > 0 : i.tastings.some((t) => !t.complete)))
-    .filter((i) => !qn || norm([i.w.winery, i.w.name, i.w.region, i.w.country, countryName(i.w.country), tr(i.w.type), i.w.grapes.join(" "), i.shop,
+    .filter((i) => !qn || norm([i.w.winery, i.w.name, i.w.region, i.w.country, countryName(i.w.country), tr(i.w.type), i.w.grapes.join(" "), i.w.grapes.map(grapeName).join(" "), i.shop,
       ...(hasHebrew(q) ? [...i.w.grapes.flatMap(hebrewFor), ...hebrewFor(i.w.region), ...hebrewFor(i.w.winery)] : []),
       ...i.tastings.flatMap((t) => [t.place, t.people, t.food, t.occasion, t.notes, t.aromas.join(" "), t.aromas.map((a) => tr(a)).join(" "), t.aromaOther])].join(" ")).includes(qn))
     .sort((a, b) => sort === "rating" ? (b.rating ?? -1) - (a.rating ?? -1) : sort === "name" ? compare(`${a.w.winery} ${a.w.name}`, `${b.w.winery} ${b.w.name}`) : b.last.localeCompare(a.last));
@@ -193,7 +193,7 @@ export function Collection() {
           </div>
           {[
             { k: "country", label: tk("Country"), opts: countries.map((c) => [c, countryName(c)]) },
-            { k: "grape", label: tk("Grape"), opts: grapes.map((g) => [g, g]) },
+            { k: "grape", label: tk("Grape"), opts: grapes.map((g) => [g, grapeName(g)]) },
             { k: "status", label: tk("Show"), opts: [["tasted", tk("Tasted")], ["want", tk("Want to try")], ["stock", tk("In my cellar")], ["unfinished", tk("To finish")]] },
             { k: "sort", label: tk("Sort"), opts: [["recent", tk("Recent")], ["rating", tk("Rating")], ["name", tk("Name")]] },
           ].map(({ k, label, opts }) => (

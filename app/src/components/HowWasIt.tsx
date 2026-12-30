@@ -1,4 +1,4 @@
-// "How was it?": the day after you tapped "I'll get this one" on a sommelier pick, one tap on the stars
+// "How was it?": the day after you tapped "Want to try" on a sommelier pick, one tap on the stars
 // rates it. The rating feeds "Made for you" (lib/sommelier tasteScore), and a low one also counts as
 // "not for me" for that kind of wine.
 import { useState } from "react";

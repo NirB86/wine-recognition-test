@@ -6,7 +6,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { AromaWheel } from "../components/AromaWheel";
 import { BackIcon } from "../components/Icons";
 import { FAMILIES, listName, tryNext, winesFor, type WheelWine } from "../lib/wheel";
-import { tr } from "../lib/i18n";
+import { grapeName, tr } from "../lib/i18n";
 import { useCollection } from "./Collection";
 
 const KEY = "wheelFamily";
@@ -48,7 +48,7 @@ export function Wheel() {
             const w = byKey.get(m.key);
             const why = m.noted.length
               ? tr("You noted {aromas}", { aromas: m.noted.slice(0, 2).map((a) => tr(a)).join(", ") })
-              : tr("{grape} often has {aromas}", { grape: w?.grapes[0] ?? "", aromas: m.usual.slice(0, 2).map((a) => tr(a)).join(", ") });
+              : tr("{grape} often has {aromas}", { grape: grapeName(w?.grapes[0] ?? ""), aromas: m.usual.slice(0, 2).map((a) => tr(a)).join(", ") });
             return (
               <Link key={m.key} to={`/wine/${encodeURIComponent(m.key)}`} className="wheel-wine">
                 <span className="wheel-dot" style={{ background: f.colour }} aria-hidden="true" />

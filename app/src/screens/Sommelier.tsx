@@ -17,7 +17,7 @@ import { useRated, useRealRated } from "../components/Fit";
 import { useDataset } from "../lib/hooks";
 import { search, type WineEntry } from "../lib/searchClient";
 import { serving } from "../lib/serving";
-import { allCountries, countryName, ltr, money, plural, tk, tr } from "../lib/i18n";
+import { allCountries, countryName, grapeName, grapeNames, ltr, money, plural, tk, tr } from "../lib/i18n";
 import { readQuiz } from "../lib/quiz";
 import { priceyBecause } from "../lib/pricey";
 import { norm } from "../lib/normalize";
@@ -488,23 +488,26 @@ export function Sommelier() {
                   {/* the local star says what the place is known for first, then names the bottle */}
                   {c.star && <p className="somm-quote" style={{ margin: 0 }}>{tr("In {place}, you have to try {kinds}. The one to seek out:", {
                     place: c.star.place === w.country ? countryName(c.star.place) : tr(c.star.place),
-                    kinds: c.star.kinds.map((k) => tr(k)).join(tr(" and ")) })}</p>}
+                    kinds: c.star.kinds.map((k) => grapeName(tr(k))).join(tr(" and ")) })}</p>}
                   <Link to={`/wine/${encodeURIComponent(w.key)}`} className="stack gap-2" style={{ textDecoration: "none", color: "inherit" }}>
                     <span className="row gap-8" style={{ alignItems: "baseline" }}><span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: 9, flexShrink: 0, background: colourDot(w.type) }} /><b><bdi>{w.winery}</bdi></b><span className="gold" aria-hidden="true" style={{ marginInlineStart: "auto", alignSelf: "center" }}><ChevronIcon /></span></span>
                     <span><bdi>{w.name}</bdi></span>
-                    <span className="tiny muted">{[(w.grapes ?? []).slice(0, 2).join(", "), w.region, countryName(w.country)].filter(Boolean).join(" · ")}</span>
+                    <span className="tiny muted">{[grapeNames(w.grapes), w.region, countryName(w.country)].filter(Boolean).join(" · ")}</span>
                   </Link>
                   {(() => {
                     // The list has no prices: a sommelier's warning when the place or the label says expensive,
                     // with a cheaper wine of the same kind if there is one
                     const what = priceyBecause(w);
                     const you = paid?.get(w.key);
-                    const cheaper = what ? list.findIndex((x, i) => i !== n % list.length && !priceyBecause(x)) : -1;
+                    // No prices in the list: of the wines not from a costly place or label, the best known (sold
+                    // widely, so seldom a rare, pricey bottle)
+                    const cheaper = what ? list.reduce((best, x, i) => i === n % list.length || priceyBecause(x) ? best
+                      : best < 0 || (x.pop ?? 0) > (list[best].pop ?? 0) ? i : best, -1) : -1;
                     if (!what && !you) return null;
                     return (
                       <p className="somm-price" style={{ margin: 0 }}>
                         {you ? tr("You paid {price} for it.", { price: money(you) }) : tr("A note: usually on the expensive side ({what}).", { what: what ?? "" })}
-                        {cheaper >= 0 && <>{" "}<button className="somm-next" onClick={() => setTurn((t) => ({ ...t, [c.role]: cheaper }))}>{tr("Something cheaper like it")}</button></>}
+                        {cheaper >= 0 && <>{" "}<button className="somm-next" onClick={() => setTurn((t) => ({ ...t, [c.role]: cheaper }))}>{tr("One that's usually more affordable")}</button></>}
                       </p>
                     );
                   })()}
@@ -512,7 +515,7 @@ export function Sommelier() {
                     // how near it's made: said when it comes from a home area that isn't yours
                     const from = areaById(areaOf(w.country, w.region, w.name));
                     const there = from ? tr(from.name) : w.region || countryName(w.country);
-                    const what = tr(KINDS.find((k) => k.id === c.kind)?.name ?? "");
+                    const what = grapeName(tr(KINDS.find((k) => k.id === c.kind)?.name ?? ""));
                     if (c.tier === 4) return <span className="somm-local">{tr("From {there}, the classic home of {what}.", { what, there: from ? `${there}, ${countryName(w.country)}` : countryName(w.country) })}</span>;
                     if (!myArea || (c.tier !== 1 && c.tier !== 2)) return null;
                     return <span className="somm-local">{c.tier === 1
@@ -526,8 +529,8 @@ export function Sommelier() {
                   {/* two buttons the same size, then the two softer choices on one line */}
                   <div className="somm-actions">
                     {mine?.want.has(w.key)
-                      ? <Link className="btn small" to="/wines?tab=want">{tr("✓ On your list")}</Link>
-                      : <button className="btn small primary" onClick={async () => { await ensureWine(w); await ensureVintage(w.key, 0, { want: true, recommendedBy: tr("The sommelier") }); gotIt(w.key); setMoment({ kind: "cheers", text: tr("Cheers! It's on your shopping list.") }); }}>{tr("I'll get this one")}</button>}
+                      ? <Link className="btn small" to="/wines?tab=want">{tr("✓ On Want to try")}</Link>
+                      : <button className="btn small primary" onClick={async () => { await ensureWine(w); await ensureVintage(w.key, 0, { want: true, recommendedBy: tr("The sommelier") }); gotIt(w.key); setMoment({ kind: "cheers", text: tr("Cheers! It's on your Want to try list.") }); }}>{tr("Want to try")}</button>}
                     {/* the whole wine page, as after a scan: taste, food, serving, where it's from, your notes */}
                     <Link className="btn small" to={`/wine/${encodeURIComponent(w.key)}`}>{tr("Wine details")}</Link>
                   </div>
@@ -551,7 +554,7 @@ export function Sommelier() {
                 : country && cards.some((c) => c.local) && <p className="tiny muted">{tr("Wines from {country} first: the easiest to find where you are.", { country: countryName(country) })}</p>}
             {Object.keys(noes).length > 0 && (
               <p className="tiny muted" style={{ margin: 0 }}>
-                {tr("Not for you: {kinds}", { kinds: Object.keys(noes).map((id) => tr(KINDS.find((k) => k.id === id)?.name ?? id)).join(", ") })}{" "}
+                {tr("Not for you: {kinds}", { kinds: Object.keys(noes).map((id) => grapeName(tr(KINDS.find((k) => k.id === id)?.name ?? id))).join(", ") })}{" "}
                 {(() => {
                   const lastNo = [...hidden].pop();
                   return lastNo && noes[lastNo]

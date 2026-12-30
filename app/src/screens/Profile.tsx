@@ -10,7 +10,7 @@ import { COLOUR_DOT } from "../lib/regions";
 import { avg, db, median } from "../lib/db";
 import { ratingWord, vintageLabel, type Vintage } from "../lib/types";
 import { useCollection, type CollItem } from "./Collection";
-import { countryName, money, num, plural, tr } from "../lib/i18n";
+import { countryName, grapeName, money, num, plural, tr } from "../lib/i18n";
 
 interface Row { name: string; count: number; avg: number | null; to?: string }
 
@@ -164,7 +164,7 @@ export function Profile() {
             <div className="stack gap-2"><span className="caps">{tr("Wines")}</span><span style={{ fontSize: 22, fontWeight: 600 }}>{items.length}</span></div>
             <div className="stack gap-2"><span className="caps">{tr("Average")}</span><span style={{ fontSize: 22, fontWeight: 600 }} className="gold">★ {num(Number(mean))}</span><span className="tiny muted">{tr(ratingWord(mean))}</span></div>
           </div>
-          {favGrape && <p className="hand" style={{ fontSize: 24, lineHeight: 1.15, color: "var(--gold)" }}>{tr("You rate {grape} highest: ★ {avg} over {n} tastings.", { grape: favGrape.name, avg: favGrape.avg == null ? "" : num(Number(favGrape.avg)), n: favGrape.count })}</p>}
+          {favGrape && <p className="hand" style={{ fontSize: 24, lineHeight: 1.15, color: "var(--gold)" }}>{tr("You rate {grape} highest: ★ {avg} over {n} tastings.", { grape: grapeName(favGrape.name), avg: favGrape.avg == null ? "" : num(Number(favGrape.avg)), n: favGrape.count })}</p>}
           <Bars title={tr("Styles")} rows={styles} dot={(n) => COLOUR_DOT[n]} name={(n) => tr(n)} />
           <Bars title={tr("Grapes")} rows={grapes} />
           <Bars title={tr("Countries")} rows={countries} name={countryName} />

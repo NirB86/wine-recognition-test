@@ -7,10 +7,10 @@ import { avg, db } from "../lib/db";
 import { type AnyWine } from "../lib/hooks";
 import { norm } from "../lib/normalize";
 import { ratingWord, vintageLabel, type Tasting } from "../lib/types";
-import { plural, tk, tr } from "../lib/i18n";
+import { grapeNames, plural, tk, tr } from "../lib/i18n";
 
 export function wineSubtitle(w: AnyWine) {
-  return [w.type && tr(w.type), w.grapes?.slice(0, 2).join(", ")].filter(Boolean).join(" · ");
+  return [w.type && tr(w.type), grapeNames(w.grapes)].filter(Boolean).join(" · ");
 }
 
 export function TastingLine({ t, showYear }: { t: Tasting; showYear?: boolean }) {

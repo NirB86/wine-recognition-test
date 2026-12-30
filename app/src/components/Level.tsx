@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../lib/db";
 import { LEVELS, progressOf, type Need, type Progress, type Tasted } from "../lib/levels";
-import { countryName, tk, tr } from "../lib/i18n";
+import { countryName, grapeName, tk, tr } from "../lib/i18n";
 
 export function useProgress(): Progress | undefined {
   return useLiveQuery(async () => {
@@ -25,7 +25,7 @@ const NEED_NAMES: Record<Need, string> = {
 };
 
 export function hintText(h: NonNullable<Progress["hint"]>): string {
-  if (h.kind === "grapes" && h.what) return tr("Next step: taste a {grape}", { grape: h.what });
+  if (h.kind === "grapes" && h.what) return tr("Next step: taste a {grape}", { grape: grapeName(h.what) });
   if (h.kind === "countries" && h.what) return tr("Next step: a wine from {country}", { country: countryName(h.what) });
   if (h.kind === "styles" && h.what) return tr("Next step: a {style} wine", { style: tr(h.what).toLowerCase() });
   if (h.kind === "noted") return tr("Next step: note two or more aromas when you taste");
