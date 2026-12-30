@@ -14,6 +14,8 @@ import { currentLang, tr } from "./i18n";
  * set ANTHROPIC_API_KEY on the Supabase function. Your own Vercel server (passcode in Settings) works either way.
  */
 export const claudeOn = import.meta.env.VITE_CLAUDE === "on";
+/** Wine descriptions by Claude: a separate switch (VITE_CLAUDE_SUMMARY=on), off while Claude only reads labels. */
+export const summaryOn = import.meta.env.VITE_CLAUDE_SUMMARY === "on";
 
 export class AiError extends Error {
   constructor(message: string, readonly kind: "setup" | "auth" | "network" | "server" | "off") {
@@ -159,5 +161,6 @@ export async function wineSummary(wine: Record<string, unknown>): Promise<string
       throw sampleError(e);
     }
   }
+  if (!summaryOn && !(await getSetting<string>("passcode", ""))) throw new AiError(tr("Claude isn't turned on for this site"), "off");
   return (await post<{ text: string }>({ task: "summary", wine, lang: currentLang() })).text;
 }

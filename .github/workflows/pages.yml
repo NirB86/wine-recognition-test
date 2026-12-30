@@ -30,6 +30,8 @@ jobs:
         env:
           # Relative paths: the same build works at corkino.app and at the github.io address.
           BASE_PATH: ./
+          # The AI reader (Claude Haiku) for scans the phone isn't sure of: reports/20261230-ai-reader.
+          VITE_CLAUDE: "on"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app/dist

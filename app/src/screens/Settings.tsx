@@ -214,7 +214,7 @@ export function Settings() {
             <section className="stack gap-12">
               <span className="label">{tr("Label reading")}</span>
               <p className="small muted">{claudeOn
-                ? tr("Labels are read on this device. If Claude is turned on for this site, it reads them once you're signed in. The fields below are only for your own Vercel server.")
+                ? tr("Labels are read on this device first. When it isn't sure and you're signed in, Claude reads the label too. The fields below are only for your own Vercel server.")
                 : tr("Labels are read on this device, for free. The fields below are only for your own Vercel server with Claude.")}</p>
               <label className="stack gap-6">
                 <span className="label">{tr("Passcode (APP_PASSCODE)")}</span>
