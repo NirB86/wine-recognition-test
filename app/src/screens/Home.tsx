@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { cleanPasted } from "../lib/text";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { CameraIcon, PlusIcon, SearchIcon } from "../components/Icons";
+import { CameraIcon, PlusIcon, SearchIcon, PinIcon } from "../components/Icons";
 import { TopActions } from "../components/TopActions";
 import { LabelCard } from "../components/LabelCard";
 import { SavedBanner } from "../components/SavedBanner";
@@ -129,7 +129,12 @@ export function Home() {
     : (memo.get("home-tab") as Tab | null) ?? (inCellar.length ? "cellar" : tastedList.length ? "tasted" : "want");
   const pickTab = (t: Tab) => { memo.set("home-tab", t); setFilter("All"); setParams({ tab: t }, { replace: true }); };
   const base = tab === "cellar" ? inCellar : tab === "tasted" ? tastedList : wantList;
-  const filters = FILTERS.filter((f) => f.id === "All" || base.some((i) => f.test(i)));
+  // In the cellar, with bottles in two places or more: a chip per place ("Wine fridge", "Top shelf").
+  const places = tab === "cellar" ? [...new Set(base.flatMap((i) => (i.place ? i.place.split(", ") : [])))].sort(compare) : [];
+  const filters: Filter[] = [
+    ...FILTERS.filter((f) => f.id === "All" || base.some((i) => f.test(i))),
+    ...(places.length > 1 ? places.map((pl) => ({ id: `place:${pl}`, label: pl, place: true, test: (i: CollItem) => i.place.split(", ").includes(pl) })) : []),
+  ];
   const active = filters.find((f) => f.id === filter) ?? FILTERS[0];
   const shown = base.filter((i) => active.test(i));
 
@@ -234,10 +239,10 @@ export function Home() {
           {tab === "cellar" && <DrinkSoon items={inCellar} onShow={() => setFilter("soon")} />}
 
           {base.length > 0 && filters.length > 1 && (
-            <div className="chips home-filters" role="group" aria-label={tr("Colour")}>
+            <div className="chips home-filters" role="group" aria-label={tr("Filter")}>
               {filters.map((f) => (
                 <button key={f.id} className={`chip ${active.id === f.id ? "on" : ""}`} aria-pressed={active.id === f.id} onClick={() => setFilter(f.id)}>
-                  {f.id === "All" ? tr("All") : tr(f.label)}
+                  {f.place ? <><PinIcon /> <bdi>{f.label}</bdi></> : f.id === "All" ? tr("All") : tr(f.label)}
                 </button>
               ))}
             </div>
@@ -291,7 +296,8 @@ export function Home() {
   );
 }
 
-const FILTERS: { id: string; label: string; test: (i: CollItem) => boolean }[] = [
+type Filter = { id: string; label: string; place?: boolean; test: (i: CollItem) => boolean };
+const FILTERS: Filter[] = [
   { id: "All", label: tk("All"), test: () => true },
   // This year or next is the last of its window, or it's already past.
   { id: "soon", label: tk("Drink soon"), test: (i) => i.drinkBy !== null && i.drinkBy <= new Date().getFullYear() + 1 },
