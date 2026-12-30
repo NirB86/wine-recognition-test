@@ -21,7 +21,7 @@ async function run() {
     await page.getByRole('link', { name: /In a shop/ }).waitFor();
   });
   await step('finds a wine by typing (the wine list loads)', async () => {
-    await page.getByRole('link', { name: 'Type a name' }).click(); // from Home: opens My wines with the search
+    await page.getByRole('link', { name: /Know the name\?/ }).click(); // from Home: opens My wines with the search
     await page.locator('#q').fill('casa valduga origem merlot');
     await page.locator('.list-row', { hasText: 'Origem Merlot' }).first().click();
   });
