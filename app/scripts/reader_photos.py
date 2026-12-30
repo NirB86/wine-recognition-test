@@ -1,6 +1,5 @@
 # Photos for the AI reader test (scripts/reader_test.ts), as the app sends them: at most 1568 px, JPEG 88.
-# The clear and Hebrew labels are in the repository; the real bottle photos are Open Food Facts' (ODbL),
-# fetched from their image server, slowly.
+# All the photos are in the repository (tests/reader-set/README.md says where each comes from).
 #   python3 scripts/reader_photos.py <out folder>
 import io, json, sys, time, urllib.request
 from pathlib import Path
