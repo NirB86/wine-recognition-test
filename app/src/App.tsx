@@ -88,7 +88,7 @@ function Shell() {
     <div className="app">
       {import.meta.env.VITE_PREVIEW && (
         <div className="preview-warning" role="note">{tr("Preview only: wines added here may be lost. Use the app at")}{" "}
-          <a href="https://nirb86.github.io/wine-recognition-test/" target="_blank" rel="noreferrer">nirb86.github.io/wine-recognition-test</a>.
+          <a href="https://corkino.app/" target="_blank" rel="noreferrer">corkino.app</a>.
         </div>
       )}
       <ScrollTop />

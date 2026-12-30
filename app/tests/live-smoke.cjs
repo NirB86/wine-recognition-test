@@ -1,9 +1,9 @@
 // A short check of the live site after each deploy (.github/workflows/pages.yml), or by hand:
-//   BASE_URL=https://nirb86.github.io/wine-recognition-test/ node tests/live-smoke.cjs
+//   BASE_URL=https://corkino.app/ node tests/live-smoke.cjs
 // It walks the main path like a first-time visitor (welcome, search, the wine page, the tasting
 // form, Me) and saves nothing: no tasting, no sign-in, no feedback. Fails on any page error.
 const { chromium } = require('playwright');
-const BASE = process.env.BASE_URL || 'https://nirb86.github.io/wine-recognition-test/';
+const BASE = process.env.BASE_URL || 'https://corkino.app/';
 
 async function run() {
   const b = await chromium.launch();

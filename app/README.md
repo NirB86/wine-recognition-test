@@ -45,7 +45,7 @@ Your data lives on the phone, in the browser's IndexedDB, so the app works offli
 
 ## Deploy (GitHub Pages + Supabase, free)
 
-The app is on GitHub Pages: https://nirb86.github.io/wine-recognition-test/. Each push to `main` that changes `app/` rebuilds it (`.github/workflows/pages.yml`).
+The app is on GitHub Pages: https://corkino.app/. Each push to `main` that changes `app/` rebuilds it (`.github/workflows/pages.yml`).
 
 Label photos are read **on the phone, for free** (see *Without Claude*). Claude is off in the published build: the app doesn't call it or mention it.
 
