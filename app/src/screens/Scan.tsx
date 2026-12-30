@@ -232,8 +232,12 @@ export function Scan() {
           const idx = h.findIndex((x) => x.key === seen.key);
           if (idx >= 0) h = h.map((x, i) => (i === idx ? { ...x, score: Math.min(100, x.score + 12) } : x)).sort((a, b) => b.score - a.score);
           else {
+            // The words don't name it: offered below what the words found, never recommended on its own. Two
+            // bottles shot one after the other in the same light can look alike (a Guigal taken for the
+            // Mont-Redon confirmed a minute before: the scan log of 30 Dec).
             const [e] = await search.get([seen.key]);
-            if (e) h = [...h, { ...e, score: MATCH - 1, recall: 0 }].sort((a, b) => b.score - a.score).slice(0, Math.max(5, h.length));
+            const below = Math.min(UNSURE - 1, (h[0]?.score ?? UNSURE) - 1);
+            if (e) h = [...h, { ...e, score: below, recall: 0 }].sort((a, b) => b.score - a.score).slice(0, Math.max(5, h.length + 1));
           }
         }
         const readMs = Date.now() - t0;

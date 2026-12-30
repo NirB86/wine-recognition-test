@@ -93,11 +93,12 @@ export function summarise(log: ScanEntry[]) {
 
 /** The log as a spreadsheet (CSV), one scan a row. */
 export function toCsv(log: ScanEntry[]): string {
-  const cols = ["at", "source", "reader", "outcome", "rank", "chosen", "top suggestion", "top score", "read", "vintage", "read ms", "total ms", "read twice", "first score", "wine picture", "not wine", "why"];
+  const cols = ["at", "source", "reader", "outcome", "rank", "chosen", "top suggestion", "top score", "read", "vintage", "read ms", "total ms", "read twice", "first score", "wine picture", "not wine", "why", "ai", "looks like", "second suggestion", "second score"];
   const q = (v: unknown) => {
     const s = v === undefined || v === null ? "" : String(v);
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const rows = log.map((e) => [e.at, e.source, e.reader, e.outcome, e.rank, e.chosen, e.suggestions[0]?.name, e.suggestions[0]?.score, e.read, e.vintage, e.readMs, e.totalMs, e.reread ? "yes" : "", e.firstScore, e.picture, e.notWine ? "yes" : "", e.why].map(q).join(","));
+  const rows = log.map((e) => [e.at, e.source, e.reader, e.outcome, e.rank, e.chosen, e.suggestions[0]?.name, e.suggestions[0]?.score, e.read, e.vintage, e.readMs, e.totalMs, e.reread ? "yes" : "", e.firstScore, e.picture, e.notWine ? "yes" : "", e.why,
+    e.ai, e.seen ? `${e.seen.key} ${e.seen.like}` : "", e.suggestions[1]?.name, e.suggestions[1]?.score].map(q).join(","));
   return [cols.join(","), ...rows].join("\n");
 }
