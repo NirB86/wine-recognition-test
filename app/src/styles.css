@@ -987,3 +987,4 @@ html, body { overscroll-behavior-y: contain; }
 .ptr-cork.on { animation: ptr-hop .7s ease-in-out infinite; }
 @keyframes ptr-hop { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-6px) rotate(-10deg); } 50% { transform: translateY(0) rotate(0); } 75% { transform: translateY(-6px) rotate(10deg); } }
 @media (prefers-reduced-motion: reduce) { .ptr-cork.on { animation: none; } }
+.qopt.somm-extra { width: 100%; margin-bottom: 8px; border-style: dashed; }

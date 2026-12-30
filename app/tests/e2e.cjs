@@ -56,14 +56,14 @@ const typeSearch = async (text) => {
     await guide.getByRole('button', { name: 'Start' }).click();
     await guide.waitFor({ state: 'detached' });
     await page.reload();
-    await page.getByRole('heading', { name: 'Which wine tonight?', exact: true }).waitFor();
+    await page.getByRole('heading', { name: /^(Which wine tonight\?|Wine for breakfast\?|A little early, no\?|A glass with lunch\?|Which wine for later\?|One more glass\?)$/ }).waitFor();
     await page.waitForTimeout(800);
     if (await guide.count()) throw new Error('guide shown again');
   });
 
   await step('home: the sommelier, the three bottle rows, three tabs', async () => {
     await page.goto(BASE);
-    await page.getByRole('heading', { name: 'Which wine tonight?', exact: true }).waitFor();
+    await page.getByRole('heading', { name: /^(Which wine tonight\?|Wine for breakfast\?|A little early, no\?|A glass with lunch\?|Which wine for later\?|One more glass\?)$/ }).waitFor();
     await page.getByRole('link', { name: /In a shop/ }).waitFor();
     await page.getByRole('link', { name: /Restaurant/ }).waitFor();
     await page.getByRole('link', { name: 'Type a name' }).waitFor();

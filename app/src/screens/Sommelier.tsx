@@ -56,10 +56,24 @@ const store = {
 type Card = { role: "you" | "insists" | "classic"; kind: string; wine: WineEntry; why: string[]; local: boolean; tier: number; alts: WineEntry[] };
 const ROLE = { you: tk("Made for you"), insists: tk("The sommelier insists"), classic: tk("The classic") } as const;
 
-/** "Good evening. Thirsty?": by the phone's clock. */
-function greeting() {
-  const h = new Date().getHours();
-  return h >= 5 && h < 12 ? tr("Good morning. Thirsty?") : h >= 12 && h < 18 ? tr("Good afternoon. Thirsty?") : tr("Good evening. Thirsty?");
+/**
+ * The top of Home by the phone's clock: a greeting, the question and a line under it, plus one
+ * cheeky extra answer to "What's the occasion?" at hours when wine is not the usual idea.
+ */
+type TimeOfDay = { hello: string; q: string; sub: string; extra?: { label: string; v: Occasion } };
+export function momentNow(h = new Date().getHours()): TimeOfDay {
+  if (h >= 5 && h < 10) return { hello: tk("Good morning. Already thirsty?"), q: tk("Wine for breakfast?"),
+    sub: tk("No judgement here. A few taps and I'll pick 3 wines, for later. Probably."), extra: { label: tk("Mimosa brunch, obviously"), v: "celebrate" } };
+  if (h >= 10 && h < 12) return { hello: tk("Good morning. Thirsty?"), q: tk("A little early, no?"),
+    sub: tk("It's 5 o'clock somewhere. Let's plan tonight's bottle."), extra: { label: tk("Just planning ahead, I promise"), v: "dinner" } };
+  if (h >= 12 && h < 15) return { hello: tk("Good afternoon. Thirsty?"), q: tk("A glass with lunch?"),
+    sub: tk("Very European of you. A few quick taps and I'll pick 3 wines."), extra: { label: tk("A long lunch, very French"), v: "dinner" } };
+  if (h >= 15 && h < 18) return { hello: tk("Good afternoon. Thirsty?"), q: tk("Which wine for later?"),
+    sub: tk("Almost wine o'clock. A few quick taps and I'll pick 3 wines.") };
+  if (h >= 18 && h < 23) return { hello: tk("Good evening. Thirsty?"), q: tk("Which wine tonight?"),
+    sub: tk("A few quick taps and I'll pick 3 wines for you.") };
+  return { hello: tk("Still up? Thirsty?"), q: tk("One more glass?"),
+    sub: tk("Something gentle before bed. I'll pick 3."), extra: { label: tk("A nightcap"), v: "relax" } };
 }
 
 export function Sommelier() {
@@ -67,6 +81,7 @@ export function Sommelier() {
   const rated = useRated();
   const real = useRealRated();
   const [occasion, setOccasion] = useState<Occasion | null>(null);
+  const now = momentNow();
   const [food, setFood] = useState<string | null>(null);
   const [taste, setTaste] = useState<Taste | null>(null);
   const [dish, setDish] = useState(""); // a dish typed in words
@@ -222,9 +237,9 @@ export function Sommelier() {
         <div className="blendi-bar"><Wordmark size={24} color="#fff" /><TopActions /></div>
         <div className="blendi-hero">
           <div className="grow">
-            <span className="small">{greeting()}</span>
-            <h1>{tr("Which wine tonight?")}</h1>
-            <span className="small">{tr("A few quick taps and I'll pick 3 wines for you.")}</span>
+            <span className="small">{tr(now.hello)}</span>
+            <h1>{tr(now.q)}</h1>
+            <span className="small">{tr(now.sub)}</span>
           </div>
           <span className="blendi-art" aria-hidden="true">
             <Moment kind="wave" size={64} />
@@ -287,7 +302,9 @@ export function Sommelier() {
                   !knowsTaste && last.taste ? label(TASTES, last.taste) : ""].filter(Boolean).join(" · ")}</span>
               </button>
             )}
-            <h2 className="somm-q">{tr("What's the occasion?")}</h2>{options(OCCASIONS, occasion, setOccasion, tr("What's the occasion?"))}
+            <h2 className="somm-q">{tr("What's the occasion?")}</h2>
+            {now.extra && <button className="qopt somm-extra" onClick={() => setOccasion(now.extra!.v)}>{tr(now.extra.label)}</button>}
+            {options(OCCASIONS, occasion, setOccasion, tr("What's the occasion?"))}
           </section>
         ) : answered(tr("The occasion"), label(OCCASIONS, occasion), () => { setOccasion(null); setFood(null); }))}
         {occasion && (!food ? (

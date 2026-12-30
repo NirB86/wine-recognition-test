@@ -17,7 +17,7 @@ async function run() {
   await step('opens, with the welcome', async () => {
     await page.goto(BASE);
     await page.getByRole('dialog', { name: 'Welcome to Corkino' }).getByRole('button', { name: 'Start' }).click();
-    await page.getByRole('heading', { name: 'Which wine tonight?' }).waitFor();
+    await page.getByRole('heading', { name: /^(Which wine tonight\?|Wine for breakfast\?|A little early, no\?|A glass with lunch\?|Which wine for later\?|One more glass\?)$/ }).waitFor();
     await page.getByRole('link', { name: /In a shop/ }).waitFor();
   });
   await step('finds a wine by typing (the wine list loads)', async () => {
