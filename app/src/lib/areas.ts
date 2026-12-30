@@ -59,6 +59,65 @@ export const AREAS: Record<string, Area[]> = {
     A("us-ny", tk("New York"), "New York City", "new york,finger lakes,long island,north fork,hamptons,hudson,seneca,cayuga,niagara escarpment", "us-east"),
     A("us-east", tk("Virginia and the East Coast"), "Washington DC, Philadelphia", "virginia,monticello,north carolina,maryland,pennsylvania,new jersey,middleburg,shenandoah,connecticut,massachusetts", "us-ny"),
     A("us-tx", tk("Texas"), "Houston, Austin, Dallas", "texas,high plains,hill country", ""),
+  ],  Argentina: [
+    A("ar-uco", tk("Uco Valley"), "Tunuyán, Tupungato", "uco,tupungato,gualtallary,altamira,la consulta,vista flores,tunuyan,san carlos", "ar-men,ar-sj"),
+    A("ar-men", tk("Mendoza"), "Mendoza, San Rafael", "mendoza,lujan de cuyo,agrelo,perdriel,vistalba,las compuertas,maipu,san rafael", "ar-uco,ar-sj"),
+    A("ar-sj", tk("San Juan and La Rioja"), "San Juan, La Rioja", "san juan,pedernal,tulum,la rioja,famatina,catamarca", "ar-men,ar-north"),
+    A("ar-north", tk("Salta and the north"), "Salta, Tucumán, Jujuy", "salta,cafayate,calchaqui,jujuy,tucuman", "ar-sj"),
+    A("ar-pat", tk("Patagonia"), "Neuquén, Bariloche", "patagonia,rio negro,neuquen,la pampa,chubut", "ar-ba"),
+    A("ar-ba", tk("Buenos Aires and Córdoba"), "Buenos Aires, Córdoba, Rosario", "buenos aires,chapadmalal,cordoba", "ar-men,ar-pat"),
+  ],
+  Chile: [
+    A("cl-north", tk("The north: Elqui, Limarí, Aconcagua"), "La Serena, Valparaíso", "atacama,elqui,limari,aconcagua,choapa", "cl-coast,cl-mai"),
+    A("cl-coast", tk("The coast: Casablanca, San Antonio"), "Valparaíso, Viña del Mar", "casablanca,san antonio,leyda", "cl-north,cl-mai"),
+    A("cl-mai", tk("Santiago and the Maipo Valley"), "Santiago", "maipo,santiago,pirque,puente alto", "cl-coast,cl-rap"),
+    A("cl-rap", tk("Colchagua and Cachapoal"), "Rancagua, Santa Cruz", "rapel,colchagua,cachapoal,apalta,peumo", "cl-mai,cl-maule"),
+    A("cl-maule", tk("Curicó and Maule"), "Talca, Curicó", "curico,lontue,maule,loncomilla,cauquenes", "cl-rap,cl-south"),
+    A("cl-south", tk("The south: Itata, Bío-Bío"), "Concepción, Temuco", "itata,bio-bio,bio bio,malleco,osorno,patagonia", "cl-maule"),
+  ],
+  Australia: [
+    A("au-sa", tk("South Australia: Barossa, McLaren Vale"), "Adelaide", "south australia,barossa,eden valley,high eden,mclaren,adelaide,fleurieu,langhorne,currency creek,piccadilly,lenswood,clare,coonawarra,limestone coast,padthaway,wrattonbully,mount benson,robe,mount gambier,riverland,mount lofty", "au-vic,au-nsw"),
+    A("au-vic", tk("Victoria: Yarra, Mornington"), "Melbourne", "victoria,yarra,mornington,heathcote,port phillip,king valley,rutherglen,beechworth,geelong,pyrenees,great western,grampians,macedon,bendigo,henty,nagambie,strathbogie,gippsland,sunbury,alpine valleys,upper goulburn,swan hill,murray darling", "au-sa,au-nsw,au-tas"),
+    A("au-nsw", tk("New South Wales: Hunter Valley"), "Sydney, Canberra", "new south wales,hunter,orange,mudgee,riverina,southern highlands,canberra,hilltops,tumbarumba,hastings river,gundagai,shoalhaven,new england", "au-vic,au-qld"),
+    A("au-wa", tk("Western Australia: Margaret River"), "Perth", "western australia,margaret river,frankland,great southern,pemberton,mount barker,geographe,porongurup,swan valley,greater perth,blackwood,ferguson,manjimup", ""),
+    A("au-tas", tk("Tasmania"), "Hobart, Launceston", "tasmania,coal river,freycinet,tamar,pipers river,huon", "au-vic"),
+    A("au-qld", tk("Queensland"), "Brisbane", "queensland,granite belt", "au-nsw"),
+  ],
+  Germany: [
+    A("de-mosel", tk("Mosel"), "Trier, Koblenz", "mosel,saar,ruwer,brauneberg,leiwen,graach,wehlen,trittenheim,bernkastel,kanzem,piesport,urzig,erden,ockfen,wiltingen,wintrich", "de-rhine,de-ahr"),
+    A("de-rhine", tk("Rheingau, Rheinhessen and Nahe"), "Frankfurt, Mainz, Wiesbaden", "rheingau,rheinhessen,nahe,mittelrhein,hessische bergstrasse,nierstein,rudesheim,erbach,johannisberg,kiedrich,dienheim,assmannshausen,florsheim", "de-mosel,de-pfalz,de-franken"),
+    A("de-pfalz", tk("Pfalz"), "Mannheim, Neustadt", "pfalz,deidesheim,forst,schweigen,bochingen,siebeldingen", "de-rhine,de-baden"),
+    A("de-baden", tk("Baden and Württemberg"), "Stuttgart, Freiburg", "baden,wurttemberg,achkarren,burkheim,neipperg", "de-pfalz,de-franken"),
+    A("de-franken", tk("Franken"), "Würzburg, Nuremberg, Munich", "franken,wurzburg,escherndorf", "de-rhine,de-baden"),
+    A("de-ahr", tk("Ahr"), "Cologne, Bonn, Düsseldorf", "ahr,mayschoss,walporzheim,ahrweiler", "de-mosel,de-rhine"),
+    A("de-east", tk("The east and north: Saale-Unstrut, Saxony"), "Berlin, Dresden, Leipzig, Hamburg", "saale-unstrut,sachsen", "de-franken"),
+  ],
+  Portugal: [
+    A("pt-vv", tk("Vinho Verde and the Minho"), "Braga, Viana do Castelo", "vinho verde,minho,moncao,amarante,paiva", "pt-douro"),
+    A("pt-douro", tk("Douro and Porto"), "Porto, Vila Real", "douro,duriense,porto,port,tras-os-montes,transmontano,valpacos,tavora", "pt-vv,pt-centre"),
+    A("pt-centre", tk("Dão and Bairrada"), "Coimbra, Viseu", "dao,bairrada,beira,beiras", "pt-douro,pt-lis"),
+    A("pt-lis", tk("Lisbon, Tejo and Setúbal"), "Lisbon, Setúbal", "lisboa,tejo,ribatejo,alenquer,bucelas,obidos,colares,arruda,setubal,palmela", "pt-centre,pt-alen"),
+    A("pt-alen", tk("Alentejo"), "Évora, Beja", "alentejo,alentejano,evora,vidigueira,borba,reguengos,portalegre,redondo,moura", "pt-lis,pt-alg"),
+    A("pt-alg", tk("Algarve"), "Faro, Lagos", "algarve,lagoa,tavira", "pt-alen"),
+    A("pt-isl", tk("Madeira and the Azores"), "Funchal, Ponta Delgada", "madeira,madeirense,malmsey,bual,boal,verdelho,sercial,pico,biscoitos,acores,azores", ""),
+  ],
+  "South Africa": [
+    A("za-stel", tk("Stellenbosch, Paarl and Franschhoek"), "Stellenbosch, Paarl", "stellenbosch,paarl,franschhoek,wellington,simonsberg,jonkershoek,banghoek,voor paardeberg", "za-cpt,za-swart,za-breede"),
+    A("za-cpt", tk("Cape Town: Constantia, Durbanville"), "Cape Town", "constantia,durbanville,cape town,cape point,tygerberg,darling,groenekloof,philadelphia", "za-stel,za-swart"),
+    A("za-swart", tk("Swartland and the west coast"), "Malmesbury", "swartland,tulbagh,citrusdal,piekenierskloof,olifants,cederberg,lutzville,bamboes", "za-cpt,za-stel"),
+    A("za-coast", tk("The south coast: Elgin, Walker Bay"), "Hermanus", "elgin,walker bay,hemel-en-aarde,overberg,cape agulhas,elim,bot river,cape south coast,napier,malgas,swellendam", "za-stel,za-breede"),
+    A("za-breede", tk("Robertson, Breede River and the Karoo"), "Worcester, Robertson", "robertson,breede,breedekloof,worcester,mcgregor,bonnievale,slanghoek,nuy,klein karoo,calitzdorp,prince albert,ceres,central orange", "za-stel,za-coast"),
+    A("za-north", tk("Johannesburg and the north"), "Johannesburg, Pretoria, Durban", "", "za-stel,za-cpt"),
+  ],
+  Canada: [
+    A("ca-bc", tk("British Columbia: Okanagan"), "Vancouver, Kelowna", "british columbia,okanagan,naramata,kelowna,fraser valley,vancouver island,similkameen,golden mile", ""),
+    A("ca-on", tk("Ontario: Niagara"), "Toronto, Ottawa", "ontario,niagara,beamsville,four mile creek,st. david,st david,lincoln lakeshore,short hills,twenty mile,vinemount,creek shores,prince edward county,lake erie", "ca-east"),
+    A("ca-east", tk("Quebec and the east"), "Montreal, Quebec City, Halifax", "quebec,nova scotia", "ca-on"),
+  ],
+  "New Zealand": [
+    A("nz-north", tk("North Island: Hawke's Bay, Martinborough"), "Auckland, Wellington", "north island,hawke's bay,hawkes bay,auckland,martinborough,wairarapa,gisborne,gimblett,waiheke,kumeu,matakana,gladstone", "nz-marl"),
+    A("nz-marl", tk("Marlborough and Nelson"), "Blenheim, Nelson", "marlborough,awatere,nelson", "nz-north,nz-south"),
+    A("nz-south", tk("Canterbury and Central Otago"), "Christchurch, Queenstown, Dunedin", "central otago,otago,waipara,canterbury,bannockburn,gibbston,waitaki", "nz-marl"),
   ],
 };
 
@@ -106,6 +165,44 @@ const HOMES: Record<string, Record<string, string>> = {
     cabfranc: "us-ny,us-east,us-wa", viognier: "us-east,us-cc", grenache: "us-cc", pinotgrigio: "us-or", sparkling: "us-nc,us-or,us-ny",
     rose: "us-nc,us-cc", malbec: "us-wa", gewurz: "us-ny", tempranillo: "us-tx,us-or",
   },
+  Argentina: {
+    malbec: "ar-men,ar-uco,ar-sj,ar-north", cab: "ar-men,ar-uco", cabfranc: "ar-uco,ar-men", syrah: "ar-sj,ar-men", pinot: "ar-pat,ar-uco",
+    chardonnay: "ar-uco,ar-men,ar-pat", sauvblanc: "ar-uco,ar-pat", tannat: "ar-north", merlot: "ar-pat,ar-men", sparkling: "ar-uco,ar-men",
+    rose: "ar-uco,ar-men", viognier: "ar-sj,ar-men",
+  },
+  Chile: {
+    cab: "cl-mai,cl-rap", carmenere: "cl-rap,cl-mai,cl-maule", merlot: "cl-rap,cl-maule", syrah: "cl-rap,cl-north,cl-coast", carignan: "cl-maule",
+    pinot: "cl-coast,cl-south", chardonnay: "cl-coast,cl-north", sauvblanc: "cl-coast,cl-north",
+    malbec: "cl-maule,cl-rap", cabfranc: "cl-rap,cl-mai", rose: "cl-rap,cl-coast", sparkling: "cl-coast",
+  },
+  Australia: {
+    syrah: "au-sa,au-vic,au-nsw,au-wa", cab: "au-sa,au-wa", grenache: "au-sa", merlot: "au-wa,au-sa", pinot: "au-vic,au-tas,au-sa",
+    chardonnay: "au-wa,au-vic,au-tas,au-nsw,au-sa", riesling: "au-sa,au-wa,au-tas", sauvblanc: "au-sa,au-wa", sparkling: "au-tas,au-vic",
+    viognier: "au-vic,au-nsw", tempranillo: "au-sa,au-vic", rose: "au-sa,au-vic", pinotgrigio: "au-vic,au-sa,au-tas",
+  },
+  Germany: {
+    riesling: "de-mosel,de-rhine,de-pfalz,de-franken,de-baden", pinot: "de-baden,de-ahr,de-pfalz,de-rhine",
+    chardonnay: "de-baden,de-pfalz", gewurz: "de-pfalz,de-baden", sauvblanc: "de-pfalz,de-rhine", sparkling: "de-rhine,de-pfalz,de-mosel",
+    rose: "de-pfalz,de-baden,de-ahr",
+  },
+  Portugal: {
+    touriga: "pt-douro,pt-centre,pt-alen", port: "pt-douro", albarino: "pt-vv", sparkling: "pt-centre,pt-vv", rose: "pt-douro,pt-alen,pt-lis",
+    syrah: "pt-alen,pt-lis", cab: "pt-alen,pt-lis", moscato: "pt-lis",
+  },
+  "South Africa": {
+    chenin: "za-swart,za-stel,za-cpt,za-breede", cab: "za-stel,za-cpt", pinotage: "za-stel,za-swart", syrah: "za-swart,za-stel",
+    pinot: "za-coast", chardonnay: "za-coast,za-stel,za-breede", sauvblanc: "za-cpt,za-coast,za-stel", merlot: "za-stel,za-cpt",
+    cabfranc: "za-stel", grenache: "za-swart", sparkling: "za-stel,za-breede", rose: "za-stel,za-swart",
+  },
+  Canada: {
+    riesling: "ca-on,ca-bc", cabfranc: "ca-on,ca-bc", pinot: "ca-on,ca-bc", chardonnay: "ca-on,ca-bc", merlot: "ca-bc", syrah: "ca-bc",
+    cab: "ca-bc", pinotgrigio: "ca-bc,ca-on", gewurz: "ca-bc,ca-on", sparkling: "ca-on,ca-bc", rose: "ca-bc,ca-on", sauvblanc: "ca-bc,ca-on",
+  },
+  "New Zealand": {
+    sauvblanc: "nz-marl,nz-north", pinot: "nz-south,nz-marl,nz-north", chardonnay: "nz-north,nz-marl", syrah: "nz-north", merlot: "nz-north",
+    cab: "nz-north", riesling: "nz-south,nz-marl", pinotgrigio: "nz-marl", gewurz: "nz-north,nz-marl", sparkling: "nz-marl",
+    rose: "nz-north,nz-marl", viognier: "nz-north",
+  },
 };
 /** The home areas of a kind of wine in a country (none: the country has no home for it). */
 export const homesOf = (country: string, kind: string): string[] => (HOMES[country]?.[kind] ?? "").split(",").filter(Boolean);
@@ -117,7 +214,7 @@ const GLOBAL: Record<string, [string, string?]> = {
   malbec: ["Argentina"], tempranillo: ["Spain", "es-rioja"], sangiovese: ["Italy", "it-tus"], grenache: ["France", "fr-rhone"],
   nebbiolo: ["Italy", "it-pie"], zinfandel: ["United States", "us-nc"], gamay: ["France", "fr-rhone"], cabfranc: ["France", "fr-loire"],
   carignan: ["France", "fr-lang"], tannat: ["Uruguay"], barbera: ["Italy", "it-pie"], nerodavola: ["Italy", "it-isl"],
-  touriga: ["Portugal"], sauvblanc: ["New Zealand"], chardonnay: ["France", "fr-bur"], riesling: ["Germany"],
+  touriga: ["Portugal"], carmenere: ["Chile", "cl-rap"], pinotage: ["South Africa", "za-stel"], sauvblanc: ["New Zealand"], chardonnay: ["France", "fr-bur"], riesling: ["Germany"],
   pinotgrigio: ["Italy", "it-ne"], gewurz: ["France", "fr-als"], chenin: ["France", "fr-loire"], albarino: ["Spain", "es-gal"],
   assyrtiko: ["Greece"], gruner: ["Austria"], viognier: ["France", "fr-rhone"], rose: ["France", "fr-prov"],
   sparkling: ["France", "fr-cha"], prosecco: ["Italy", "it-ven"], moscato: ["Italy", "it-pie"], port: ["Portugal"],
