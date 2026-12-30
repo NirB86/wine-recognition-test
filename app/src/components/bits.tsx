@@ -35,7 +35,7 @@ export function usePhotoUrl(id?: string) {
 
 export function Photo({ id, alt, style }: { id?: string; alt: string; style?: React.CSSProperties }) {
   const url = usePhotoUrl(id);
-  return url ? <img src={url} alt={alt} style={{ objectFit: "cover", ...style }} /> : null;
+  return url ? <img src={url} alt={alt} style={{ objectFit: "contain", background: "var(--surface-2)", ...style }} /> : null; // the whole photo, never cropped
 }
 
 export function Spinner({ label }: { label?: string }) {

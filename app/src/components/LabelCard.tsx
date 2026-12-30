@@ -63,7 +63,7 @@ export function MiniFace({ item }: { item: CollItem }) {
   const photo = usePhotoUrl(photoId);
   return (
     <div className="face mini-face" aria-hidden="true" style={{ background: bg, color: ink, padding: photo ? 0 : 6 }}>
-      {photo ? <img src={photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : (
+      {photo ? <img src={photo} alt="" style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", background: "var(--surface-2)" }} /> : (
         <div style={{ height: "100%", border: `1px solid ${ink}`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, textAlign: "center", padding: 4, overflow: "hidden" }}>
           <span style={{ fontSize: 7, letterSpacing: "0.12em", textTransform: "uppercase", fontWeight: 600 }}>{w.winery}</span>
           <span className="serif" style={{ fontSize: fitSize(w.name, 14), lineHeight: 1.05, fontWeight: 600, overflowWrap: "break-word", hyphens: "auto" }}>{w.name}</span>
@@ -82,7 +82,7 @@ export function LabelThumb({ item, size = 44 }: { item: CollItem; size?: number 
   return (
     <div aria-hidden="true" style={{ width: size, height: size * 1.25, background: bg, color: ink, flexShrink: 0, padding: photo ? 0 : 3,
       boxShadow: "2px 3px 0 rgba(0,0,0,.12)" }}>
-      {photo ? <img src={photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : (
+      {photo ? <img src={photo} alt="" style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", background: "var(--surface-2)" }} /> : (
         <div className="serif" style={{ height: "100%", border: `1px solid ${ink}`, display: "grid", placeItems: "center", fontSize: size * 0.5, fontWeight: 600, fontStyle: "italic" }}>
           {(w.name || w.winery).trim().charAt(0).toUpperCase()}
         </div>
@@ -107,7 +107,7 @@ export function LabelCard({ item, isNew }: { item: CollItem; isNew?: boolean }) 
       aria-label={[`${w.winery} ${w.name}${year ? ` ${vintageLabel(year)}` : ""}`, isNew ? tr("latest") : "", item.rating !== null ? tr("rated {n}", { n: item.rating }) : item.want ? tr("want to try") : "", item.bottles ? plural(item.bottles, "1 bottle in stock", "{n} bottles in stock") + (item.drinkBy !== null ? `, ${tr("drink by {year}", { year: item.drinkBy })}` : "") : ""].filter(Boolean).join(", ")}>
       <div className="face" style={{ background: bg, color: ink, transform: `rotate(${TILTS[h % TILTS.length]})`, padding: photo ? 0 : 7 }}>
         {photo ? (
-          <img src={photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+          <img src={photo} alt="" style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", background: "var(--surface-2)" }} />
         ) : (
           <div style={{ height: "100%", border: `1px solid ${ink}`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, textAlign: "center", padding: 4, overflow: "hidden" }}>
             <span style={{ fontSize: 8, letterSpacing: "0.12em", textTransform: "uppercase", fontWeight: 600, lineHeight: 1.2 }}>{w.winery}</span>
