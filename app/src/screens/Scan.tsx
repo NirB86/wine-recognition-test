@@ -29,6 +29,7 @@ import { markUnsaved } from "../lib/unsaved";
 import { norm } from "../lib/normalize";
 import type { Draft } from "../lib/draftWine";
 import { teachBarcode } from "../lib/barcode";
+import { ShelfLine } from "../components/ShelfLine";
 import { queueConfirm } from "../lib/community";
 
 /** "Look for “Ardanza”" — quotes inside the text, so each language can use its own. */
@@ -491,6 +492,7 @@ export function Scan() {
             <span className="caps" style={{ color: "var(--green)" }}>{tr("Recognized")}</span>
             <span className="display" style={{ fontSize: 24, lineHeight: 1.15 }} dir="auto">{certain.winery} <i style={{ fontWeight: 500 }}>{certain.name}</i></span>
             <span className="small muted">{[[regionName(certain.region), countryName(certain.country)].filter(Boolean).join(", "), certain.type && tr(certain.type)].filter(Boolean).join(" · ")}</span>
+            <ShelfLine wineKey={certain.key} compact />
             <span className="row gap-6 small" style={{ color: "var(--green)", fontWeight: 600 }}>✓ {tr("A sure match. Opening it…")}</span>
             <div className="sure-bar" aria-hidden="true"><div style={{ animationDuration: `${CERTAIN.waitMs}ms` }} /></div>
             <button className="btn sure-open" onClick={() => void confirmRef.current()}>{tr("Open now")}</button>
@@ -564,6 +566,7 @@ export function Scan() {
                     <span style={{ fontWeight: recommended?.key === h.key || sure?.key === h.key ? 800 : 500 }}>{h.winery} {h.name}</span>
                     <span className="tiny muted">{[[regionName(h.region), countryName(h.country)].filter(Boolean).join(", "), h.type && tr(h.type), grapeNames(h.grapes, 3)].filter(Boolean).join(" · ")}</span>
                     {hints[i] && <span className="tiny gold">{hintText(hints[i]!)}</span>}
+                    <ShelfLine wineKey={h.key} compact />
                   </div>
                   {sure?.key === h.key ? <span className="badge sure row gap-4"><CheckIcon s={12} />{tr("Recognized")}</span>
                     : recommended?.key === h.key ? <span className="badge recommended">{tr("Recommended")}</span> : <StatusBadge s={statuses.get(h.key)} />}

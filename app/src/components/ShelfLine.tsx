@@ -25,7 +25,7 @@ export function ShelfLine({ wineKey, compact = false }: { wineKey: string; compa
         {first && <span><b>{shekels(first.price)}</b> {tr("at {chain}", { chain: tr(first.chain) })}{first.ml ? ` · ${size(first.ml)}` : ""}</span>}
         {!compact && rest.map((p) => <span key={p.chain} className="muted">· {shekels(p.price)} {tr(p.chain)}{p.ml ? ` (${size(p.ml)})` : ""}</span>)}
       </span>
-      {first && !compact && <span className="small muted">{tr("Supermarket online prices, {date}", { date: fmtDate(first.day, { day: "numeric", month: "short" }) })}</span>}
+      {first && !compact && <span className="small muted">{tr("Supermarket prices, {date}. Your branch may differ.", { date: fmtDate(first.day, { day: "numeric", month: "short" }) })}</span>}
     </div>
   );
 }

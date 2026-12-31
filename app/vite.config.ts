@@ -101,6 +101,8 @@ export default defineConfig({
           // The label reader (lib/paddleOcr.ts): 28 MB, fetched on the first scan.
           { urlPattern: /\/paddle\//, handler: "CacheFirst", options: { cacheName: "label-reader", expiration: { maxEntries: 6 } } },
           { urlPattern: /\/data\/wines\.json/, handler: "CacheFirst", options: { cacheName: "wine-data", expiration: { maxEntries: 2 } } },
+          // supermarket prices and kosher marks: fresh when online (refreshed weekly), the last copy offline
+          { urlPattern: /\/data\/shelf\.json/, handler: "NetworkFirst", options: { cacheName: "shelf-data", networkTimeoutSeconds: 3, expiration: { maxEntries: 1 } } },
         ],
       },
     }),

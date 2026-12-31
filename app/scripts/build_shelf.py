@@ -17,6 +17,7 @@ Run weekly by .github/workflows/shelf.yml.
 import csv, gzip, io, json, os, re, sys
 
 OUT = "public/data/shelf.json"
+BRANCHES = "scripts/data/branch_wines.csv.gz"
 DAYS = 7
 CHAINS = {"שופרסל": "Shufersal", "רמי לוי": "Rami Levy", "יוחננוף": "Yochananof", "אושר עד": "Osher Ad",
           "ויקטורי": "Victory", "יינות ביתן": "Yeinot Bitan", "חצי חינם": "Hatzi Hinam", "טיב טעם": "Tiv Taam"}
@@ -55,6 +56,16 @@ def main(data):
             k = (wid, chains.index(chain))
             if k not in best or best[k][0] <= day: best[k] = (day, price, ml_of(r.get("כמות") or "", r.get("יחידת מידה") or ""))
             if KOSHER_WORD.search(r.get("שם מוצר") or ""): kosher.add(wid)
+    # Branch prices (scripts/fetch_branches.py): the typical price in a chain's branches, where it was
+    # read, comes before the online store's, since that's what you pay in the shop.
+    if os.path.exists(BRANCHES):
+        for r in csv.DictReader(io.TextIOWrapper(gzip.open(BRANCHES), encoding="utf-8")):
+            wid = codes.get(r["barcode"])
+            chain = CHAINS.get(r["chain"])
+            if wid is None or wid not in ids or not chain: continue
+            if chain not in chains: chains.append(chain)
+            best[(wid, chains.index(chain))] = (r["day"], float(r["median"]), ml_of(r["quantity"], r["unit"]))
+            if KOSHER_WORD.search(r["name"]): kosher.add(wid)
     prices = {}
     for (wid, ch), (day, price, ml) in best.items():
         prices.setdefault(str(wid), []).append([ch, price, ml if ml and ml != 750 else 0, day])
@@ -64,7 +75,8 @@ def main(data):
         if (C["origin"][i] in (6, 7) or KOSHER_WORD.search(C["name"][i])
                 or (T["country"][C["country"][i]] == "Israel" and T["winery"][C["winery"][i]] in KOSHER_WINERIES)):
             kosher.add(wid)
-    out = {"updated": files[-1][15:25] if files else "", "chains": chains, "prices": prices, "kosher": sorted(kosher)}
+    days = [p[3] for v in prices.values() for p in v]
+    out = {"updated": max(days) if days else "", "chains": chains, "prices": prices, "kosher": sorted(kosher)}
     json.dump(out, open(OUT, "w"), ensure_ascii=False, separators=(",", ":"))
     print(f"{OUT}: {len(prices)} wines with prices ({', '.join(chains)}), {len(kosher)} kosher, data of {out['updated']}")
 

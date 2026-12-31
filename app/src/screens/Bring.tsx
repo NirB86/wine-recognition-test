@@ -98,7 +98,7 @@ export function Bring() {
                 <span className="small">💬 {tr("To say as you hand it over:")} <i>“{tr(p.line)}”</i></span>
               </Link>
             ))}
-            <span className="small muted">{tr("From the wines Israeli supermarkets sell, at their online-store prices. Prices in a branch can differ.")}</span>
+            <span className="small muted">{tr("From the wines Israeli supermarkets sell, at their usual prices. Your branch may differ.")}</span>
           </section>
         ))}
       </div>
