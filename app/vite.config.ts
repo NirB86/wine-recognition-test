@@ -93,7 +93,7 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024, // the world map's country outlines
         // The on-device text reader is big and only needed without Claude: cached when first used.
         globIgnores: ["ocr/**", "bottle-model/**", "paddle/**", "splash/**"],
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/invite\//],
         runtimeCaching: [
           // The 100K-wine list: cached after the first load so search works offline.
           { urlPattern: /\/bottle-model\//, handler: "CacheFirst", options: { cacheName: "bottle-model", expiration: { maxEntries: 4 } } },

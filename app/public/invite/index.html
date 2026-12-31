@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>You're invited · אתם מוזמנים · Corkino</title>
+<meta name="description" content="Corkino, the sommelier in your pocket, is opening its doors to a few close friends. · Corkino, הסומלייה שבכיס, נפתח לחברים קרובים.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://corkino.app/invite/">
+<meta property="og:title" content="You're invited · אתם מוזמנים · Corkino 🍷">
+<meta property="og:description" content="The sommelier in your pocket. A private first pour for close friends. · הסומלייה שבכיס. טעימה ראשונה לחברים קרובים.">
+<meta property="og:image" content="https://corkino.app/invite/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#123C30">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<!-- A page of its own (not the app), so a link preview and a first look work before anything is installed.
+     Any #/… after the address is passed on to the app: corkino.app/invite/#/friend?u=… opens your personal invite. -->
+<style>
+  @font-face { font-family: Manrope; font-weight: 400; font-display: swap; src: url(manrope-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: Manrope; font-weight: 800; font-display: swap; src: url(manrope-latin-800-normal.woff2) format("woff2"); }
+  :root { --green: #123C30; --green-2: #0B2A21; --cream: #FBF3E8; --rose: #F6D9D1; --cork: #D4A574; --wine: #B33A4E; --ink: #17221E; --muted: #C9D6CF; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: Manrope, "Segoe UI", system-ui, -apple-system, "Arial Hebrew", Arial, sans-serif; font-size: 16px; line-height: 1.55;
+    color: var(--cream); background: radial-gradient(140% 900px at 50% 0%, #1A5141 0%, var(--green) 50%, var(--green-2) 100%) no-repeat, var(--green-2); min-height: 100vh; }
+  html { background: var(--green-2); }
+  main { max-width: 460px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) 22px calc(36px + env(safe-area-inset-bottom)); }
+  .lang { display: flex; justify-content: center; gap: 6px; margin-bottom: 10px; }
+  .lang button { font: inherit; font-size: 14px; color: var(--muted); background: transparent; border: 1px solid rgba(251,243,232,.25); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  .lang button[aria-pressed="true"] { color: var(--green); background: var(--cream); border-color: var(--cream); font-weight: 800; }
+  .hero { text-align: center; padding: 8px 0 4px; }
+  .mascot { width: 104px; height: auto; display: block; margin: 6px auto 0; animation: bob 3.2s ease-in-out infinite; filter: drop-shadow(0 10px 18px rgba(0,0,0,.35)); }
+  @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-8px) rotate(3deg); } }
+  @media (prefers-reduced-motion: reduce) { .mascot { animation: none; } }
+  .wordmark { font-weight: 800; font-size: 28px; letter-spacing: -.02em; margin-top: 14px; direction: ltr; }
+  .wordmark span { color: var(--wine); }
+  .eyebrow { display: inline-block; margin-top: 18px; font-size: 14px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--cork); }
+  h1 { font-size: 28px; line-height: 1.2; font-weight: 800; margin: 6px 0 10px; letter-spacing: -.01em; }
+  .lead { color: var(--muted); margin: 0 auto; max-width: 30em; }
+  .ticket { margin: 26px 0 0; background: var(--cream); color: var(--ink); border-radius: 22px; padding: 6px 20px; position: relative; box-shadow: 0 18px 40px rgba(0,0,0,.35); }
+  .ticket::before, .ticket::after { content: ""; position: absolute; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; background: var(--green); }
+  .ticket::before { left: -11px; } .ticket::after { right: -11px; }
+  .row { display: flex; gap: 14px; align-items: baseline; padding: 13px 0; border-bottom: 1px dashed #D9CBBE; }
+  .row:last-child { border-bottom: 0; }
+  .row b { flex: 0 0 6.4em; font-size: 14px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #7B1E2E; }
+  .cta { display: block; text-align: center; text-decoration: none; margin: 26px 0 8px; padding: 18px; border-radius: 16px; font-size: 16px; font-weight: 800;
+    color: #fff; background: linear-gradient(180deg, #C2475C, #8E2537); box-shadow: 0 10px 24px rgba(142,37,55,.45), inset 0 1px 0 rgba(255,255,255,.25); }
+  .cta:active { transform: translateY(1px); }
+  .link { text-align: center; font-size: 14px; color: var(--muted); direction: ltr; }
+  h2 { font-size: 16px; font-weight: 800; margin: 34px 0 12px; }
+  ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0; }
+  ol.steps li { counter-increment: s; position: relative; padding-inline-start: 46px; margin: 0 0 16px; }
+  ol.steps li::before { content: counter(s); position: absolute; inset-inline-start: 0; top: -2px; width: 32px; height: 32px; border-radius: 50%;
+    background: var(--cork); color: var(--ink); font-weight: 800; display: grid; place-items: center; }
+  .tip { font-size: 14px; color: var(--muted); display: block; margin-top: 2px; }
+  .q { font-weight: 800; color: var(--rose); }
+  .menu { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .menu li { background: rgba(251,243,232,.07); border: 1px solid rgba(251,243,232,.12); border-radius: 14px; padding: 12px 14px; display: flex; gap: 12px; align-items: flex-start; }
+  .menu .i { font-size: 20px; line-height: 1.3; }
+  .sign { text-align: center; margin-top: 34px; color: var(--muted); font-size: 14px; }
+  .sign strong { display: block; color: var(--cream); font-size: 16px; margin-bottom: 4px; }
+  [data-l] { display: none; }
+  html[lang="he"] [data-l="he"], html[lang="en"] [data-l="en"] { display: revert; }
+</style>
+</head>
+<body>
+<main>
+  <div class="lang" role="group" aria-label="Language · שפה">
+    <button type="button" data-set="he" aria-pressed="true">עברית</button>
+    <button type="button" data-set="en" aria-pressed="false">English</button>
+  </div>
+
+  <header class="hero">
+    <svg class="mascot" viewBox="0 0 120 170" role="img" aria-label="Corkino">
+      <rect x="22" y="10" width="76" height="150" rx="18" fill="#D4A574"/>
+      <path d="M34 32h18M68 32h18M34 146h22M70 146h16" stroke="#B98552" stroke-width="5" stroke-linecap="round"/>
+      <path d="M40 70h12" stroke="#17221E" stroke-width="5" stroke-linecap="round"/><circle cx="76" cy="70" r="6" fill="#17221E"/>
+      <path d="M48 84c7 7 17 7 24 0" fill="none" stroke="#17221E" stroke-width="5" stroke-linecap="round"/>
+      <path d="M60 116l-20-12v24zM60 116l20-12v24z" fill="#7B1E2E"/><circle cx="60" cy="116" r="6" fill="#7B1E2E"/>
+      <path d="M22 140C34 134 46 144 60 138S86 140 98 136V142Q98 160 80 160H40Q22 160 22 142Z" fill="#B33A4E"/>
+    </svg>
+    <div class="wordmark" aria-hidden="true">corkin<span>o</span></div>
+
+    <span class="eyebrow" data-l="he">הזמנה אישית</span>
+    <span class="eyebrow" data-l="en">A personal invitation</span>
+    <h1 data-l="he">אתם מוזמנים<br>לטעימה הראשונה</h1>
+    <h1 data-l="en">You're invited<br>to the first pour</h1>
+    <p class="lead" data-l="he">Corkino, הסומלייה שבכיס, פותח את הדלת לכמה חברים קרובים לפני כולם. שמרנו לכם מקום ליד הבר.</p>
+    <p class="lead" data-l="en">Corkino, the sommelier in your pocket, is opening its doors to a few close friends before anyone else. We saved you a seat at the bar.</p>
+  </header>
+
+  <section class="ticket" aria-label="Details · פרטים">
+    <div class="row"><b data-l="he">מתי</b><b data-l="en">When</b><span data-l="he">מהיום, מתי שבא לכם</span><span data-l="en">From today, whenever suits you</span></div>
+    <div class="row"><b data-l="he">איפה</b><b data-l="en">Where</b><span data-l="he">בטלפון שלכם</span><span data-l="en">On your phone</span></div>
+    <div class="row"><b data-l="he">להביא</b><b data-l="en">Bring</b><span data-l="he">בקבוק יין, או רק סקרנות</span><span data-l="en">A bottle of wine, or just curiosity</span></div>
+    <div class="row"><b data-l="he">קוד לבוש</b><b data-l="en">Dress code</b><span data-l="he">כוס ביד</span><span data-l="en">Glass in hand</span></div>
+    <div class="row"><b data-l="he">כניסה</b><b data-l="en">Entry</b><span data-l="he">חינם, בלי פרסומות</span><span data-l="en">Free, no ads</span></div>
+  </section>
+
+  <a class="cta" id="go" href="/">
+    <span data-l="he">לפתוח את Corkino ←</span>
+    <span data-l="en">Open Corkino →</span>
+  </a>
+  <p class="link">corkino.app</p>
+
+  <h2 data-l="he">שלושה צעדים ואתם בפנים</h2>
+  <h2 data-l="en">Three steps and you're in</h2>
+  <ol class="steps" data-l="he">
+    <li><b>לחצו על הכפתור למעלה.</b>
+      <span class="tip">באייפון פתחו ב-Safari. נפתח בתוך וואטסאפ? לחצו על סמל ה-Safari בפינה.</span></li>
+    <li><b>הוסיפו למסך הבית:</b> כפתור השיתוף ← <span class="q">„הוספה למסך הבית”</span>.
+      <span class="tip">ככה Corkino יושב אצלכם כמו כל אפליקציה.</span></li>
+    <li><b>פתחו אותו מהמסך הבית,</b> ובלשונית <span class="q">„אני”</span> לחצו <span class="q">„יצירת חשבון או התחברות”</span>.
+      <span class="tip">אשרו את המייל שתקבלו. החשבון שומר את היינות שלכם ומפעיל את זיהוי התוויות החכם.</span></li>
+  </ol>
+  <ol class="steps" data-l="en">
+    <li><b>Tap the button above.</b>
+      <span class="tip">On iPhone, use Safari. Opened inside WhatsApp? Tap the Safari icon in the corner.</span></li>
+    <li><b>Add it to your Home Screen:</b> the Share button → <span class="q">"Add to Home Screen"</span>.
+      <span class="tip">Corkino then sits on your phone like any other app.</span></li>
+    <li><b>Open it from your Home Screen,</b> and in the <span class="q">"Me"</span> tab tap <span class="q">"Create account or sign in"</span>.
+      <span class="tip">Confirm the email you get. Your account keeps your wines safe and turns on smart label reading.</span></li>
+  </ol>
+
+  <h2 data-l="he">ומה בתפריט?</h2>
+  <h2 data-l="en">What's on the menu</h2>
+  <ul class="menu" data-l="he">
+    <li><span class="i">📷</span><span><b>מצלמים תווית, מקבלים יין.</b> לחצו „לסרוק בקבוק”, גם תוויות בעברית.</span></li>
+    <li><span class="i">🌡️</span><span><b>מגישים נכון:</b> באיזו טמפרטורה, באיזו כוס ועם איזה אוכל.</span></li>
+    <li><span class="i">🎯</span><span><b>לומד את הטעם שלכם</b> וממליץ על היין הבא שתאהבו.</span></li>
+    <li><span class="i">🍽️</span><span><b>במסעדה?</b> סורקים את תפריט היינות ומקבלים המלצה.</span></li>
+    <li><span class="i">👥</span><span><b>רואים מה החברים אהבו,</b> ושומרים יינות „לטעום בהמשך”.</span></li>
+  </ul>
+  <ul class="menu" data-l="en">
+    <li><span class="i">📷</span><span><b>Snap a label, meet the wine.</b> Tap "Scan a bottle", Hebrew labels too.</span></li>
+    <li><span class="i">🌡️</span><span><b>Serve it right:</b> the temperature, the glass and the food.</span></li>
+    <li><span class="i">🎯</span><span><b>Learns your taste</b> and suggests the next bottle you'll love.</span></li>
+    <li><span class="i">🍽️</span><span><b>At a restaurant?</b> Scan the wine list and get a pick.</span></li>
+    <li><span class="i">👥</span><span><b>See what friends loved,</b> and keep wines to "Want to try".</span></li>
+  </ul>
+
+  <p class="sign" data-l="he"><strong>זו גרסה מוקדמת, והמשוב שלכם יבנה אותה.</strong>יין לא זוהה? משהו לא ברור? כפתור המשוב מחכה לכם באפליקציה. לחיים! 🥂</p>
+  <p class="sign" data-l="en"><strong>It's an early version, and your feedback will shape it.</strong>A wine not found? Something unclear? The feedback button is waiting in the app. Cheers! 🥂</p>
+</main>
+<script>
+  // Language: ?lang=en or ?lang=he, else the phone's language (Hebrew for a Hebrew phone, English otherwise).
+  var q = new URLSearchParams(location.search).get("lang");
+  var lang = q === "en" || q === "he" ? q : ((navigator.language || "").slice(0, 2) === "he" ? "he" : "en");
+  function set(l) {
+    document.documentElement.lang = l; document.documentElement.dir = l === "he" ? "rtl" : "ltr";
+    document.querySelectorAll(".lang button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.set === l)); });
+  }
+  document.querySelectorAll(".lang button").forEach(function (b) { b.onclick = function () { set(b.dataset.set); }; });
+  set(lang);
+  // A personal invite (#/friend?u=…) goes on to the app as it is.
+  if (location.hash.indexOf("#/") === 0) document.getElementById("go").href = "/" + location.hash;
+</script>
+</body>
+</html>
