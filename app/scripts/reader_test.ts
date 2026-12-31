@@ -8,7 +8,7 @@ import { handle, usage } from "../src/server/claude";
 import { expand } from "../src/lib/dataset";
 import { Matcher } from "../src/lib/matcher";
 import { matchReading, prefsFrom } from "../src/lib/recognize";
-import { aiBetter } from "../src/lib/sureness";
+import { aiList } from "../src/lib/sureness";
 
 const [dir, reportPath = "reader-test.md"] = process.argv.slice(2);
 const MODEL = process.env.CLAUDE_MODEL || "claude-haiku-5-5";
@@ -97,8 +97,8 @@ for (const set of ["clear", "real", "hebrew"]) {
   const c = { phone: 0, phone5: 0, ai: 0, ai5: 0, app: 0, app5: 0, asked: 0 };
   for (const o of os) {
     const t = o.row.truth, ph = o.row.phone, ai = o.ai ?? [];
-    // The app: the phone's list when it is sure; else Claude's when Claude scores higher (Scan.tsx).
-    const app = !o.row.phoneSure && o.ai && aiBetter(ph, ai) ? ai : ph;
+    // The app: the phone's list when it is sure; else as Scan.tsx picks (aiList in lib/sureness.ts).
+    const app = !o.row.phoneSure && o.ai ? aiList(ph, ai) : ph;
     if (!o.row.phoneSure) c.asked++;
     if (found(ph[0]?.key, t)) c.phone++;
     if (ph.slice(0, 5).some((x) => found(x.key, t))) c.phone5++;

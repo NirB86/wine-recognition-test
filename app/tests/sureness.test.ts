@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aiBetter, leads , unreadColour, preferYours, certainOf, colourChoice } from "../src/lib/sureness";
+import { aiBetter, aiList, leads , unreadColour, preferYours, certainOf, colourChoice } from "../src/lib/sureness";
 
 describe("when the AI reader is asked, and when its list is used", () => {
   it("a phone list that leads clearly is sure: no AI read", () => {
@@ -60,5 +60,22 @@ describe("red or white?", () => {
   });
   it("doesn't ask when the other colour scored far lower", () => {
     expect(colourChoice([h[0], w("b", "Crozes-Hermitage Blanc", "White", 20)], "guigal")).toBeNull();
+  });
+});
+
+describe("aiList: the phone's answer or the AI reader's", () => {
+  const w = (key: string, score: number) => ({ key, score });
+  it("keeps the phone's list when the AI isn't surer", () => {
+    const phone = [w("a", 60)];
+    expect(aiList(phone, [w("b", 50)])).toBe(phone);
+  });
+  it("takes the AI's list when it is surer and doesn't name the phone's wine near its top", () => {
+    const ai = [w("b", 80), w("c", 60), w("a", 50)];
+    expect(aiList([w("a", 40)], ai)).toBe(ai);
+  });
+  it("keeps the phone's first wine first when the AI also ranks it close to the top (both agree)", () => {
+    const out = aiList([w("emille", 35)], [w("clicquot", 69), w("aubin", 69), w("emille", 65)]);
+    expect(out.map((x) => x.key)).toEqual(["emille", "clicquot", "aubin"]);
+    expect(out[0].score).toBe(69);
   });
 });

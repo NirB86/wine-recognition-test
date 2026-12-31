@@ -430,6 +430,35 @@ function matchWords(ctx: Ctx, r: LabelReading, prefs: Prefs): ScoredEntry[] {
     const alt = text.trim() ? both(ctx, text, { ...opts, coverageWeight: 0.35 }, prefs) : [];
     if (alt.length && (!best.length || alt[0].score > best[0].score)) best = alt;
   }
-  return best;
+  // The producer Claude read, when it names a winery in the list ("Peñascal", "Château Dubory"): that
+  // winery's wines come first, as for a producer read in full on the phone (reports/20261231-ai-misses).
+  const said: [string, number][] = [r.producer, r.wine_name].filter((s): s is string => !!s?.trim()).map((s) => [s, 100]);
+  const lifted = said.length ? withProducers(ctx, best, said, prefs, new Map()) : best;
+  return readFitsFirst(lifted, r);
+}
+
+/**
+ * Wines that contradict the country, colour or grapes Claude read step back: a producer's Fiano when the label
+ * says Negroamaro, its Shiraz-Merlot when it says Chardonnay (reports/20261231-ai-misses).
+ */
+export const READ_FIT = { penalty: 15, country: 5 };
+const STILL = new Set(["red", "white", "rosé"]);
+const COUNTRY_SAME: Record<string, string> = { usa: "united states", "united states of america": "united states", us: "united states", uk: "united kingdom" };
+const countryOf = (s: string | null | undefined) => { const c = (s ?? "").trim().toLowerCase(); return COUNTRY_SAME[c] ?? c; };
+function readFitsFirst(hits: ScoredEntry[], r: LabelReading): ScoredEntry[] {
+  if (!READ_FIT.penalty || hits.length < 2) return hits;
+  const type = (r.wine_type ?? "").toLowerCase().replace(/^rose$/, "rosé");
+  const grapes = new Set((r.grapes ?? []).map((g) => g.toLowerCase()));
+  const country = countryOf(r.country);
+  // The list's own country can be wrong (a French Pinot Noir filed under Switzerland): a smaller step back.
+  const off = (e: ScoredEntry) => {
+    let p = 0;
+    if (country && e.country && countryOf(e.country) !== country) p += READ_FIT.country;
+    const et = (e.type ?? "").toLowerCase().replace(/^rose$/, "rosé");
+    const eg = e.grapes.map((g) => g.toLowerCase());
+    if ((STILL.has(type) && STILL.has(et) && et !== type) || (grapes.size > 0 && eg.length > 0 && !eg.some((g) => grapes.has(g)))) p += READ_FIT.penalty;
+    return p;
+  };
+  return hits.map((e) => { const p = off(e); return p ? { ...e, score: e.score - p } : e; }).sort((a, b) => b.score - a.score);
 }
 

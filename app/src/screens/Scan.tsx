@@ -46,7 +46,7 @@ const UNSURE = 35;
 /** The first three wines are one winery's and within this many points: the winery was read, not the wine. */
 const SAME_WINERY = { gap: 10 };
 export { SURE, CERTAIN, certainOf, leads } from "../lib/sureness";
-import { CERTAIN, aiBetter, certainOf, leads, preferYours, unreadColour, colourChoice } from "../lib/sureness";
+import { CERTAIN, aiList, certainOf, leads, preferYours, unreadColour, colourChoice } from "../lib/sureness";
 /** A "look for" word of the first wine was read ("Vino" on a Carmel Vino label): the wine is known, not only its winery. */
 const hintRead = (h: Hint, read: string) => {
   if (h?.kind !== "has") return false;
@@ -218,7 +218,8 @@ export function Scan() {
           try {
             ai = await readLabel(small);
             const ha = await search.matchReading(ai, inColl);
-            if (aiBetter(h, ha)) { r = ai; h = ha; }
+            const best = aiList(h, ha);
+            if (best !== h) { r = ai; h = best; }
             setAiRead(ai);
           } catch (e) {
             if (!(e instanceof AiError)) throw e;

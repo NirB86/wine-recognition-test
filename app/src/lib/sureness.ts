@@ -8,6 +8,17 @@ export const certainOf = (h: { score: number }[]) => !!h[0] && h[0].score >= CER
 export const leads = (h: { score: number }[]) => !!h[0] && h[0].score >= SURE.min && h[0].score - (h[1]?.score ?? 0) >= SURE.lead;
 /** The AI reader's list replaces the phone's when it is surer: its first wine scores higher. */
 export const aiBetter = (phone: { score: number }[], ai: { score: number }[]) => (ai[0]?.score ?? 0) > (phone[0]?.score ?? 0);
+/** Both readers agree: the phone's first wine is also near the top of the AI reader's list (within `gap`
+ * points of its first). It then stays first, at the AI's score: the AI search scores every wine higher, so
+ * a higher score alone isn't a surer answer (Veuve Emille over Veuve Clicquot, Fot-li over Lustau:
+ * reports/20261231-ai-misses). */
+export const AGREE = { gap: 6 };
+export function aiList<T extends { key: string; score: number }>(phone: T[], ai: T[]): T[] {
+  if (!aiBetter(phone, ai)) return phone;
+  const i = AGREE.gap ? ai.slice(0, 5).findIndex((x) => x.key === phone[0]?.key) : -1;
+  if (i <= 0 || ai[i].score < ai[0].score - AGREE.gap) return ai;
+  return [{ ...ai[i], score: ai[0].score }, ...ai.filter((_, k) => k !== i)];
+}
 /** A near tie where exactly one of the wines is yours (in your cellar, tasted or on your want list): yours.
  * People mostly scan bottles they have, and a label often leaves out what tells two wines of one winery
  * apart (E. Guigal Crozes-Hermitage: "Rouge" isn't on the label, so it tied with the Blanc). Yours then
