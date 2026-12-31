@@ -1,9 +1,10 @@
 // Tasting form. Quick by default: four closed questions, one tap each (the first, how much you enjoyed it,
 // sets the stars and is the only required one). The expert part adds the stars to the half, what came
 // through most, aromas, appearance, palate and finish; Settings can open it on every tasting.
+import { WineMissing } from "../components/WineMissing";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Flag } from "../components/RegionHero";
 import { CameraIcon } from "../components/Icons";
 import { Photo, Spinner } from "../components/bits";
@@ -110,7 +111,7 @@ export function TastingForm() {
   }, [existing, editId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading || !t) return <div className="screen pad top"><Spinner label={tr("Loading…")} /></div>;
-  if (!w) return <div className="screen pad top">{tr("Wine not found.")}{" "}<Link to="/">{tr("Back")}</Link></div>;
+  if (!w) return <WineMissing />;
 
   const set = (patch: Partial<Tasting>) => setT({ ...t, ...patch });
   const full = Math.floor(t.rating);

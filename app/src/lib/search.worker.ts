@@ -87,11 +87,13 @@ function typed(query: string, opts: SearchOptions, prefs: Prefs): ScoredEntry[] 
   const asTyped = both(query, opts, prefs);
   let read: ScoredEntry[] = [];
   const hOpts: SearchOptions = { ...opts, region: h.region, country: h.country ?? opts.country, countryWeight: h.country ? 10 : opts.countryWeight, type: h.type ?? opts.type };
-  if (h.text) read = both(h.text, hOpts, prefs);
-  else if (h.region || h.country || h.type) read = inPlace(hOpts, inCollection);
   // A word it doesn't know ("שבא" in "שבא קברנה") is most likely the wine's own name: a wine whose
   // Hebrew name holds every typed word then comes before wines found by the known words alone.
   const unknown = norm(query).split(" ").some((w) => hasHebrew(w) && w.length >= 2 && !FILLER_HE.has(w) && (() => { const r = readHebrew(`${w} `); return !r.text && !r.region && !r.country && !r.type; })());
+  if (h.text) read = both(h.text, hOpts, prefs);
+  // Just a place or colour lists wines from there; with a name it doesn't know ("יקב בדיקה אדום") those
+  // wines are only browsing, never a match, so they score too low to be offered as "is it this one?".
+  else if (h.region || h.country || h.type) read = inPlace(hOpts, inCollection).map((e) => (unknown ? { ...e, score: Math.min(e.score, 30) } : e));
   const top = Math.max(0, ...read.map((e) => e.score));
   const typedFirst = unknown ? asTyped.filter((e) => e.recall >= 99).map((e) => ({ ...e, score: Math.max(e.score, top + 1) })) : [];
   const best = new Map<string, ScoredEntry>();

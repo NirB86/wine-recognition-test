@@ -1,5 +1,6 @@
 // The wine page (one per wine): have I tasted it?, then everything about it: vintages, cellar, how to
 // serve, facts, region story, map, tastings, similar wines. Want to try / Tasting it now stay pinned.
+import { WineMissing } from "../components/WineMissing";
 import { EstimateNote } from "../components/EstimateNote";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useRef, useState } from "react";
@@ -194,7 +195,7 @@ export function WineCard() {
   }, [hash, loading]);
 
   if (loading) return <div className="screen pad top"><Spinner label={tr("Loading…")} /></div>;
-  if (!w) return <div className="screen pad top">{tr("Wine not found.")}{" "}<Link to="/">{tr("Back")}</Link></div>;
+  if (!w) return <WineMissing />;
 
   const theme = regionTheme(w.region, w.country);
   const justSaved = savedId ? tastings.find((t) => t.id === savedId) : undefined;

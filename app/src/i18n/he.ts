@@ -2067,5 +2067,8 @@ const d: Record<string, string> = {
   "Not sure": "קשה לי להגיד",
   "Didn't notice": "לא שמתי לב",
   "None of these": "אף אחד מאלה",
+  "We couldn't find this wine": "לא מצאנו את היין הזה",
+  "It may have been deleted, or part of the link was cut off.": "ייתכן שהוא נמחק, או שחלק מהקישור נחתך.",
+  "Find a wine": "חיפוש יין",
 };
 export default d;
