@@ -53,7 +53,7 @@ export function Wheel() {
               <Link key={m.key} to={`/wine/${encodeURIComponent(m.key)}`} className="wheel-wine">
                 <span className="wheel-dot" style={{ background: f.colour }} aria-hidden="true" />
                 <span className="grow stack gap-2" style={{ minWidth: 0 }}>
-                  <span className="wheel-wine-name ellipsis" dir="auto">{m.name}</span>
+                  <span className="wheel-wine-name" dir="auto">{m.name}</span>
                   <span className="glass-small">{why}</span>
                 </span>
                 <span aria-hidden="true" className="muted">›</span>

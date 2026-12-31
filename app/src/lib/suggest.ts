@@ -37,7 +37,7 @@ export const MEALS: { v: Meal; label: string }[] = [
   { v: "fish", label: tk("Fish or seafood") }, { v: "veg", label: tk("Pasta or pizza") },
   { v: "salad", label: tk("Salad or vegetables") }, { v: "cheese", label: tk("Cheese") },
   { v: "spicy", label: tk("Spicy or Asian food") }, { v: "dessert", label: tk("Dessert or chocolate") },
-  { v: "none", label: tk("Nothing or just snacks") },
+  { v: "none", label: tk("No food, or just snacks") },
 ];
 export const MATCHES: { v: Match; label: string }[] = [
   { v: "perfect", label: tk("Perfect match") }, { v: "good", label: tk("Good") }, { v: "fine", label: tk("Fine") }, { v: "clash", label: tk("They clashed") },

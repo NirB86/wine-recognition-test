@@ -24,6 +24,7 @@ export const QUESTIONS: Question[] = [
     { id: "berries", label: tk("Strawberries, cherries, raspberries"), v: { redfruit: 1, acid: 0.4 } },
     { id: "dark", label: tk("Plums, figs, blackberries"), v: { dark: 1, body: 0.3 } },
     { id: "tropical", label: tk("Mango, peach, pineapple"), v: { ripe: 1, aromatic: 0.5, acid: -0.3 } },
+    { id: "none", label: tk("None of these"), v: {} },
   ] },
   { id: "chocolate", title: tk("Your chocolate?"), choices: [
     { id: "dark", label: tk("Dark, 70% or more"), v: { tannin: 0.8, body: 0.5, sweet: -0.5 } },
@@ -36,6 +37,7 @@ export const QUESTIONS: Question[] = [
     { id: "grass", label: tk("Cut grass and fresh herbs"), v: { herbal: 1, acid: 0.4 } },
     { id: "vanilla", label: tk("Vanilla, toast, butter"), v: { oak: 1, body: 0.3 } },
     { id: "forest", label: tk("Forest, mushrooms, leather"), v: { earthy: 1, tannin: 0.3 } },
+    { id: "none", label: tk("None of these"), v: {} },
   ] },
   { id: "drink", title: tk("What do you usually drink?"), hint: tk("Pick all that apply"), multi: true, choices: [
     { id: "red", label: tk("Red wine"), v: {}, style: "red" },

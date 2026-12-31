@@ -11,7 +11,7 @@ import { fitOf, type Rated } from "./match";
 import { tk } from "./i18n";
 
 export type Occasion = "dinner" | "party" | "date" | "gift" | "outdoors" | "relax" | "celebrate";
-export type Taste = "light" | "fruity" | "bold" | "crisp" | "sweet" | "bubbles";
+export type Taste = "light" | "fruity" | "bold" | "crisp" | "sweet" | "bubbles" | "any"; // any: "Not sure", no taste assumed
 
 export const OCCASIONS: { v: Occasion; label: string }[] = [
   { v: "dinner", label: tk("Dinner at home") },
@@ -20,12 +20,12 @@ export const OCCASIONS: { v: Occasion; label: string }[] = [
   { v: "outdoors", label: tk("Barbecue, picnic or beach") },
   { v: "celebrate", label: tk("Something to celebrate") },
   { v: "gift", label: tk("A gift") },
-  { v: "relax", label: tk("Just relaxing") },
+  { v: "relax", label: tk("Nothing special") },
 ];
 
 /** The food question: dish kinds from lib/pairing.ts, plus "nothing". */
 export const FOODS: { v: string; label: string }[] = [
-  { v: "none", label: tk("Nothing, or just snacks") },
+  { v: "none", label: tk("No food, or just snacks") },
   { v: "steak", label: tk("Red meat") },
   { v: "chicken", label: tk("Chicken") },
   { v: "whitefish", label: tk("Fish") },
@@ -45,6 +45,7 @@ export const TASTES: { v: Taste; label: string }[] = [
   { v: "crisp", label: tk("Crisp and zesty") },
   { v: "sweet", label: tk("A little sweet") },
   { v: "bubbles", label: tk("Bubbles") },
+  { v: "any", label: tk("Not sure") },
 ];
 
 /** A kind of wine the sommelier can name. grape: the list's own spelling (lib/search.worker.ts finds by it). */
@@ -108,6 +109,7 @@ const TASTE: Record<Taste, (k: Kind) => number> = {
   crisp: (k) => (k.acid - 1.5) * 0.6 + (k.type === "White" || k.type === "Sparkling" ? 0.5 : -0.3),
   sweet: (k) => (k.sweet - 0.5) * 0.8,
   bubbles: (k) => (k.type === "Sparkling" ? 2 : 0),
+  any: () => 0, // "Not sure": no kind preferred
 };
 
 // The x factor: what a sommelier would push you to try, by food and then by moment. First one you

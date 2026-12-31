@@ -17,9 +17,9 @@ export function TastingLine({ t, showYear }: { t: Tasting; showYear?: boolean })
   return (
     <div className="stack gap-4" style={{ borderTop: "1px solid var(--border)", paddingTop: 10 }}>
       <div className="row" style={{ justifyContent: "space-between", gap: 10 }}>
-        <span style={{ fontSize: 14, fontWeight: 600 }}>
-          {showYear && <span className="vintage-pill" style={{ marginInlineEnd: 8, padding: "2px 7px", fontSize: 12 }}>{vintageLabel(t.year)}</span>}
-          {fmtDate(t.date)}{t.place ? ` · ${t.place}` : ""}
+        <span className="row gap-8" style={{ fontSize: 14, fontWeight: 600, alignItems: "center", flexWrap: "wrap" }}>
+          {showYear && <span className="vintage-pill" style={{ padding: "2px 7px", fontSize: 12 }}>{vintageLabel(t.year)}</span>}
+          <span>{fmtDate(t.date)}{t.place ? ` · ${t.place}` : ""}</span>
         </span>
         <span className="gold" style={{ fontSize: 14, fontWeight: 600, whiteSpace: "nowrap" }}>{stars(t.rating)}</span>
       </div>

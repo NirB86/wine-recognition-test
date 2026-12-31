@@ -455,7 +455,7 @@ body.searching .feedback-tab { display: none; }
 .glass-name { font-family: var(--serif); font-size: 28px; font-weight: 500; line-height: 1.1; letter-spacing: -0.01em; }
 .glass-sub, .glass-small { font-size: 13px; color: var(--muted); line-height: 1.4; }
 .glass-modes { display: flex; background: var(--surface-2); border-radius: 12px; padding: 4px; }
-.glass-modes button { flex: 1; height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-size: 15px; font-weight: 600; }
+.glass-modes button { flex: 1; height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-size: 14px; font-weight: 600; white-space: nowrap; padding: 0 6px; }
 .glass-modes button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(43, 38, 34, .12); }
 .glass-stage { display: flex; justify-content: center; }
 .wine-glass { color: var(--text); width: 200px; height: auto; max-height: 32dvh; outline-offset: 4px; border-radius: 12px; }
@@ -501,7 +501,7 @@ body.searching .feedback-tab { display: none; }
 .wheel-family { font-family: var(--serif); font-size: 28px; font-weight: 500; line-height: 1.1; }
 .wheel-wine { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border-2); color: var(--text); }
 .wheel-dot { width: 12px; height: 12px; border-radius: 6px; flex-shrink: 0; }
-.wheel-wine-name { font-size: 15px; font-weight: 600; }
+.wheel-wine-name { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .wheel-try { display: block; padding: 12px 14px; border-radius: 14px; border: 1.5px dashed var(--dashed); color: var(--text); }
 
 /* Tastings: the sky. Dark, one screen, nothing to drag. */
@@ -540,7 +540,7 @@ body.searching .feedback-tab { display: none; }
 .glass-kind b { font-size: 15px; color: var(--text); font-weight: 700; }
 .shelf-now { display: block; text-align: center; margin: -2px 0 8px; font-size: 14px; font-weight: 700; color: var(--text); }
 .bottle { position: relative; width: 72px; min-height: 118px; }
-.bottle-name { max-width: 80px; white-space: normal; line-height: 1.15; text-align: center; min-height: 30px; overflow: visible; overflow-wrap: anywhere; }
+.bottle-name { max-width: 88px; font-size: 12px; white-space: normal; line-height: 1.15; text-align: center; min-height: 30px; overflow: visible; overflow-wrap: break-word; hyphens: auto; } /* whole words; a word breaks only if it can't fit at all */
 .bottle:not(.on):not(.scan) { opacity: .8; }
 .bottle.on .bottle-name { color: var(--gold); }
 .bottle-mark { position: absolute; bottom: -12px; width: 26px; height: 4px; border-radius: 2px; background: var(--gold); }

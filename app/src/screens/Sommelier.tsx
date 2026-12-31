@@ -162,7 +162,7 @@ export function Sommelier() {
   useEffect(() => {
     if (!done || !ready || !rated) return setCards(null);
     let alive = true;
-    const a: Answers = { occasion: occasion!, food: food!, taste: taste ?? undefined, season };
+    const a: Answers = { occasion: occasion!, food: food!, taste: taste && taste !== "any" ? taste : undefined, season };
     const r = recommend(a, rated, noes);
     keepLast({ occasion: a.occasion, food: a.food, taste: a.taste });
     const skip = new Set((real ?? []).map((x) => x.key));

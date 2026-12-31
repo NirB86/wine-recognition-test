@@ -23,8 +23,10 @@ import { grapeNames, num, plural, tk, tr } from "../lib/i18n";
 
 /** One closed question: four answers, tap again to clear. */
 /** typical: the answer this wine usually gets (expected.ts), marked as a hint, never picked for you. */
-function Question<T extends string>({ n, title, options, value, onChange, typical }:
-  { n?: number; title: string; options: { v: T; label: string }[]; value?: T; onChange: (v?: T) => void; typical?: T }) {
+// skip: an honest "Not sure" / "Didn't notice", so nobody picks an answer just to fill the form (nothing is saved for it)
+function Question<T extends string>({ n, title, options, value, onChange, typical, skip }:
+  { n?: number; title: string; options: { v: T; label: string }[]; value?: T; onChange: (v?: T) => void; typical?: T; skip?: string }) {
+  const [skipped, setSkipped] = useState(false);
   return (
     <section className="q">
       {n && <span className="q-num">{tr("Question {n}", { n })}</span>}
@@ -32,10 +34,14 @@ function Question<T extends string>({ n, title, options, value, onChange, typica
       <div className="qgrid" role="group" aria-label={title}>
         {options.map((o) => (
           <button key={o.v} className={`qopt ${value === o.v ? "on" : ""} ${typical === o.v ? "typical" : ""}`} aria-pressed={value === o.v}
-            onClick={() => onChange(value === o.v ? undefined : o.v)}>
+            onClick={() => { setSkipped(false); onChange(value === o.v ? undefined : o.v); }}>
             {tr(o.label)}{typical === o.v && <span className="qopt-typical">{tr("Typical")}</span>}
           </button>
         ))}
+        {skip && (
+          <button className={`qopt ${skipped && !value ? "on" : ""}`} aria-pressed={skipped && !value}
+            onClick={() => { const s = !(skipped && !value); setSkipped(s); if (s) onChange(undefined); }}>{tr(skip)}</button>
+        )}
       </div>
     </section>
   );
@@ -225,13 +231,13 @@ export function TastingForm() {
         </div>
       )}
       <Question n={2} title={tr("How did it feel in your mouth?")} value={t.feel} options={FEELS.map((f) => ({ v: f, label: feels[f] }))}
-        onChange={(v) => set({ feel: v })} typical={expect?.feel} />
+        onChange={(v) => set({ feel: v })} typical={expect?.feel} skip={tk("Not sure")} />
       <Question n={3} title={tr("What did you have with it?")} value={t.meal} options={MEALS}
         onChange={(v) => set({ meal: v, ...(v === "none" || !v ? { match: undefined } : {}) })} />
       {t.meal && t.meal !== "none" && (
-        <Question title={tr("How did they go together?")} value={t.match} options={MATCHES} onChange={(v) => set({ match: v })} />
+        <Question title={tr("How did they go together?")} value={t.match} options={MATCHES} onChange={(v) => set({ match: v })} skip={tk("Not sure")} />
       )}
-      <Question n={4} title={tr("How was the temperature?")} value={t.temp} options={TEMPS} onChange={(v) => set({ temp: v })} />
+      <Question n={4} title={tr("How was the temperature?")} value={t.temp} options={TEMPS} onChange={(v) => set({ temp: v })} skip={tk("Didn't notice")} />
 
       <section className="stack gap-10">
         <h2 className="form-head">{tr("A note")}{" "}<span className="muted" style={{ fontFamily: "var(--sans)", fontSize: 14, fontWeight: 400 }}>· {tr("optional")}</span></h2>
@@ -258,7 +264,7 @@ export function TastingForm() {
         <span className="tiny muted">{tr("1 Poor · 2 Acceptable · 3 Good · 4 Very good · 5 Outstanding (WSET quality). Question 1 sets them; fine-tune here.")}</span>
       </div>
 
-      <Question title={tr("What came through most?")} value={t.through} options={THROUGH} onChange={(v) => set({ through: v })} typical={expect?.through} />
+      <Question title={tr("What came through most?")} value={t.through} options={THROUGH} onChange={(v) => set({ through: v })} typical={expect?.through} skip={tk("Not sure")} />
 
       <section className="stack gap-10">
         <h2 className="form-head">{tr("Nose: aromas")}</h2>
