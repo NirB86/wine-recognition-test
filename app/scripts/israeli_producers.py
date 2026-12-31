@@ -167,6 +167,7 @@ def main(write):
 
     moved_country = 0
     if not write: return
+    if not (found or twin or gone): print("nothing to change: file left as it is"); return  # a rewrite would make every phone download the list again
     for i, w in found.items():
         if w not in T["winery"]: T["winery"].append(w)
         C["winery"][i] = T["winery"].index(w)

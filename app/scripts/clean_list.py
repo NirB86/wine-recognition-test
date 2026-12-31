@@ -130,6 +130,7 @@ def main(write):
     for i, j in list(twin.items())[:int(__import__("os").environ.get("SHOW", 25))]: print(f"     {winery(i)} | {C['name'][i]}  ->  {winery(j)} | {C['name'][j]}")
 
     if not write: return
+    if not (gone or twin or renamed): print("nothing to change: file left as it is"); return  # a rewrite would make every phone download the list again
     ids = {C["id"][i]: C["id"][j] for i, j in twin.items()}
     dropped = {C["id"][i] for i in gone}
     d["barcodes"] = {code: ids.get(wid, wid) for code, wid in d["barcodes"].items() if wid not in dropped}
