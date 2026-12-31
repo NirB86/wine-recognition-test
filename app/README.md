@@ -4,7 +4,7 @@ Cépage (French for a grape variety) is a phone web app (PWA) that answers "Have
 
 ## What it does
 
-- **Scan a label:** hold the bottle inside the bottle-shaped frame; it turns green when the label fills it. The phone reads the words itself (free, offline once loaded), checks it is a wine at all, and lists the closest wines. When it isn't sure, each wine shows **what to look for on the bottle** ("Look for “Ardanza”", "No “Gran” on the label"). Or type part of a name, in Latin letters or Hebrew. Both search all 111,461 wines of the wine list (X-Wines, Open Food Facts, Israeli supermarkets, kosher lists) on the phone, plus your private wines.
+- **Scan a label:** hold the bottle inside the bottle-shaped frame; it turns green when the label fills it. The phone reads the words itself (free, offline once loaded), checks it is a wine at all, and lists the closest wines. When it isn't sure, each wine shows **what to look for on the bottle** ("Look for “Ardanza”", "No “Gran” on the label"). Or type part of a name, in Latin letters or Hebrew. Both search all 111,416 wines of the wine list (X-Wines, Open Food Facts, Israeli supermarkets, kosher lists) on the phone, plus your private wines.
 - **Scan a receipt:** on the Cellar tab, "Bought wine? Scan the receipt": photograph a shop or supermarket receipt and the wines on it go into the cellar in one tap, with how many and the price (and the shop, if you type it). Read on the phone in Hebrew and English (`lib/receipt.ts`, `screens/Receipt.tsx`): a barcode the wine list knows (Israeli receipts print one on every line; 7,228 known, from Open Food Facts and the supermarket price files) names the wine for sure, since the Hebrew reader often misreads the words; else the line's words are looked up and kept only if they name the wine itself (its producer or its own name, not just a grape or a colour). The shop's name and address at the top, totals, payment lines and anything that isn't wine (bread, milk) are dropped and never kept. Wine lines that match nothing can be added as your own wine, and go with the shared scan log (when sharing is on) so missing wines can be added to the list.
 - **Friends and sharing** (Settings → Friends and sharing; needs `supabase/community.sql`, run once in the SQL editor):
   - *Shared wine list:* wines you add and barcodes you teach are searchable by everyone (facts only, never who, ratings or notes). On by default; can be turned off.
@@ -127,7 +127,7 @@ npx supabase start   # then run supabase/schema.sql in its database
 SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=<anon key it prints> node tests/sync-e2e.cjs
 ```
 
-`public/data/wines.json` is the wine list in a compact form (20 MB, under 4 MB compressed); the phone downloads it once and keeps it. It holds 111,461 wines (after the 31 Dec clean-up, `scripts/clean_list.py`):
+`public/data/wines.json` is the wine list in a compact form (20 MB, under 4 MB compressed); the phone downloads it once and keeps it. It holds 111,416 wines (after the 31 Dec clean-up, `scripts/clean_list.py` and `scripts/israeli_producers.py`):
 
 | Source | Wines | Licence | What it brings |
 | --- | --- | --- | --- |

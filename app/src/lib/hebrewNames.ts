@@ -348,6 +348,15 @@ export const WINERIES: string[][] = [
   ["Château Lafite Rothschild", "שאטו לאפיט רוטשילד", "לאפיט רוטשילד"],
   ["Château Ausone", "שאטו אוזון"],
   ["Stern", "יקב שטרן"],
+  // Imported brands sold in Israel, as the supermarkets write them (scripts/israeli_producers.py).
+  ["Gato Negro", "גאטו נגרו"],
+  ["Blue Nun", "בלו נאן"],
+  ["Bartenura", "ברטנורה"],
+  ["Kedem", "קדם"],
+  ["Efrat", "יקבי אפרת", "אפרת"],
+  ["Don Julio", "דון חוליו"],
+  ["Montesano", "מונטסאנו"],
+  ["Casa di Luigi", "קזה די לואיג'י"],
 ];
 
 /** Words on Israeli labels that are part of the wine's name in the wine list. */

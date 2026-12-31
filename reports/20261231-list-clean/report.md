@@ -24,3 +24,22 @@ the browser test pass.
 
 Wines people saved under a merged id move with them (`moved` in wines.json); a removed non-wine stays in the
 cellar of whoever saved it, with its details.
+
+## Israeli supermarket wines: their producer
+
+412 wines from the Israeli supermarket price lists had no producer: the price list writes it only inside the
+Hebrew name, or not at all. `scripts/israeli_producers.py` fills it in where a sign is sure:
+
+| Sign | Wines | Example |
+| --- | --- | --- |
+| The producer's Hebrew name is in the text | 47 | "Merlot (היוצר בראשית מרלו)" → Hayotzer; "Cabernet (גאטו נגרו קברנה)" → Gato Negro (Chile) |
+| A series only one Israeli winery has | 41 | "Classic Merlot" → Barkan; "Private Collection" → Carmel; "Vision", "Impression" → Teperberg |
+
+Of these 88, 43 were copies of a wine the list already had, and merged into it. Before a merge, the colour and the
+grapes the Hebrew names must agree, so "Impression (סנגובזה אימפרשן)", a Sangiovese, did not merge into the
+Impression Rosé. A series two wineries share ("Estate": Dalton and Tishbi) is left alone. Two vermouths
+(Martini Rosso, Martini Extra Dry) were taken out. Eight imported brands' Hebrew names were added to the Hebrew
+search ("גאטו נגרו", "בלו נאן", "דון חוליו"…).
+
+322 still have no producer: their Hebrew brand names ("פאלאס", "אימפריאל", "שגיב") are not known well enough to
+name a producer with certainty. 111,461 → 111,416 wines. Right wine first on the test photos is unchanged.
