@@ -35,3 +35,17 @@ export const clearNo = () => write(NO, {});
 export interface Last { occasion: Occasion; food: string; taste?: Taste }
 export const lastAnswers = (): Last | null => read<Last | null>(LAST, null);
 export const keepLast = (l: Last) => write(LAST, l);
+
+// Travelling: the country you told the sommelier stays until the phone's time zone points to another
+// one; then it asks once, "Are you in France now?". "No" is remembered for that time zone's country,
+// so a wrong clock or a neighbour in the same time zone asks only once.
+const ZONE_NO = "cepage-somm-zone-no";
+
+/** The country to ask about, or null: a saved country, a time zone that names another, not dismissed. */
+export function travelAsk(saved: string | null, zoneCountry: string | null, dismissed = read<string | null>(ZONE_NO, null)): string | null {
+  if (!saved || !zoneCountry || saved === zoneCountry || dismissed === zoneCountry) return null;
+  return zoneCountry;
+}
+
+/** "No, still here": don't ask about this country again until the time zone changes. */
+export const notTravelling = (zoneCountry: string) => write(ZONE_NO, zoneCountry);

@@ -27,7 +27,7 @@ import { useCollection } from "./Collection";
 import { HowWasIt } from "../components/HowWasIt";
 import { areaById, areaOf, areasIn, globalHome, homesOf, type Area } from "../lib/areas";
 import { locate, LocateError } from "../lib/locate";
-import { clearNo, gotIt, keepLast, lastAnswers, noList, sayNo, undoNo } from "../lib/sommMemory";
+import { clearNo, gotIt, keepLast, lastAnswers, noList, notTravelling, sayNo, travelAsk, undoNo } from "../lib/sommMemory";
 import { FOODS, KINDS, OCCASIONS, TASTES, cellarScore, classicWhy, dishOf, fromHome, triedKinds, recommend, seasonOf, youWhy, type Answers, type Occasion, type Taste } from "../lib/sommelier";
 
 /** The country the phone's time zone points to, when it's one we know (a guess offered as one tap). */
@@ -105,6 +105,9 @@ export function Sommelier() {
   // "Use my location": idle, looking, or why it didn't work
   const [gps, setGps] = useState<"idle" | "busy" | "denied" | "failed">("idle");
   const guess = useMemo(() => { const g = zoneCountry(); return g && countries.includes(g) ? g : null; }, [countries]);
+  // Abroad? The time zone names another country than the one saved: ask once (lib/sommMemory.ts).
+  const [travel, setTravel] = useState<string | null>(null);
+  useEffect(() => { const z = zoneCountry(); setTravel(z && countries.includes(z) ? travelAsk(where, z) : null); }, [countries]); // eslint-disable-line react-hooks/exhaustive-deps
   const [wineCountries, setWineCountries] = useState<Set<string> | null>(null);
   const [cards, setCards] = useState<Card[] | null>(null);
   // "Something else?": a colour, a country the wine is from, a grape. Set, the sommelier picks only those.
@@ -361,6 +364,15 @@ export function Sommelier() {
                 </div>
               );
             })()}
+          </section>
+        ) : travel ? (
+          <section className="stack gap-8" aria-live="polite">
+            <h2 className="somm-q">{tr("Are you in {country} now?", { country: countryName(travel) })}</h2>
+            <span className="small muted">{tr("Your phone's clock says so. I'll pick wines you can find there.")}</span>
+            <div className="row gap-8" style={{ flexWrap: "wrap" }}>
+              <button className="btn primary" onClick={() => { setWhere(travel); store.set(COUNTRY_KEY, travel); setAreaState(null); setTravel(null); }}>{tr("Yes, I'm in {country}", { country: countryName(travel) })}</button>
+              <button className="btn" onClick={() => { notTravelling(travel); setTravel(null); }}>{where === "*" ? tr("No") : tr("No, still in {country}", { country: countryName(where) })}</button>
+            </div>
           </section>
         ) : answered(tr("Where you are"), where === "*" ? tr("Anywhere") : countryName(where), () => { setWhere(null); setAreaState(null); setOccasion(null); setFood(null); })}
         {where !== null && areas.length > 0 && (area === null ? (
