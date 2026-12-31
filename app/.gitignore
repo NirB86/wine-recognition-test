@@ -4,3 +4,7 @@ e2e-shots/
 .vercel/
 dist-function
 public/ocr
+
+# price downloader (scripts/fetch_branches.py)
+dumps/
+logging.log
