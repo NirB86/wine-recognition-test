@@ -56,7 +56,7 @@ async function read(file: string) {
   return body;
 }
 
-type Out = { row: Row; ai?: Hit[]; read?: string; error?: string };
+type Out = { row: Row; ai?: Hit[]; read?: string; raw?: unknown; error?: string };
 const outs: Out[] = [];
 let stopped = "";
 const queue = rows.filter((r) => existsSync(photo(r.file)));
@@ -71,7 +71,7 @@ await Promise.all(Array.from({ length: 4 }, async () => {
     try {
       const r = await read(row.file);
       const h = matchReading(ctx, r, prefs);
-      outs.push({ row, ai: h.slice(0, 5).map((x) => ({ key: x.key, score: x.score })), read: `${r.producer} / ${r.wine_name} / ${r.vintage ?? ""}` });
+      outs.push({ row, ai: h.slice(0, 5).map((x) => ({ key: x.key, score: x.score })), read: `${r.producer} / ${r.wine_name} / ${r.vintage ?? ""}`, raw: r });
     } catch (e) {
       outs.push({ row, error: e instanceof Error ? e.message : String(e) });
     }
@@ -126,4 +126,6 @@ for (const o of outs) {
 }
 lines.push("", "</details>");
 writeFileSync(reportPath, lines.join("\n"));
+// Claude's readings, so the matching can be tuned again later without paying for new reads.
+writeFileSync(reportPath.replace(/\.md$/, "") + "-readings.json", JSON.stringify(outs.map((o) => ({ file: o.row.file, set: o.row.set, raw: o.raw ?? null, error: o.error ?? null }))));
 console.log(lines.slice(0, 16).join("\n"));
