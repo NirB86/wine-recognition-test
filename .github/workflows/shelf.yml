@@ -1,0 +1,34 @@
+# Weekly: fresh supermarket prices and kosher marks (app/public/data/shelf.json) from the chains'
+# official price-transparency files, as collected by github.com/Segalil/israeli-supermarket-prices (MIT).
+# Commits the file when it changed, then starts the deploy (a push by this job's token starts no workflow).
+name: Refresh supermarket prices
+on:
+  schedule:
+    - cron: "17 5 * * 0" # Sundays, 05:17 UTC
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: shelf
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the latest price files
+        run: git clone --depth 1 https://github.com/Segalil/israeli-supermarket-prices /tmp/prices
+      - name: Build shelf.json
+        working-directory: app
+        run: python3 scripts/build_shelf.py /tmp/prices/data
+      - name: Commit and deploy when it changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet app/public/data/shelf.json; then echo "No change."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/public/data/shelf.json
+          git commit -m "Supermarket prices: weekly refresh"
+          git push
+          gh workflow run pages.yml --ref main

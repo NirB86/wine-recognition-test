@@ -32,6 +32,7 @@ import { ratingWord, vintageLabel, type Tasting, type Vintage } from "../lib/typ
 import { hasAnswers, reasonText, tempTip } from "../lib/suggest";
 import { serving } from "../lib/serving";
 import { regionStory, wineryStory, type WikiStory } from "../lib/wiki";
+import { ShelfLine } from "../components/ShelfLine";
 import { countryName, currentLang, grapeNames, num, pct, plural, regionName, tk, tr, trNodes } from "../lib/i18n";
 
 function Fact({ k, v }: { k: string; v: string }) {
@@ -274,6 +275,7 @@ export function WineCard() {
         <div className="stack gap-6" style={{ paddingInlineEnd: 88 }}>
           <h1 className="display" style={{ fontSize: 30, lineHeight: 1.1 }}><span className="wine-winery"><bdi>{w.winery}</bdi></span><bdi>{w.name}</bdi></h1>
           <span className="small muted">{[w.type && tr(w.type), [regionName(w.region), countryName(w.country)].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}{w.source === "private" ? ` · ${tr("Private wine")}` : ""}</span>
+          <ShelfLine wineKey={w.key} />
           {w.source === "private" && <Link to={`/add?edit=${encodeURIComponent(w.key)}`} className="small" style={{ alignSelf: "flex-start" }}>{tr("Edit details")}</Link>}
           {tastings.length > 0 && (() => {
             const a = avg(tastings.map((t) => t.rating))!;

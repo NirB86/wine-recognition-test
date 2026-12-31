@@ -1,6 +1,8 @@
 // Home: your cellar as a wall of labels, with search, paste and the camera docked at the bottom.
 // Tapping the search opens a search view with the field at the top, so the phone's keyboard never
 // covers it or shoves the page around (iPhones scroll the whole page to reach a field at the bottom).
+import { KosherBadge } from "../components/ShelfLine";
+import { isKosher, useShelf } from "../lib/shelf";
 import { Moment } from "../components/Moments";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -47,6 +49,8 @@ export function Home() {
     return given ?? (/[?&]tab=/.test(location.hash) ? "" : memo.get("home-q") ?? "");
   });
   const [hits, setHits] = useState<ScoredEntry[] | null>(null);
+  const [kosherOnly, setKosherOnly] = useState(() => memo.get("home-kosher") === "1");
+  useShelf();
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState(() => memo.get("home-filter") ?? "All");
   const [sort, setSort] = useState(() => memo.get("home-sort") ?? "recent");
@@ -100,8 +104,9 @@ export function Home() {
     let alive = true;
     setBusy(true);
     const t = setTimeout(() => {
-      search.query(q, inColl, { limit: 6 })
-        .then((r) => alive && setHits(r.filter((h) => h.score >= 45)))
+      // Kosher only: ask for more and keep the kosher ones (lib/shelf.ts).
+      search.query(q, inColl, { limit: kosherOnly ? 60 : 6 })
+        .then((r) => alive && setHits(r.filter((h) => h.score >= 45 && (!kosherOnly || isKosher(h.key))).slice(0, 6)))
         .catch(() => alive && setHits([]))
         .finally(() => alive && setBusy(false));
     }, 120);
@@ -109,7 +114,7 @@ export function Home() {
       alive = false;
       clearTimeout(t);
     };
-  }, [q, inColl.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [q, inColl.join("|"), kosherOnly]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => memo.set("home-filter", filter), [filter]);
   useEffect(() => memo.set("home-sort", sort), [sort]);
@@ -154,6 +159,8 @@ export function Home() {
         </div>
         <div className="stack gap-10" style={{ padding: "16px 20px 40px" }}>
           <h1 className="display" style={{ fontSize: 26, lineHeight: 1.05 }}>{tr("Have I tasted it?")}</h1>
+          <button className="chip" aria-pressed={kosherOnly} style={{ alignSelf: "flex-start", minHeight: 40, ...(kosherOnly ? { background: "var(--gold)", color: "var(--bg)", border: 0 } : {}) }}
+            onClick={() => { memo.set("home-kosher", kosherOnly ? "0" : "1"); setKosherOnly(!kosherOnly); }}>{kosherOnly ? "✓ " : ""}{tr("Kosher only")}</button>
           {!q.trim() ? (
             <p className="muted small">{tr("Type the winery, the wine or the grape. Your own wines come first.")}</p>
           ) : ds.ready && hits?.length === 0 && !busy ? (
@@ -175,6 +182,7 @@ export function Home() {
                     <span className="serif ellipsis" dir="auto" style={{ fontSize: 16, fontWeight: 600 }}>{h.winery} {h.name}</span>
                     <span className="tiny muted ellipsis">{[[regionName(h.region), countryName(h.country)].filter(Boolean).join(", "), h.type && tr(h.type)].filter(Boolean).join(" · ")}{h.source === "private" ? ` · ${tr("Private")}` : ""}</span>
                   </div>
+                  <KosherBadge wineKey={h.key} />
                   <StatusBadge s={statuses.get(h.key)} />
                 </Link>
               ))}

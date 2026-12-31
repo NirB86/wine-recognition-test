@@ -5,6 +5,7 @@ import { Pair } from "./screens/Pair";
 import { Sommelier } from "./screens/Sommelier";
 import { useAppBadge, usePushSync } from "./components/DueCard";
 import { WineList } from "./screens/WineList";
+import { Bring } from "./screens/Bring";
 import { Receipt } from "./screens/Receipt";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useState } from "react";
@@ -110,6 +111,7 @@ function Shell() {
         <Route path="/scan/:photoId" element={<Scan />} />
         <Route path="/capture" element={<Capture />} />
         <Route path="/list" element={<WineList />} />
+        <Route path="/bring" element={<Bring />} />
         <Route path="/receipt" element={<Receipt />} />
         <Route path="/pair" element={<Pair />} />
         <Route path="/sommelier" element={<Sommelier />} />

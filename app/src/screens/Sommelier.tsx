@@ -427,6 +427,7 @@ export function Sommelier() {
                 return bottles ? <TonightButton items={items ?? []} className="blendi-tile">{inner}</TonightButton> : <Link to="/wines" className="blendi-tile">{inner}</Link>;
               })()}
               <Link to="/list" className="blendi-tile"><span className="blendi-tile-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6M9 12h6M9 16h4" /></svg></span><b>{tr("Restaurant")}</b><span className="small">{tr("Scan the wine list")}</span></Link>
+              <Link to="/bring" className="blendi-tile"><span className="blendi-tile-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="9" width="16" height="12" rx="2" /><path d="M12 9v12M4 13h16M12 9c-2-3-6-3-6-1s4 1 6 1c2 0 6 1 6-1s-4-2-6 1" /></svg></span><b>{tr("Invited to dinner?")}</b><span className="small">{tr("Which bottle to bring")}</span></Link>
               <Link to="/wines?search=1" className="blendi-tile"><span className="blendi-tile-icon" aria-hidden="true"><SearchIcon s={20} /></span><b>{tr("Know the name?")}</b><span className="small">{tr("Type it to find the wine")}</span></Link>
             </div>
           </section>
