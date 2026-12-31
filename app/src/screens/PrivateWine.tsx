@@ -173,7 +173,7 @@ export function PrivateWine() {
                 {matches.slice(0, 3).map((m) => (
                   <Link key={m.key} to={`/wine/${encodeURIComponent(m.key)}${vintage !== null ? `?v=${vintage}` : ""}`} className="list-row" replace>
                     <span className="stack grow" style={{ minWidth: 0 }}>
-                      <span className="ellipsis" dir="auto" style={{ fontWeight: 600 }}>{m.winery} {m.name}</span>
+                      <span dir="auto" style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{m.winery} {m.name}</span>
                       <span className="small muted ellipsis">{[m.type && tr(m.type), m.region, m.country && countryName(m.country)].filter(Boolean).join(" · ")}</span>
                     </span>
                   </Link>

@@ -2059,5 +2059,8 @@ const d: Record<string, string> = {
   "★ {n} for other vintages": "★ {n} לבצירים אחרים",
   "✓ On Want to try": "✓ ב\"לטעום בהמשך\"",
   "✓ On my want list": "✓ ברשימת \"לטעום בהמשך\"",
+  "Sign in for a sharper read": "התחברו לזיהוי מדויק יותר",
+  "The phone read this label alone and isn't sure. With a free account, Claude reads labels too and finds the wine much more often. Your wines are kept safe as well.": "הטלפון קרא את התווית לבד ולא בטוח. עם חשבון חינמי גם Claude קורא תוויות, ומוצא את היין הרבה יותר פעמים. וגם היינות שלכם נשמרים.",
+  "Create a free account": "יצירת חשבון חינם",
 };
 export default d;

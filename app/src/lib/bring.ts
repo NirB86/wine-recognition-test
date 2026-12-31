@@ -41,7 +41,8 @@ export function toBring(wines: { w: WineEntry; price: number; chain: string; kos
     const known = Math.min(1, (c.w.pop ?? 0) / 10);
     const gift = c.price >= ask.budget * 0.45 ? 1 : c.price / (ask.budget * 0.45); // not the cheapest bottle on the shelf
     const score = pairPart * 1.2 + (fit ? (fit.pct / 100) * 1.5 : 0) + liked * 0.6 + known * 0.3 + gift * 0.5;
-    const line = ask.dish ? ask.dish.why : HOST_LINE[style] ?? HOST_LINE.red;
+    // the dish's reason once, on the first pick; the others say what each bottle brings (picked below)
+    const line = HOST_LINE[style] ?? HOST_LINE.red;
     out.push({ w: c.w, price: c.price, chain: c.chain, score, pair, fit: fit?.pct, line });
   }
   out.sort((a, b) => b.score - a.score);
@@ -53,5 +54,6 @@ export function toBring(wines: { w: WineEntry; price: number; chain: string; kos
     picked.push(b);
     if (picked.length === 3) break;
   }
+  if (ask.dish && picked[0]) picked[0] = { ...picked[0], line: ask.dish.why };
   return picked;
 }

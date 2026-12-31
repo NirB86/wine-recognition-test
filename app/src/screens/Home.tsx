@@ -179,10 +179,10 @@ export function Home() {
                 <Link key={h.key} to={`/wine/${encodeURIComponent(h.key)}`} className="list-row">
                   <div className="bar" style={{ background: colourDot(h.type) }} />
                   <div className="grow stack gap-4">
-                    <span className="serif ellipsis" dir="auto" style={{ fontSize: 16, fontWeight: 600 }}>{h.winery} {h.name}</span>
+                    <span className="serif" dir="auto" style={{ fontSize: 16, fontWeight: 600, overflowWrap: "anywhere" }}>{h.winery} {h.name}</span>
                     <span className="tiny muted ellipsis">{[[regionName(h.region), countryName(h.country)].filter(Boolean).join(", "), h.type && tr(h.type)].filter(Boolean).join(" · ")}{h.source === "private" ? ` · ${tr("Private")}` : ""}</span>
+                    <KosherBadge wineKey={h.key} />
                   </div>
-                  <KosherBadge wineKey={h.key} />
                   <StatusBadge s={statuses.get(h.key)} />
                 </Link>
               ))}

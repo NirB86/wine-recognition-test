@@ -6,7 +6,9 @@ import { CameraIcon, CheckIcon, CloseIcon, PlusIcon, SearchIcon } from "../compo
 import { Photo, Spinner, colourDot } from "../components/bits";
 import { Moment } from "../components/Moments";
 import { StatusBadge } from "./Home";
-import { AiError, readLabel, shrinkImage } from "../lib/ai";
+import { AiError, claudeOn, readLabel, shrinkImage } from "../lib/ai";
+import { Sheet } from "../components/Sheet";
+import { AccountForm } from "../components/AccountForm";
 import { collectionKeys, db, ensureVintage, ensureWine } from "../lib/db";
 import { readBottles, readHebrewOnDevice, readLabelOnDevice } from "../lib/ocr";
 import { readHebrew } from "../lib/hebrewNames";
@@ -114,6 +116,11 @@ export function Scan() {
   const [backBusy, setBackBusy] = useState(false);
   const backRef = useRef<HTMLInputElement>(null);
   const started = useRef(false);
+  // Signed out and unsure: "Sign in for a sharper read". After signing in the same photo is read again,
+  // this time with Claude (the label cut from the camera is kept for it).
+  const [round, setRound] = useState(0);
+  const [joining, setJoining] = useState(false);
+  const keptLabel = useRef<Blob | undefined>(undefined);
   const looked = useRef<Blob | null>(null); // the picture read: remembered with the wine you confirm
   // The phone's words, kept when the AI reading is used: learned with the wine you confirm, so the next
   // scan of this bottle is found on the phone, for free.
@@ -143,7 +150,8 @@ export function Scan() {
         const small = await shrinkImage(p.blob);
         await db.photos.update(photoId, { blob: small }); // keep the smaller copy
         const pictureCheck = winePicture(small); // alongside the reading: is there a wine bottle in the photo?
-        label = handoff.take(photoId); // the label cut from the camera picture, when it came from there
+        label = handoff.take(photoId) ?? keptLabel.current; // the label cut from the camera picture, when it came from there
+        keptLabel.current = label;
         looked.current = label ?? small;
         const pictureSeen = photoPrints(looked.current).then(seenPicture).catch(() => null); // a label photographed before?
         const onProgress = (stage: "loading" | "reading", share: number) => setProgress({ stage, share });
@@ -225,6 +233,7 @@ export function Scan() {
           } catch (e) {
             if (!(e instanceof AiError)) throw e;
             fellBack = e;
+            setNoClaude(e);
           }
         }
         // The picture looks like a label you confirmed: that wine first when the words agree, and offered when
@@ -268,7 +277,16 @@ export function Scan() {
           suggestions: [], totalMs: Date.now() - t0, outcome: "left" });
       }
     })();
-  }, [photoId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [photoId, round]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function readAgain() {
+    setJoining(false);
+    setReading(null); setHits(null); setError(null); setNoClaude(null); setAiRead(null); setPick(null);
+    setNotWine(null); setBottles(0); setProgress(null);
+    started.current = false;
+    setRound((n) => n + 1);
+  }
+  const askJoin = claudeOn && noClaude?.kind === "setup";
 
   async function backLabel(f?: File) {
     if (!f) return;
@@ -449,7 +467,15 @@ export function Scan() {
           </div>
         )}
 
-        {reading?.onDevice && noClaude && (
+        {reading?.onDevice && askJoin && !sure && !blocked && (
+          <div className="card stack gap-8" style={{ padding: 16 }}>
+            <strong style={{ fontSize: 16 }}>{tr("Sign in for a sharper read")}</strong>
+            <span className="small">{tr("The phone read this label alone and isn't sure. With a free account, Claude reads labels too and finds the wine much more often. Your wines are kept safe as well.")}</span>
+            <button className="btn primary" onClick={() => setJoining(true)}>{tr("Create a free account")}</button>
+          </div>
+        )}
+        {joining && <Sheet title={tr("Your account")} onClose={() => setJoining(false)}><AccountForm onDone={readAgain} /></Sheet>}
+        {reading?.onDevice && noClaude && !askJoin && (
           <div className="notice stack gap-6">
             <span className="small">{noClaude.kind === "off"
               ? tr("Read on this device. It finds about half of labels first time, so check the match.")

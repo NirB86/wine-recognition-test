@@ -62,7 +62,7 @@
         // The line under the logo in the app's language at once (src/i18n; the language is kept in localStorage).
         try { if (sessionStorage.getItem("corkinoUpdated")) document.getElementById("splash").className = "sp-quick"; } catch (_) {}
         try {
-          var l = localStorage.getItem("lang"), t = { he: "הסומלייה שבכיס", es: "Tu sumiller de bolsillo", fr: "Votre sommelier de poche" }[l];
+          var l = localStorage.getItem("lang") || (navigator.language || "").slice(0, 2).replace("iw", "he"), t = { he: "הסומלייה שבכיס", es: "Tu sumiller de bolsillo", fr: "Votre sommelier de poche" }[l];
           if (t) { var e = document.getElementById("splash-tag"); e.textContent = t; if (l === "he") e.dir = "rtl"; }
         } catch (_) {}
       </script>

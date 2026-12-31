@@ -24,6 +24,8 @@ NOT_WINE = re.compile(
     r"\b(zuppa|soupe?|suppe|erbsen|karotten|confiture|jelly|eau min[ée]rale|eau de vie|liqueur|licor|lik[öo]r|"
     r"sangria|gl[üu]hwein|vin chaud|tinto de verano|sirop|vinaigre|vinagre|aceto|essig|vinegar|juice|saft|"
     r"jus de|sans alcool|alkoholfrei|alcohol.?free|non.?alcoholic|0[,.]0 ?%?$|0[,.]0\b)", re.I)
+# Israeli shops: Kiddush cups and glasses, wine fridges, grape juice (תירוש). Hebrew has no \b, so a word of its own.
+NOT_WINE_HE = re.compile(r"(^|[\s+\d])(גביע|גביעי|גביעים|מקרר|תירוש)")
 
 SAYS_NOTHING = {"wijn", "wein", "wine", "weisswein", "rotwein", "rosewein", "weiwein", "bouteille",
                 "bottle", "cl", "ml", "l"}
@@ -67,7 +69,7 @@ def main(write):
     shop = lambda i: C["origin"][i] != 0  # not X-Wines
 
     # 1. Not wine.
-    gone = {i for i in range(n) if shop(i) and NOT_WINE.search(C["name"][i])}
+    gone = {i for i in range(n) if shop(i) and (NOT_WINE.search(C["name"][i]) or NOT_WINE_HE.search(C["name"][i]))}
     print(f"1. not wine: {len(gone)}")
     for i in sorted(gone)[:12]: print(f"     {winery(i)} | {C['name'][i]}")
 
