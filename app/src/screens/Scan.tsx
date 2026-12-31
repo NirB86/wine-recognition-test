@@ -46,6 +46,8 @@ const MATCH = 80; // same threshold as the recognition test
 // Below this, the best match is as likely a guess as right (on the 100 test labels, 17 of 53 wrong first
 // picks scored under it, and 7 of 47 right ones): the screen says it isn't sure.
 const UNSURE = 35;
+const TIE = 5; // the first two closer than this: a tie, nothing recommended
+const isTie = (h: { score: number }[]) => h.length > 1 && h[0].score - h[1].score < TIE;
 /** The first three wines are one winery's and within this many points: the winery was read, not the wine. */
 const SAME_WINERY = { gap: 10 };
 export { SURE, CERTAIN, certainOf, leads } from "../lib/sureness";
@@ -262,7 +264,7 @@ export function Scan() {
           ? checkWine(r.wine_name, h[0]?.score, undefined, picture, r.readerWords)
           : r.is_wine === false || !(h[0] && h[0].score >= MATCH) ? checkWine([r.producer, r.wine_name, ...(r.visible_text ?? [])].join(" "), h[0]?.score, r.is_wine, picture) : { wine: true };
         if (!check.wine && !bottles && !(yours.yours && check.doubt)) setNotWine(check);
-        else if (h[0] && !bottles && check.wine && (h[0].score >= MATCH || h[0].score >= UNSURE)) setPick(h[0]);
+        else if (h[0] && !bottles && check.wine && (h[0].score >= MATCH || h[0].score >= UNSURE) && !isTie(h)) setPick(h[0]);
         const why = fellBack as AiError | null;
         void logScan({
           id: photoId, at, source: label ? "camera" : "photo", reader: r.onDevice ? "phone" : "claude", why: why?.message, ai: ai ? (r === ai ? "used" : "asked") : undefined,
@@ -380,10 +382,13 @@ export function Scan() {
   // the first three are all the same winery's and close in score.
   const oneWinery = !unsure && shown.length >= 3 && shown.slice(0, 3).every((h) => h.winery === shown[0].winery)
     && shown[0].score - shown[2].score < SAME_WINERY.gap && !hintRead(hints[0], reading?.wine_name ?? "") ? shown[0].winery : undefined;
+  // The first wines score about the same (only common words like "Mas", "Brut", "Nature" matched): the app
+  // doesn't know which, so it says so; nothing is marked Recommended or chosen for you.
+  const tied = !oneWinery && isTie(shown);
   // One wine stands out: mark it as recognised, ready to confirm.
   const sure = !notWine && !unsure && !oneWinery && !bottles && leads(shown) ? shown[0] : undefined;
   // Recommended: the app's pick when nothing is certain, first on the list, bold and already selected.
-  const recommended = !notWine && !unsure && !bottles && !sure && !oneWinery ? shown[0] : undefined;
+  const recommended = !notWine && !unsure && !bottles && !sure && !oneWinery && !tied ? shown[0] : undefined;
   // Certain: open it after a moment, unless "Not this one" is tapped.
   const certain = sure && certainOf(shown) ? sure : undefined;
   // The AI reader read the label but the wine isn't in the list: name it, and add it from there.
@@ -417,7 +422,7 @@ export function Scan() {
     <div className="screen">
       <div className="pad top screen-head">
         <Link to="/" className="icon-btn" aria-label={tr("Close")} style={{ background: "var(--surface)" }}><CloseIcon /></Link>
-        <h1 className="display" style={{ fontSize: 30 }}>{!reading ? tr("Reading the label") : bottles ? tr("{n} bottles in this photo. Which one?", { n: bottles }) : blocked ? tr("Not a wine?") : unsure ? tr("Not sure. Is it one of these?") : oneWinery ? tr("Which {winery} wine?", { winery: oneWinery }) : sure ? tr("Recognized") : tr("Is this it?")}</h1>
+        <h1 className="display" style={{ fontSize: 30 }}>{!reading ? tr("Reading the label") : bottles ? tr("{n} bottles in this photo. Which one?", { n: bottles }) : blocked ? tr("Not a wine?") : unsure ? tr("Not sure. Is it one of these?") : oneWinery ? tr("Which {winery} wine?", { winery: oneWinery }) : sure ? tr("Recognized") : tied ? tr("Not sure. Is it one of these?") : tr("Is this it?")}</h1>
       </div>
 
       <div className="pad stack gap-16" style={{ paddingTop: 16, paddingBottom: 32 }}>

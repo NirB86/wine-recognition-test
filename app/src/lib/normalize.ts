@@ -28,7 +28,7 @@ export const GENERIC = new Set([
   "cru", "private", "limited", "edition", "single", "vineyard", "barrel", "select", "family", "doc", "docg", "aoc", "igt",
   "denominacion", "origen", "origine", "controlee", "appellation", "denominazione", "origini", "controllata", "garantita",
   "indicazione", "geografica", "tipica", "protetta", "protegee", "aop", "igp", "dop", "qualitatswein", "pradikatswein", "cosecha", "vino", "vin", "wine", "winery", "bodega",
-  "bodegas", "cantina", "chateau", "domaine", "tenuta", "azienda", "agricola", "weingut", "quinta", "fattoria",
+  "bodegas", "cantina", "chateau", "domaine", "mas", "tenuta", "azienda", "agricola", "weingut", "quinta", "fattoria",
 ]);
 
 // Grape aliases that are also everyday label words.

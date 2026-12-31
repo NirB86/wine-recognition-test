@@ -246,7 +246,7 @@ export function TastingForm() {
         <h2 className="form-head">{tr("Stars")}</h2>
         <div className="row gap-4">
           {[1, 2, 3, 4, 5].map((n) => (
-            <button key={n} onClick={() => pickStar(n)} aria-label={plural(n, "1 star", "{n} stars")} aria-pressed={full === n}
+            <button key={n} className={n <= full || (half && n === full + 1) ? "" : "star-empty"} onClick={() => pickStar(n)} aria-label={plural(n, "1 star", "{n} stars")} aria-pressed={full === n}
               style={{ width: 44, height: 44, border: 0, background: "transparent", fontSize: 32, lineHeight: 1, padding: 0,
                 color: n <= full || (half && n === full + 1) ? "var(--gold)" : "#D6CCBD" }}>★</button>
           ))}
