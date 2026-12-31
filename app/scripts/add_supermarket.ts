@@ -7,6 +7,9 @@
 // `python3 scripts/drop_source.py "Israeli supermarkets"`.
 //
 //   npx tsx scripts/add_supermarket.ts /path/to/israeli-supermarket-prices/data
+//   npx tsx scripts/add_supermarket.ts --more <data> scripts/data/branch_wines.csv.gz
+//     --more: add only products not in the list yet, beside those added before; the branch file
+//     (scripts/fetch_branches.py) adds the wines sold in the chains' branches.
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { gunzipSync, crc32 } from "node:zlib";
 import { readHebrew, WINERIES } from "../src/lib/hebrewNames";
@@ -15,17 +18,18 @@ import { norm, tokens } from "../src/lib/normalize";
 
 const P = new URL("../public/data/wines.json", import.meta.url);
 const SRC = "Israeli supermarkets";
-const dir = process.argv[2];
+const more = process.argv[2] === "--more";
+const [dir, branchFile] = process.argv.slice(more ? 3 : 2);
 const d = JSON.parse(readFileSync(P, "utf8"));
 const C = d.cols, T = d.tables;
-if (C.origin.some((o: number) => d.origins[o] === SRC)) throw new Error("already added: drop it first");
+if (!more && C.origin.some((o: number) => d.origins[o] === SRC)) throw new Error("already added: drop it first, or use --more");
 if (!d.origins.includes(SRC)) d.origins.push(SRC);
 const origin = d.origins.indexOf(SRC);
 const tid = (table: string, v: string) => { let i = T[table].indexOf(v); if (i < 0) { i = T[table].push(v) - 1; if (table === "region") d.regionCountry.push(null); } return i; };
 
 // Every price file: the products whose name says wine (a grape, a wine word), by barcode.
 const WINE = /(^|\s)(יין|יינות|קברנה|מרלו|שרדונה|סוביניון|סובניון|שיראז|סירה|פינו|רוזה|מוסקטו|ריסלינג|גוורצטרמינר|מלבק|זינפנדל|קריניאן|טמפרניו|למברוסקו|קאווה|פרוסקו|שמפניה|שאבלי|קיאנטי|ריוחה|פורט|גרנאש|וינו)(\s|$)/;
-const NOT = /חומץ|מיץ|רוטב|גבינ|עוגה|שוקולד|סוכרי|חרדל|בירה|וודקה|ליקר|ערק|ויסקי|ג'ין|כוס|פותחן|מגש|סבון|נר |בושם|קפה|שמן|ממרח|קרקר|חטיף|גלידה|פסטה|ברנדי|קוניאק|סיידר|קוקטייל|מארז|מתנה|דקנטר|תיק|מחזיק|מעמד|מתלה|ללא אלכוהול|נטול/;
+const NOT = /(^|\s)סט(\s|$)|קישוט|כדור|טרופל|בטעם|פרלין|(^|\s)גרם|חומץ|מיץ|רוטב|גבינ|עוגה|שוקולד|סוכרי|חרדל|בירה|וודקה|ליקר|ערק|ויסקי|ג'ין|כוס|פותחן|מגש|סבון|נר |בושם|קפה|שמן|ממרח|קרקר|חטיף|גלידה|פסטה|ברנדי|קוניאק|סיידר|קוקטייל|מארז|מתנה|דקנטר|תיק|מחזיק|מעמד|מתלה|ללא אלכוהול|נטול/;
 const split = (line: string) => { const out: string[] = []; let cur = "", q = false; for (const ch of line) { if (ch === '"') q = !q; else if (ch === "," && !q) { out.push(cur); cur = ""; } else cur += ch; } out.push(cur); return out; };
 const products = new Map<string, { names: Map<string, number>; country: Map<string, number> }>();
 for (const f of readdirSync(dir).filter((f) => /^israeli_prices_.*\.csv\.gz$/.test(f)).sort()) {
@@ -39,6 +43,21 @@ for (const f of readdirSync(dir).filter((f) => /^israeli_prices_.*\.csv\.gz$/.te
     const p = products.get(bc) ?? { names: new Map(), country: new Map() };
     p.names.set(name, (p.names.get(name) ?? 0) + 1);
     p.country.set(r[iCountry]?.trim() ?? "", (p.country.get(r[iCountry]?.trim() ?? "") ?? 0) + 1);
+    products.set(bc, p);
+  }
+}
+// The branch file: barcode and name per chain (no country: the barcode tells Israel).
+if (branchFile) {
+  const lines = gunzipSync(readFileSync(branchFile)).toString("utf8").split("\n");
+  const head = split(lines[0]);
+  const [iBc, iName] = ["barcode", "name"].map((h) => head.indexOf(h));
+  for (const line of lines.slice(1)) {
+    const r = split(line);
+    const name = (r[iName] ?? "").trim(), bc = (r[iBc] ?? "").trim();
+    if (!/^\d{8,14}$/.test(bc) || !WINE.test(` ${name} `) || NOT.test(name)) continue;
+    const p = products.get(bc) ?? { names: new Map(), country: new Map() };
+    p.names.set(name, (p.names.get(name) ?? 0) + 1);
+    p.country.set("", (p.country.get("") ?? 0) + 1);
     products.set(bc, p);
   }
 }
@@ -67,7 +86,7 @@ for (const [bc, p] of products) {
   name = name.replace(/\s\S$/, "").trim(); // a letter cut off by the till system ("קברנה ס")
   const rest = norm(name).split(" ").filter((w) => w && !/^\d+$/.test(w) && !["יין", "יבש", "חצי", "אדום", "לבן", "רוזה", "מתוק", "מבעבע", "ורוד", "כשר", "לפסח", "מל"].includes(w));
   if (!rest.length) { skipped++; continue; } // "יין לבן 750 מל": no name to know it by
-  const c = most(p.country);
+  const c = [...p.country].filter(([k]) => k).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
   const country = COUNTRY[c] ?? COUNTRY[c.toUpperCase()] ?? (bc.startsWith("729") ? "Israel" : "");
   const key = norm(name);
   const g = groups.get(key) ?? { name, codes: [], country };
@@ -103,7 +122,7 @@ for (const g of groups.values()) {
   for (const [k, v] of [["id", id], ["name", name], ["winery", tid("winery", winery)], ["region", reg], ["country", ctry],
     ["type", tid("type", type)], ["grapes", grapes.map((x) => tid("grape", x))], ["food", []], ["abv", null],
     ["body", tid("body", "")], ["acidity", tid("acidity", "")], ["elaborate", tid("elaborate", grapes.length === 1 ? "Varietal/100%" : "")],
-    ["vintages", []], ["origin", origin], ["pop", 0]] as const) C[k].push(v);
+    ["vintages", []], ["origin", origin], ["pop", 0], ["q", 0]] as const) C[k].push(v);
   for (const bc of g.codes) d.barcodes[bc] = id;
   added++;
 }

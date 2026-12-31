@@ -28,7 +28,7 @@ BRANDS = [("גאטו נגרו", "Gato Negro"), ("בלו נאן", "Blue Nun"), ("
           ("קזה די לואיג'י", "Casa di Luigi")]
 
 # Vermouth, in the wine aisle's price list: Martini Rosso, Bianco, Extra Dry (Martini Asti is a wine and stays).
-VERMOUTH = re.compile(r"ורמוט|מרטיני (רוסו|ביאנקו|אקסטרה|רוזה|פיירו)")
+VERMOUTH = re.compile(r"ורמוט|מרטיני (רוסו|ביאנקו|אקסטרה|רוזה|פיירו|ביטר)")
 
 # Words that tell no series apart: grapes come from the list itself; these are the rest.
 PLAIN = {"red", "white", "rose", "dry", "semi", "sweet", "the", "wine", "and", "de", "dessert", "blend", "reserve",
@@ -85,9 +85,18 @@ def main(write):
     israeli = collections.defaultdict(set)
     for i in range(n):
         if country(i) == "Israel" and winery(i).strip(): israeli[latin_key(i)].add(winery(i))
+    # Only for a wine made in Israel (an Israeli barcode, 729), and only when the Latin reading explains the
+    # Hebrew: "Classico (קודורניו קלאסיקו קאווה)" is Codorníu's, not Flam's; "Private Bin" of Villa Maria
+    # is not Carmel's Private Collection.
+    israeli_code = {wid for code, wid in d["barcodes"].items() if code.startswith("729")}
+    HE_FILL = {"אדום", "לבן", "רוזה", "ורוד", "יבש", "חצי", "מתוק", "מבעבע", "כשר", "לפסח", "יין", "יקב", "יקבי", "מל", "ליטר"}
+    def unread_hebrew(i):
+        he = [w for w in re.findall(r"[\u05d0-\u05ea][\u05d0-\u05ea'\"]*", C["name"][i]) if w not in HE_FILL]
+        return len(he) > len([w for w in words(C["name"][i]) if not w.isdigit()])
     def by_series(i):
         k = latin_key(i)
         if not k - grape_words: return set()  # a grape alone names no series
+        if C["id"][i] not in israeli_code or unread_hebrew(i): return set()
         owners = set()
         for kk, ws in israeli.items():
             if k <= kk: owners |= ws

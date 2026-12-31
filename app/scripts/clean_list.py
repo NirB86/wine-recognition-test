@@ -45,6 +45,14 @@ COLOUR_NAME = {"Red": "Red", "White": "White", "Rosé": "Rosé", "Sparkling": "S
                "Dessert/Port": "Dessert"}
 
 
+# Hebrew words that say only colour, sweetness, size or kosher.
+HE_FILL = {"אדום", "לבן", "רוזה", "ורוד", "יבש", "חצי", "מתוק", "מבעבע", "כשר", "לפסח", "יין", "יקב", "יקבי", "מל", "ליטר", "בקבוק"}
+
+
+def he_content(name):
+    return [w for w in re.findall(r"[\u05d0-\u05ea][\u05d0-\u05ea'\"]*", name) if w not in HE_FILL]
+
+
 def words(s):
     s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
     return re.findall(r"[a-z0-9]+", s)
@@ -68,7 +76,7 @@ def main(write):
     for i in range(n):
         if i in gone or not shop(i): continue
         ws = words(C["name"][i])
-        if ws and all(w.isdigit() or w in SAYS_NOTHING for w in ws) and typ(i) in COLOUR_NAME:
+        if ws and all(w.isdigit() or w in SAYS_NOTHING for w in ws) and typ(i) in COLOUR_NAME and not he_content(C["name"][i]):
             renamed[i] = COLOUR_NAME[typ(i)]
     print(f"2. names that say nothing: {len(renamed)}")
     for i in list(renamed)[:12]: print(f"     {winery(i)} | {C['name'][i]!r} -> {renamed[i]!r}")
@@ -86,6 +94,15 @@ def main(write):
     # A number that isn't a year ("Porto 10", "042 rosso"): an age or a lot, which the other wine may not share.
     odd_number = lambda i: any(w.isdigit() and not re.fullmatch(r"(19|20)\d\d", w) for w in words(C["name"][i]))
     grape_words = {w for g in T["grape"] for w in words(g)}
+    # A supermarket name keeps the chain's Hebrew in brackets. Hebrew words the Latin reading didn't explain
+    # ("גמלא סובניון בלנק" read only as "Gamla"; "ירדן סירה אלוני הבשן", a vineyard) say it's another wine:
+    # such a name is never merged. "יקב X" may add the winery's own name.
+    def unread_hebrew(i):
+        he = re.findall(r"[\u05d0-\u05ea][\u05d0-\u05ea'\"]*", C["name"][i])
+        if not he: return False
+        content = he_content(C["name"][i])
+        latin = [w for w in words(C["name"][i]) if not w.isdigit()]
+        return len(content) > len(latin) + (1 if ("יקב" in he or "יקבי" in he) else 0)
     by = collections.defaultdict(list)
     for i in range(n):
         if not shop(i): by[key(i)].append(i)
@@ -93,7 +110,7 @@ def main(write):
     for i in range(n):
         if i in gone or not shop(i): continue
         k = key(i)
-        if len(k) < 2 or odd_number(i): continue  # too little to tell wines apart
+        if len(k) < 2 or odd_number(i) or unread_hebrew(i): continue  # too little to tell wines apart
         ok = [j for j in by.get(k, [])
               if (not typ(i) or not typ(j) or typ(i) == typ(j)) and (not country(i) or not country(j) or country(i) == country(j))
               and (not colour(i) or not colour(j) or colour(i) == colour(j)) and wkey(j) <= k
