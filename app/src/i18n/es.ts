@@ -1719,7 +1719,7 @@ const d: Record<string, string> = {
   "Wild boar ragù": "Ragú de jabalí",
   "Will you like it?": "¿Te gustará?",
   "Wine details": "Detalles del vino",
-  "Wine facts: Corkino's list of Israeli wines. Map: Natural Earth; places © OpenStreetMap contributors.": "Datos del vino: lista de vinos israelíes de Corkino. Mapa: Natural Earth; lugares © colaboradores de OpenStreetMap.",
+  "Wine facts: Corkino's own list. Map: Natural Earth; places © OpenStreetMap contributors.": "Datos del vino: lista propia de Corkino. Mapa: Natural Earth; lugares © colaboradores de OpenStreetMap.",
   "Wine facts: Israeli supermarkets' price lists, published by law. Map: Natural Earth; places © OpenStreetMap contributors.": "Datos del vino: listas de precios de los supermercados de Israel, publicadas por ley. Mapa: Natural Earth; lugares © colaboradores de OpenStreetMap.",
   "Wine facts: Open Food Facts (ODbL). Map: Natural Earth; places © OpenStreetMap contributors.": "Datos del vino: Open Food Facts (ODbL). Mapa: Natural Earth; lugares © colaboradores de OpenStreetMap.",
   "Wine facts: Royal Wine's catalogue of kosher wines. Map: Natural Earth; places © OpenStreetMap contributors.": "Datos del vino: el catálogo de vinos kosher de Royal Wine. Mapa: Natural Earth; lugares © colaboradores de OpenStreetMap.",

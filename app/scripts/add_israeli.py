@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Add well-known Israeli wine lines missing from the list (scripts/israeli_wines.tsv), as their own source.
+"""Add wines missing from the list, written by hand (scripts/israeli_wines.tsv), as their own source: mostly
+well-known Israeli lines, and a few wines people scanned that the list lacked (country column set).
 
 The list had only 246 Israeli wines; Carmel, the largest winery, had five. These rows are the lines
 sold widely in Israel, written by hand: winery (as the list already spells it), name, region, colour,
@@ -46,7 +47,7 @@ for r in csv.DictReader(open(Path(__file__).with_name("israeli_wines.tsv"), enco
                  ("type", tid("type", r["type"])), ("grapes", [tid("grape", g) for g in grapes]), ("food", []), ("abv", None),
                  ("body", tid("body", "")), ("acidity", tid("acidity", "")),
                  ("elaborate", tid("elaborate", "Varietal/100%" if len(grapes) == 1 else "")), ("vintages", []),
-                 ("origin", origin), ("pop", 0)]:
+                 ("origin", origin), ("pop", 0), ("q", 0)]:
         C[k].append(v)
     added += 1
 d["count"] = len(C["id"])
