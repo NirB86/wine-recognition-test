@@ -41,6 +41,7 @@ export function drinkWindow(v?: Pick<Vintage, "drinkFrom" | "drinkTo">, thisYear
 
 export function CellarBox({ w, year, v, onPickVintage }: { w: AnyWine; year: number | null; v?: Vintage; onPickVintage: () => void }) {
   const [edit, setEdit] = useState(false);
+  const [pickYear, setPickYear] = useState(false);
   const extras = useExtras();
   const n = v?.bottles ?? 0;
   const want = !!v?.want;
@@ -96,14 +97,28 @@ export function CellarBox({ w, year, v, onPickVintage }: { w: AnyWine; year: num
           {want ? tr("✓ On my want list") : tr("+ Want to try")}
         </button>
         {extras && <button className="chip" style={{ minHeight: 40 }} onClick={() => setEdit(true)}>{tr("Price, shop, when to drink…")}</button>}
-        {extras && n > 0 && !v?.price && !v?.shop && (
-          <button className="chip add" style={{ minHeight: 40 }} onClick={() => setEdit(true)}>{tr("+ Where bought, price")}</button>
-        )}
-        {n > 0 && !v?.drinkTo && (
-          <button className="chip add" style={{ minHeight: 40 }} onClick={() => setEdit(true)}>{usual ? tr("Set your own years") : tr("+ Drink by year")}</button>
+        {n > 0 && !v?.drinkTo && !pickYear && (
+          <button className="chip add" style={{ minHeight: 40 }} onClick={() => setPickYear(true)}>{usual ? tr("Set your own years") : tr("+ Drink by year")}</button>
         )}
       </div>
+      {pickYear && <DrinkByYears w={w} year={year} onDone={() => setPickYear(false)} />}
       {edit && <BottleDetails w={w} year={year} v={v} onClose={() => setEdit(false)} />}
+    </div>
+  );
+}
+
+// "Drink by": one tap on a year, nothing to type (price, shop and the rest stay under "Price, shop, when to drink…").
+function DrinkByYears({ w, year, onDone }: { w: AnyWine; year: number; onDone: () => void }) {
+  const now = new Date().getFullYear();
+  const years = [0, 1, 2, 3, 5, 10].map((d) => now + d);
+  const save = async (y: number) => { await ensureWine(w); await ensureVintage(w.key, year, { drinkTo: y }); onDone(); };
+  return (
+    <div className="stack gap-6">
+      <span className="small" style={{ fontWeight: 600 }}>{tr("Drink by")}</span>
+      <div className="chips" role="group" aria-label={tr("Drink by")}>
+        {years.map((y) => <button key={y} className="chip" style={{ minHeight: 40 }} onClick={() => void save(y)}>{y}</button>)}
+        <button className="btn link tiny" style={{ height: 40 }} onClick={onDone}>{tr("Cancel")}</button>
+      </div>
     </div>
   );
 }
