@@ -29,7 +29,7 @@ const tid = (table: string, v: string) => { let i = T[table].indexOf(v); if (i <
 
 // Every price file: the products whose name says wine (a grape, a wine word), by barcode.
 const WINE = /(^|\s)(יין|יינות|קברנה|מרלו|שרדונה|סוביניון|סובניון|שיראז|סירה|פינו|רוזה|מוסקטו|ריסלינג|גוורצטרמינר|מלבק|זינפנדל|קריניאן|טמפרניו|למברוסקו|קאווה|פרוסקו|שמפניה|שאבלי|קיאנטי|ריוחה|פורט|גרנאש|וינו)(\s|$)/;
-const NOT = /(^|\s)סט(\s|$)|קישוט|כדור|טרופל|בטעם|פרלין|(^|\s)גרם|חומץ|מיץ|רוטב|גבינ|עוגה|שוקולד|סוכרי|חרדל|בירה|וודקה|ליקר|ערק|ויסקי|ג'ין|כוס|פותחן|מגש|סבון|נר |בושם|קפה|שמן|ממרח|קרקר|חטיף|גלידה|פסטה|ברנדי|קוניאק|סיידר|קוקטייל|מארז|מתנה|דקנטר|תיק|מחזיק|מעמד|מתלה|ללא אלכוהול|נטול/;
+const NOT = /ורמוט|מרטיני (רוסו|ביאנקו|אקסטרה|רוזה|פיירו|ביטר)|(^|\s)סט(\s|$)|קישוט|כדור|טרופל|בטעם|פרלין|(^|\s)גרם|חומץ|מיץ|רוטב|גבינ|עוגה|שוקולד|סוכרי|חרדל|בירה|וודקה|ליקר|ערק|ויסקי|ג'ין|כוס|פותחן|מגש|סבון|נר |בושם|קפה|שמן|ממרח|קרקר|חטיף|גלידה|פסטה|ברנדי|קוניאק|סיידר|קוקטייל|מארז|מתנה|דקנטר|תיק|מחזיק|מעמד|מתלה|ללא אלכוהול|נטול/;
 const split = (line: string) => { const out: string[] = []; let cur = "", q = false; for (const ch of line) { if (ch === '"') q = !q; else if (ch === "," && !q) { out.push(cur); cur = ""; } else cur += ch; } out.push(cur); return out; };
 const products = new Map<string, { names: Map<string, number>; country: Map<string, number> }>();
 for (const f of readdirSync(dir).filter((f) => /^israeli_prices_.*\.csv\.gz$/.test(f)).sort()) {
@@ -125,6 +125,13 @@ for (const g of groups.values()) {
     ["vintages", []], ["origin", origin], ["pop", 0], ["q", 0]] as const) C[k].push(v);
   for (const bc of g.codes) d.barcodes[bc] = id;
   added++;
+}
+// The weekly job (--more): a week brings a few new wines; hundreds at once means a price file changed its
+// form or the filter let something through, so nothing is added and a person looks first.
+const MAX_ADD = Number(process.env.MAX_ADD || 300);
+if (more && added > MAX_ADD) {
+  console.log(`${added} new wines is more than ${MAX_ADD}: nothing added. Check the files, then run with MAX_ADD=${added}.`);
+  process.exit(0);
 }
 d.count = C.id.length;
 writeFileSync(P, JSON.stringify(d));

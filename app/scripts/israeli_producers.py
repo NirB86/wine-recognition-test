@@ -25,7 +25,16 @@ PATH = "public/data/wines.json"
 # Imported wines sold in Israel under their own brand: the Hebrew spelling, then the producer as the list writes it.
 BRANDS = [("גאטו נגרו", "Gato Negro"), ("בלו נאן", "Blue Nun"), ("ברטנורה", "Bartenura"), ("מרטיני", "Martini"),
           ("קדם", "Kedem"), ("יקבי אפרת", "Efrat"), ("דון חוליו", "Don Julio"), ("מונטסאנו", "Montesano"),
-          ("קזה די לואיג'י", "Casa di Luigi")]
+          ("קזה די לואיג'י", "Casa di Luigi"),
+          # Read from the supermarket wines still without a producer (31 Dec 2026), as the list spells them.
+          ("יקב טורא", "Tura (טורא)"), ("טורא", "Tura (טורא)"), ("מוני", "Mony"), ("יקב מוני", "Mony"),
+          ("אדיר", "Adir (אדיר)"), ("טרפיצה", "Trapiche"), ("סרטורי", "Sartori di Verona"), ("קודורניו", "Codorníu"),
+          ("גוזף דרוהין", "Joseph Drouhin"), ("ג'וזף דרוהין", "Joseph Drouhin"), ("דרוהין", "Joseph Drouhin"),
+          ("ציטרה", "Citra"), ("סאלנטיין", "Salentein"), ("פורטילו", "Salentein"), ("מרקז דה קסרס", "Marqués de Cáceres"),
+          ("שוכמן", "Schuchmann Wines"), ("אסקנלי", "Askaneli Brothers"), ("רוקה דלה מאציה", "Rocca delle Macìe"),
+          ("אבראו דורסו", "Abrau Durso (Абрау-Дюрсо)"), ("נידרברג", "Nederburg"), ("ארגנטו", "Argento"),
+          ("קלאודי ביי", "Cloudy Bay"), ("רנאטו ראטי", "Renato Ratti"), ("יילנדס", "Yealands"), ("ברון דה לסטק", "Baron de Lestac"),
+          ("בוטגה", "Bottega"), ("צינזנו", "Cinzano"), ("דון סימון", "Don Simon")]
 
 # Vermouth, in the wine aisle's price list: Martini Rosso, Bianco, Extra Dry (Martini Asti is a wine and stays).
 VERMOUTH = re.compile(r"ורמוט|מרטיני (רוסו|ביאנקו|אקסטרה|רוזה|פיירו|ביטר)")
@@ -118,8 +127,10 @@ def main(write):
     for i, w in list(found.items())[:200]: print(f"     {w:28} <= {C['name'][i]}")
 
     # 3. Copies of a wine of the same producer.
-    key = lambda i, w: frozenset(x for x in words(f"{re.sub(r'\(.*?\)', '', C['name'][i])}") if not x.isdigit()
-                                 and x not in {"red", "white", "rose", "dry", "the", "wine"})
+    # Brackets hold the chain's Hebrew only in supermarket names; elsewhere they are part of the name
+    # ("Империал (Imperial) Brut Rosé"). A number that isn't a year names a line ("1791 Pinotage") and counts.
+    key = lambda i, w: frozenset(x for x in words(re.sub(r'\(.*?\)', '', C['name'][i]) if C["origin"][i] == 5 else C['name'][i])
+                                 if not re.fullmatch(r"(19|20)\d\d", x) and x not in {"red", "white", "rose", "dry", "the", "wine"})
     # The colour and the grapes the Hebrew says count too: "Impression (סנגובזה אימפרשן)" is a Sangiovese, not the
     # Impression Rosé, though its Latin name says only "Impression".
     HE_COLOUR = {"אדום": "Red", "לבן": "White", "רוזה": "Rosé", "מבעבע": "Sparkling"}
@@ -160,7 +171,7 @@ def main(write):
         if w not in T["winery"]: T["winery"].append(w)
         C["winery"][i] = T["winery"].index(w)
         cs = countries.get(w)
-        if cs and len(cs) == 1 and country(i) == "Israel" and next(iter(cs)) != "Israel":
+        if cs and len(cs) == 1 and country(i) in ("Israel", "") and next(iter(cs)) != country(i):
             C["country"][i] = T["country"].index(next(iter(cs))); moved_country += 1
     ids = {C["id"][i]: C["id"][j] for i, j in twin.items()}
     dropped = {C["id"][i] for i in gone}

@@ -1,6 +1,7 @@
 # Weekly: fresh supermarket prices (branches and online stores) and kosher marks (app/public/data/shelf.json) from the chains'
 # official price-transparency files, as collected by github.com/Segalil/israeli-supermarket-prices (MIT).
-# Commits the file when it changed, then starts the deploy (a push by this job's token starts no workflow).
+# Also adds wines new in the branches (scripts/add_supermarket.ts --more, then the producer and copy
+# checks). Commits the files when they changed, then starts the deploy (a push by this job's token starts no workflow).
 name: Refresh supermarket prices
 on:
   schedule:
@@ -28,6 +29,17 @@ jobs:
         run: |
           pip install -q il-supermarket-scraper==1.0.8
           python3 scripts/fetch_branches.py /tmp/prices
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: New supermarket wines (300 at most a week; more and nothing is added)
+        working-directory: app
+        continue-on-error: true
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx tsx scripts/add_supermarket.ts --more /tmp/prices/data scripts/data/branch_wines.csv.gz
+          python3 scripts/israeli_producers.py --write
+          python3 scripts/clean_list.py --write
       - name: Build shelf.json
         working-directory: app
         run: python3 scripts/build_shelf.py /tmp/prices/data
@@ -36,10 +48,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           git add -N app/scripts/data/branch_wines.csv.gz 2>/dev/null || true
-          if git diff --quiet app/public/data/shelf.json app/scripts/data; then echo "No change."; exit 0; fi
+          if git diff --quiet app/public/data app/scripts/data; then echo "No change."; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app/public/data/shelf.json app/scripts/data
-          git commit -m "Supermarket prices: weekly refresh"
+          git add app/public/data/shelf.json app/public/data/wines.json app/scripts/data
+          git commit -m "Supermarket prices and new wines: weekly refresh"
           git push
           gh workflow run pages.yml --ref main
