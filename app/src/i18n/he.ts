@@ -1156,7 +1156,7 @@ const d: Record<string, string> = {
   "Ready to drink": "מוכן לשתייה",
   "Real celebrations deserve bubbles made like Champagne: fine, long and toasty.": "חגיגה אמיתית ראויה לבועות שנעשו כמו בשמפאן: עדינות, ארוכות וקלויות.",
   "Recent": "אחרונים",
-  "Recognized": "זוהה",
+  "Recognized": "זיהינו את היין",
   "Recommended": "מומלץ",
   "Recommended by": "הומלץ על ידי",
   "Red": "אדום",
