@@ -44,6 +44,8 @@ export function expectedOf(w: { type: string; grapes?: string[]; country?: strin
   const shift = climate === "warm" ? 1 : climate === "cool" ? -1 : 0;
   let feel: Feel, through: Through;
 
+  // a red or white with no grape: too little to say how it tastes (rosé, bubbles and sweet wines go by style)
+  if ((kind === "red" || kind === "white") && !grapes.length) return null;
   if (kind === "red") {
     const tannin = grapeTannin(w.grapes ?? []) ?? 2;
     const body = bodyN >= 0 ? bodyN : tannin >= 3 ? 3 : 2;
@@ -67,11 +69,7 @@ export function expectedOf(w: { type: string; grapes?: string[]; country?: strin
       feel = climate === "cool" ? "light" : "smooth"; through = climate === "cool" ? "fresh" : "ripe";
     } else if (has(grapes, /gew[uü]rz|muscat|moscat|torront/)) {
       feel = "smooth"; through = "ripe";
-    } else {
-      const b = (bodyN >= 0 ? bodyN : 1) + shift;
-      feel = b <= 1 ? "light" : b === 2 ? "smooth" : "rich";
-      through = climate === "warm" ? "ripe" : "fresh";
-    }
+    } else return null; // no grape we know: a guess from the country alone made a light semi-dry white "rich and jammy"
   } else if (kind === "rose" || kind === "sparkling") {
     feel = "light"; through = "fresh";
   } else if (kind === "sweet" || kind === "fortified") {

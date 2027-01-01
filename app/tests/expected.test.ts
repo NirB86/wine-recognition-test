@@ -30,3 +30,17 @@ describe("expected style", () => {
     expect(expectedOf({ type: "Dessert/Port", grapes: ["Touriga Nacional"], country: "Portugal", region: "Porto", name: "Tawny Port" })!.feel).toBe("rich");
   });
 });
+
+import { notesOf } from "../src/lib/grapeNotes";
+describe("no guessing", () => {
+  it("a red or white with no grape: no taste to expect (it made a light semi-dry white 'rich and jammy')", () => {
+    expect(expectedOf({ type: "White", grapes: [], country: "Israel", name: "Semi Dry White" })).toBeNull();
+    expect(expectedOf({ type: "Red", grapes: [], country: "Israel" })).toBeNull();
+    expect(expectedOf({ type: "Rosé", grapes: [], country: "Israel" })).not.toBeNull();
+  });
+  it("reads semi-dry in Hebrew as well as English", () => {
+    expect(notesOf("white", [], 0, 2, "", "לבן חצי יבש אשבל").taste).toMatch(/off-dry/i);
+    expect(notesOf("white", [], 0, 2, "", "Semi Dry White").taste).toMatch(/off-dry/i);
+    expect(notesOf("white", [], 0, 2, "", "לבן יבש").taste).not.toMatch(/off-dry/i);
+  });
+});

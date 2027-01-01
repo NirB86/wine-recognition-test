@@ -133,7 +133,7 @@ export function notesOf(kind: string, grapes: string[], tannin: number, body: nu
   }
 
   const acid = acidity.toLowerCase();
-  const sweet = kind === "sweet" || kind === "fortified" || /\b(semi|demi|dolce|dulce|doux|moelleux|lieblich|sweet|מתוק|חצי יבש)\b/i.test(name);
+  const sweet = kind === "sweet" || kind === "fortified" || /(?<!\p{L})(semi|demi|dolce|dulce|doux|moelleux|lieblich|sweet|מתוק|מתוקה|חצי יבש|חצי-יבש)(?!\p{L})/iu.test(name);
   const parts: string[] = [];
   parts.push(sweet ? (kind === "sweet" || kind === "fortified" ? tr("sweet") : tr("off-dry, a touch sweet")) : tr("dry"));
   parts.push(body >= 3 ? tr("full-bodied") : body === 2 || (body === 0 && kind === "red") ? tr("medium-bodied") : tr("light-bodied"));
