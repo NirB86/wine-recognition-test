@@ -1,5 +1,5 @@
 // Details for a wine the list knows little about (a private wine, a shared one, or a Wine Enthusiast /
-// Open Food Facts row): body, acidity, food, alcohol and grapes, taken from its closest relatives in
+// Open Food Facts row): body, acidity, food and alcohol (grapes are computed but never shown as the wine's), taken from its closest relatives in
 // the list. Closest first: the same producer and colour, then the same region and colour, then the
 // same country, colour and a grape. Shown as an estimate, with what it was based on.
 import { colourOf, norm } from "./normalize";
@@ -23,7 +23,7 @@ const mode = <T,>(xs: T[]) => {
 };
 const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[s.length >> 1] : undefined; };
 
-export function estimate(w: Want, list: WineEntry[], min = { producer: 1, region: 3, country: 8 }): Estimate | null {
+export function estimate(w: Want, list: WineEntry[], min = { producer: 3, region: 3, country: 8 }): Estimate | null {
   const colour = colourOf(w.type);
   const rich = list.filter((e) => e.body || e.food?.length); // only wines with details to give
   const sameColour = (e: WineEntry) => !colour || colourOf(e.type) === colour;
@@ -34,6 +34,8 @@ export function estimate(w: Want, list: WineEntry[], min = { producer: 1, region
     ["region", w.region, (e) => !!w.region && e.country === w.country && inRegion(e.region, w.region) && sameColour(e), min.region],
     ["country", w.country, (e) => !!w.country && e.country === w.country && sameColour(e) && (!grapes.size || e.grapes.some((g) => grapes.has(norm(g)))), min.country],
   ];
+  // one or two wines by the producer say little about this one (Carmel's one other white is full-bodied;
+  // Vino is light): three at least, else the region's or country's wines
   for (const [by, place, fits, need] of tiers) {
     const rel = rich.filter(fits);
     if (rel.length < need) continue;

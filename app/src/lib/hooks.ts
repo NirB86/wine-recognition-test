@@ -67,7 +67,8 @@ export function useWine(key: string | undefined): { wine: AnyWine | null; loadin
   const wine = base && e ? {
     ...base, estimated: e,
     body: e.body, acidity: e.acidity, food: e.food,
-    abv: base.abv ?? e.abv, grapes: base.grapes?.length ? base.grapes : e.grapes,
+    // alcohol and grapes never: they're on this bottle's label, and other wines don't say them (Carmel Vino: 11%, not Chardonnay)
+    abv: base.abv, // grapes never
   } : base;
   return { wine, loading: stored === undefined && entry === undefined };
 }
