@@ -4,7 +4,7 @@ import type { Matcher, SearchOptions, WineEntry } from "./matcher";
 import { hasHebrew, readHebrew } from "./hebrewNames";
 import type { LabelReading } from "./types";
 import { labelWords, recall, type Learned } from "./learned";
-import { COLOURS, GENERIC, colourOf, tokens } from "./normalize";
+import { COLOURS, GENERIC, colourOf, norm, tokens } from "./normalize";
 import { languageHints, looksHebrew } from "./labelLanguage";
 
 export interface ScoredEntry extends WineEntry {
@@ -64,7 +64,20 @@ export function both(ctx: Ctx, query: string, opts: SearchOptions, prefs: Prefs,
     }
   }
   out.sort((a, b) => b.score - a.score);
-  return out.slice(0, opts.limit ?? 8);
+  return onceEach(out).slice(0, opts.limit ?? 8);
+}
+
+/** The same wine listed twice in the wine list (341 X-Wines pairs: same winery, same name): shown once, the
+ * better-scored first. Left as two it made a tie, "Not sure. Is it one of these?" over two identical rows. */
+export function onceEach<T extends WineEntry>(list: T[]): T[] {
+  const seen = new Set<string>();
+  return list.filter((e) => {
+    if (e.source !== "xwines") return true;
+    const id = `${norm(e.winery)}|${norm(e.name)}|${e.type}`;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
 }
 
 const placeCache = new WeakMap<Matcher, Set<string>>();
