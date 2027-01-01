@@ -49,7 +49,7 @@ export const TASTES: { v: Taste; label: string }[] = [
 ];
 
 /** A kind of wine the sommelier can name. grape: the list's own spelling (lib/search.worker.ts finds by it). */
-interface Kind { id: string; grape?: string; type: string; name: string; body: number; tannin: number; acid: number; fruit: number; sweet: number }
+export interface Kind { id: string; grape?: string; type: string; name: string; body: number; tannin: number; acid: number; fruit: number; sweet: number }
 const K = (id: string, type: string, name: string, grape: string | undefined, body: number, tannin: number, acid: number, fruit: number, sweet = 0): Kind =>
   ({ id, grape, type, name, body, tannin, acid, fruit, sweet });
 export const KINDS: Kind[] = [
@@ -234,6 +234,8 @@ export interface Pick { role: "you" | "insists" | "classic"; kind: Kind; why: st
 /** The food answer as dish kinds: a button's id, "none", or a dish typed in words ("lamb curry"). */
 export const dishOf = (food: string): DishKind[] => {
   if (!food || food === "none") return [];
+  // a mixed meal from the buttons: "mix:steak,whitefish"
+  if (food.startsWith("mix:")) return food.slice(4).split(",").map((id) => DISHES.find((x) => x.id === id)).filter((d): d is DishKind => !!d);
   const d = DISHES.find((x) => x.id === food);
   return d ? [d] : dishKinds(food);
 };
@@ -295,7 +297,9 @@ const MOMENT_WHY: Record<Occasion, string> = {
 };
 /** Why "The classic": the food's own sommelier rule (or the moment's), then the wine itself. */
 export function classicWhy(k: Kind, a: Answers): string[] {
-  const d = dishOf(a.food)[0];
+  // a mixed meal: the rule of the dish this wine suits best (never the steak's rule under a white)
+  const one = (d: DishKind) => pairScore({ type: k.type, grapes: k.grape ? [k.grape] : [], name: k.name }, [d]).score;
+  const d = [...dishOf(a.food)].sort((x, y) => one(y) - one(x))[0];
   return [d ? d.why : MOMENT_WHY[a.occasion], voiceOf(k.id)].filter(Boolean);
 }
 
@@ -327,7 +331,7 @@ export function triedKinds(rated: Rated[]): Set<string> {
 }
 
 /** The three picks, best first in each role, with what to try next if a role finds no wine. */
-export function recommend(a: Answers, rated: Rated[], no: Record<string, number> = {}): { you: Kind[]; insists: { kind: Kind; why: string }[]; classic: Kind[] } {
+export function recommend(a: Answers, rated: Rated[], no: Record<string, number> = {}): { you: Kind[]; insists: { kind: Kind; why: string }[]; classic: Kind[]; split: { dish: DishKind; kind: Kind }[] | null } {
   const moment = MOMENT[a.occasion];
   // "Not for me": once, it counts against that kind and the sommelier stops insisting on it; twice, it's gone
   const nope = (k: Kind) => Math.min(no[k.id] ?? 0, 2) * 1.5;
@@ -345,7 +349,24 @@ export function recommend(a: Answers, rated: Rated[], no: Record<string, number>
   // not tried first, then the rest; not the "for you" first choice
   const insists = [...lines.filter((x) => !tried.has(x.id)), ...lines.filter((x) => tried.has(x.id))]
     .filter((x) => x.id !== you[0]?.id).map((x) => ({ kind: byId.get(x.id)!, why: x.why }));
-  return { you, insists, classic };
+  return { you, insists, classic, split: splitMeal(a, rated, no) };
+}
+
+/** Below this, no wine really works with every dish of a mixed meal (steak and fish: 1 of 3). */
+export const SPLIT_BELOW = 1.5;
+/** A mixed meal whose dishes pull apart: the sommelier says so, and names one wine for each dish. */
+export function splitMeal(a: Answers, rated: Rated[], no: Record<string, number> = {}): { dish: DishKind; kind: Kind }[] | null {
+  const dishes = dishOf(a.food);
+  if (dishes.length < 2) return null;
+  const kinds = KINDS.filter((k) => (no[k.id] ?? 0) < 2);
+  if (Math.max(...kinds.map((k) => foodScore(k, a.food))) >= SPLIT_BELOW) return null;
+  const used = new Set<string>();
+  return dishes.map((d) => {
+    const one = (k: Kind) => pairScore({ type: k.type, grapes: k.grape ? [k.grape] : [], name: k.name }, [d]).score;
+    const best = [...kinds].filter((k) => !used.has(k.id)).sort((x, y) => one(y) * 2 + tasteScore(y, rated, a.taste) - (one(x) * 2 + tasteScore(x, rated, a.taste)))[0];
+    used.add(best.id);
+    return { dish: d, kind: best };
+  });
 }
 
 /** Why "Made for you": the strongest reasons, in plain words (keys for tr). */

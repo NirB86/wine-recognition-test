@@ -868,6 +868,8 @@ h1.display { font-size: 28px !important; line-height: 1.15 !important; }
 /* The sommelier's questions */
 .qopt { border-radius: 18px; border: 1.5px solid var(--border); background: var(--surface); box-shadow: none; font-size: 16px; font-weight: 600; min-height: 52px; }
 .qopt { text-wrap: balance; } /* two-line answers split evenly, never one word left alone */
+.qopt:disabled { opacity: .4; }
+.somm-mix { width: 100%; border-style: dashed; }
 .qopt.on { background: var(--gold); border-color: var(--gold); color: #fff; transform: none; }
 .somm-q { font: 800 16px/1.3 var(--sans); }
 .somm-answer { border-radius: 16px; border: 1px solid var(--border); background: var(--surface); }

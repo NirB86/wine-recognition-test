@@ -2070,5 +2070,10 @@ const d: Record<string, string> = {
   "We couldn't find this wine": "Nous n'avons pas trouvé ce vin",
   "It may have been deleted, or part of the link was cut off.": "Il a peut-être été supprimé, ou une partie du lien a été coupée.",
   "Find a wine": "Chercher un vin",
+  "A mixed meal: a few of these": "Un repas varié : plusieurs de ceux-ci",
+  "Tap what's on the table, up to 3:": "Touchez ce qui est sur la table, jusqu'à 3 :",
+  "These dishes pull in different directions": "Ces plats tirent dans des directions différentes",
+  "No one wine is great with all of them. The sommelier's advice: a bottle for each, or the best bridge below.": "Aucun vin n'est parfait avec tous. Le conseil du sommelier : une bouteille pour chacun, ou le meilleur compromis ci-dessous.",
+  "Continue": "Continuer",
 };
 export default d;

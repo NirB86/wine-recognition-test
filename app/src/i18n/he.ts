@@ -2070,5 +2070,10 @@ const d: Record<string, string> = {
   "We couldn't find this wine": "לא מצאנו את היין הזה",
   "It may have been deleted, or part of the link was cut off.": "ייתכן שהוא נמחק, או שחלק מהקישור נחתך.",
   "Find a wine": "חיפוש יין",
+  "A mixed meal: a few of these": "ארוחה מעורבת: כמה מאלה",
+  "Tap what's on the table, up to 3:": "בחרו מה יש על השולחן, עד 3:",
+  "These dishes pull in different directions": "המנות האלה מושכות לכיוונים שונים",
+  "No one wine is great with all of them. The sommelier's advice: a bottle for each, or the best bridge below.": "אין יין אחד שמתאים מצוין לכולן. העצה של הסומלייה: בקבוק לכל מנה, או הגשר הכי טוב שלמטה.",
+  "Continue": "המשך",
 };
 export default d;

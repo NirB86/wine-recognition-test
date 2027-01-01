@@ -28,7 +28,8 @@ import { HowWasIt } from "../components/HowWasIt";
 import { areaById, areaOf, areasIn, globalHome, homesOf, type Area } from "../lib/areas";
 import { locate, LocateError } from "../lib/locate";
 import { clearNo, gotIt, keepLast, lastAnswers, noList, notTravelling, sayNo, travelAsk, undoNo } from "../lib/sommMemory";
-import { FOODS, KINDS, OCCASIONS, TASTES, cellarScore, classicWhy, dishOf, fromHome, triedKinds, recommend, seasonOf, youWhy, type Answers, type Occasion, type Taste } from "../lib/sommelier";
+import { FOODS, KINDS, OCCASIONS, TASTES, cellarScore, classicWhy, dishOf, fromHome, triedKinds, recommend, seasonOf, splitMeal, youWhy, type Answers, type Kind, type Occasion, type Taste } from "../lib/sommelier";
+import { DISHES, type DishKind } from "../lib/pairing";
 
 /** The country the phone's time zone points to, when it's one we know (a guess offered as one tap). */
 const ZONES: Record<string, string> = {
@@ -65,6 +66,9 @@ const ROLE = { you: tk("Made for you"), insists: tk("The sommelier insists"), cl
  * cheeky extra answer to "What's the occasion?" at hours when wine is not the usual idea.
  */
 type TimeOfDay = { hello: string; q: string; sub: string; extra?: { label: string; v: Occasion } };
+/** A mixed meal: up to three dishes (fish, cheese and a salad), enough for any real table. */
+const MIX_MAX = 3;
+
 export function momentNow(h = new Date().getHours()): TimeOfDay {
   if (h >= 5 && h < 10) return { hello: tk("Good morning. Already thirsty?"), q: tk("Wine for breakfast?"),
     sub: tk("No judgement here. A few taps and I'll pick 3 wines, for later. Probably."), extra: { label: tk("Mimosa brunch, obviously"), v: "celebrate" } };
@@ -87,6 +91,8 @@ export function Sommelier() {
   const [occasion, setOccasion] = useState<Occasion | null>(null);
   const now = momentNow();
   const [food, setFood] = useState<string | null>(null);
+  const [mixing, setMixing] = useState(false); // "Mixed meal": tap every dish on the table, then go on
+  const [mix, setMix] = useState<string[]>([]);
   const [taste, setTaste] = useState<Taste | null>(null);
   const [dish, setDish] = useState(""); // a dish typed in words
   // where you are: the first question, asked once and remembered ("*": not listed, wines from anywhere)
@@ -159,6 +165,11 @@ export function Sommelier() {
   const from = countries.find((c) => norm(c) === norm(askFrom) || norm(countryName(c)) === norm(askFrom)) ?? "";
   const grape = grapes.find((g) => norm(g) === norm(askGrape)) ?? "";
   const asked = !!(askType || from || grape);
+  // a mixed meal whose dishes pull apart (steak and fish): worked out from the answers, not kept as state,
+  // so it can't restart the search for the cards
+  const split: { dish: DishKind; kind: Kind }[] | null = useMemo(
+    () => (done && occasion && food && rated ? splitMeal({ occasion, food, taste: taste && taste !== "any" ? taste : undefined, season }, rated, noes) : null),
+    [done, occasion, food, taste, season, rated, noes]);
   useEffect(() => {
     if (!done || !ready || !rated) return setCards(null);
     let alive = true;
@@ -276,7 +287,7 @@ export function Sommelier() {
     return () => { alive = false; };
   }, [done, ready, rated, real, occasion, food, taste, country, area, season, shops, noes, hidden, wineCountries, asked, askType, from, grape]);
 
-  const reset = () => { scrolled.current = false; scrollTo({ top: 0 }); setOccasion(null); setFood(null); setDish(""); setTaste(null); setTurn({}); setHidden(new Set()); setAskType(null); setAskFrom(""); setAskGrape(""); setOpenAsk(false); };
+  const reset = () => { scrolled.current = false; scrollTo({ top: 0 }); setOccasion(null); setFood(null); setMixing(false); setMix([]); setDish(""); setTaste(null); setTurn({}); setHidden(new Set()); setAskType(null); setAskFrom(""); setAskGrape(""); setOpenAsk(false); };
   // An answer shrinks its question and the next one slides up under the finger: ignore a second tap that
   // lands within a moment, so a quick double tap can't answer the next question by accident.
   const lastTap = useRef(0);
@@ -291,6 +302,9 @@ export function Sommelier() {
     <button className="somm-answer" onClick={change}><span className="tiny muted">{q}</span><b>{a}</b><span className="tiny gold">{tr("Change")}</span></button>
   );
   const label = <T extends string>(list: { v: T; label: string }[], v: T) => tr(list.find((o) => o.v === v)!.label);
+  // the food answer in words: a button, a mixed meal ("Fish + Cheese"), or the dish as typed
+  const foodLabel = (f: string): string => f.startsWith("mix:") ? f.slice(4).split(",").map(foodLabel).join(" + ")
+    : FOODS.some((o) => o.v === f) ? label(FOODS, f) : DISHES.find((d) => d.id === f) ? tr(DISHES.find((d) => d.id === f)!.name) : f;
 
   return (
     <div className="screen with-nav">
@@ -394,7 +408,7 @@ export function Sommelier() {
             {last && OCCASIONS.some((o) => o.v === last.occasion) && (
               <button className="somm-again" onClick={() => { setOccasion(last.occasion); setFood(last.food); if (last.taste) setTaste(last.taste); }}>
                 <b>{tr("Same as last time")}</b>
-                <span className="small muted">{[label(OCCASIONS, last.occasion), FOODS.some((f) => f.v === last.food) ? label(FOODS, last.food) : last.food,
+                <span className="small muted">{[label(OCCASIONS, last.occasion), foodLabel(last.food),
                   !knowsTaste && last.taste ? label(TASTES, last.taste) : ""].filter(Boolean).join(" · ")}</span>
               </button>
             )}
@@ -415,9 +429,28 @@ export function Sommelier() {
             {dish.trim().length >= 3 && (dishOf(dish).length
               ? <span className="small muted">{tr("The sommelier reads: {kinds}", { kinds: dishOf(dish).map((d) => tr(d.name).toLowerCase()).join(" + ") })}</span>
               : <span className="small muted" role="status">{tr("We don't know this dish yet. Pick the closest:")}</span>)}
-            {options(FOODS, food, setFood, tr("What are you eating?"))}
+            {!mixing ? (
+              <>
+                {options(FOODS, food, setFood, tr("What are you eating?"))}
+                <button className="qopt somm-mix" onClick={() => setMixing(true)}>{tr("A mixed meal: a few of these")}</button>
+              </>
+            ) : (
+              <>
+                <span className="small muted">{tr("Tap what's on the table, up to 3:")}</span>
+                <div className="qgrid" role="group" aria-label={tr("What are you eating?")}>
+                  {FOODS.filter((o) => o.v !== "none").map((o) => {
+                    const on = mix.includes(o.v);
+                    return <button key={o.v} className={`qopt ${on ? "on" : ""}`} aria-pressed={on} disabled={!on && mix.length >= MIX_MAX} onClick={() => setMix(on ? mix.filter((x) => x !== o.v) : [...mix, o.v])}>{tr(o.label)}</button>;
+                  })}
+                </div>
+                <div className="row gap-8">
+                  <button className="btn primary grow" disabled={!mix.length} onClick={() => setFood(mix.length === 1 ? mix[0] : `mix:${mix.join(",")}`)}>{tr("Continue")}</button>
+                  <button className="btn" onClick={() => { setMixing(false); setMix([]); }}>{tr("Cancel")}</button>
+                </div>
+              </>
+            )}
           </section>
-        ) : answered(tr("The food"), FOODS.some((f) => f.v === food) ? label(FOODS, food) : food, () => { setFood(null); setDish(""); }))}
+        ) : answered(tr("The food"), foodLabel(food), () => { setFood(null); setDish(""); setMixing(false); setMix([]); }))}
         {occasion && food && !knowsTaste && (!taste ? (
           <section className="stack gap-8">
             <h2 className="somm-q">{tr("What do you like in a wine?")}</h2>
@@ -449,6 +482,13 @@ export function Sommelier() {
         {moment && <MomentToast kind={moment.kind} text={moment.text} onDone={() => setMoment(null)} />}
         {done && cards !== null && !popping && (
           <section className="stack gap-12" aria-live="polite" ref={(el) => { if (el && !scrolled.current) { scrolled.current = true; el.scrollIntoView({ behavior: "smooth", block: "start" }); } }}>
+            {split && (
+              <div className="notice stack gap-6">
+                <b>{tr("These dishes pull in different directions")}</b>
+                <span className="small">{tr("No one wine is great with all of them. The sommelier's advice: a bottle for each, or the best bridge below.")}</span>
+                {split.map((s) => <span key={s.dish.id} className="small"><b>{foodLabel(s.dish.id)}</b> · {tr(s.kind.name)}</span>)}
+              </div>
+            )}
             {cards.length > 0 && <div className="say"><span className="say-face" aria-hidden="true"><Cork size={36} /></span><p>{tr("Here's what I'd pour. Tap a wine to see more.")}</p></div>}
             {season && <p className="small muted" style={{ margin: 0 }}>{season === "summer"
               ? tr("Warm season in {country}: the sommelier leans to fresher wines.", { country: countryName(country) })
