@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 // Holds the X-Wines dataset (100K wines) and answers searches off the main thread.
 
+import { SAME_WINE } from "./sameWine";
 import { placeOf, type Place } from "./place";
 import { expand, type Dataset } from "./dataset";
 import { estimate } from "./estimate";
@@ -49,7 +50,7 @@ async function load(url: string) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Could not load wine list (${res.status})`);
   const d: Dataset = await res.json();
-  const entries = expand(d);
+  const entries = expand(d).filter((e) => !SAME_WINE[e.key]); // one wine under two names: the kept one (lib/sameWine.ts)
   grapeNames = d.tables.grape;
   dataset = d;
   for (const [code, id] of Object.entries(d.barcodes ?? {})) barcodes.set(code, `x:${id}`);
@@ -67,6 +68,10 @@ async function load(url: string) {
   for (const [old, id] of Object.entries(d.moved ?? {})) {
     const e = byKey.get(`x:${id}`);
     if (e) byKey.set(`x:${old}`, e);
+  }
+  for (const [old, key] of Object.entries(SAME_WINE)) {
+    const e = byKey.get(key);
+    if (e) byKey.set(old, e);
   }
 }
 
@@ -284,7 +289,7 @@ self.onmessage = async (ev: MessageEvent) => {
           break;
         }
         case "moved":
-          result = Object.entries(dataset?.moved ?? {}).map(([old, id]) => [`x:${old}`, `x:${id}`]);
+          result = [...Object.entries(dataset?.moved ?? {}).map(([old, id]) => [`x:${old}`, `x:${id}`]), ...Object.entries(SAME_WINE)];
           break;
         case "barcode": {
           const c = String(args.code), bare = c.replace(/^0+/, "");

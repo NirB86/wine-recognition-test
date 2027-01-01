@@ -3,6 +3,7 @@
 // them only when a chain sells it by a barcode the list knows. Kosher only where a source says so.
 // Loaded once, on first use; without a connection the app just shows no prices.
 import { useSyncExternalStore } from "react";
+import { SAME_WINE } from "./sameWine";
 
 export interface Shelf { updated: string; chains: string[]; prices: Record<string, [number, number, number, string][]>; kosher: number[] }
 export interface Price { chain: string; price: number; ml: number; day: string }
@@ -17,16 +18,30 @@ export function loadShelf(): Promise<void> {
     .then((r) => (r.ok ? r.json() : null))
     .then((s: Shelf | null) => {
       if (!s) return;
-      shelf = s;
-      kosherSet = new Set(s.kosher);
+      shelf = merged(s);
+      kosherSet = new Set(shelf.kosher);
       subs.forEach((f) => f());
     })
     .catch(() => { loading = null; }); // try again next time
   return loading;
 }
 
+/** A wine listed twice (lib/sameWine.ts): the kept one carries the other's prices and kosher mark. */
+function merged(s: Shelf): Shelf {
+  const prices = { ...s.prices };
+  const kosher = new Set(s.kosher);
+  for (const [from, to] of Object.entries(SAME_WINE)) {
+    const a = from.slice(2), b = to.slice(2);
+    if (prices[a]) { const seen = new Set<number>(); // one price per chain, the lower
+      prices[b] = [...(prices[b] ?? []), ...prices[a]].sort((x, y) => x[1] - y[1]).filter(([c]) => !seen.has(c) && !!seen.add(c));
+      delete prices[a]; }
+    if (kosher.has(Number(a))) kosher.add(Number(b));
+  }
+  return { ...s, prices, kosher: [...kosher] };
+}
+
 /** For tests: use this shelf. */
-export function setShelf(s: Shelf | null) { shelf = s; kosherSet = new Set(s?.kosher ?? []); subs.forEach((f) => f()); }
+export function setShelf(s: Shelf | null) { shelf = s && merged(s); kosherSet = new Set(shelf?.kosher ?? []); subs.forEach((f) => f()); }
 
 const idOf = (key: string) => (key.startsWith("x:") ? Number(key.slice(2)) : NaN);
 

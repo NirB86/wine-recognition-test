@@ -5,6 +5,7 @@ import { hasHebrew, readHebrew } from "./hebrewNames";
 import type { LabelReading } from "./types";
 import { labelWords, recall, type Learned } from "./learned";
 import { COLOURS, GENERIC, colourOf, norm, tokens } from "./normalize";
+import { SAME_WINE } from "./sameWine";
 import { languageHints, looksHebrew } from "./labelLanguage";
 
 export interface ScoredEntry extends WineEntry {
@@ -73,6 +74,7 @@ export function onceEach<T extends WineEntry>(list: T[]): T[] {
   const seen = new Set<string>();
   return list.filter((e) => {
     if (e.source !== "xwines") return true;
+    if (SAME_WINE[e.key]) return false; // listed again under another name (lib/sameWine.ts)
     const id = `${norm(e.winery)}|${norm(e.name)}|${e.type}`;
     if (seen.has(id)) return false;
     seen.add(id);
