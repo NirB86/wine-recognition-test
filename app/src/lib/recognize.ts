@@ -434,7 +434,29 @@ function matchWords(ctx: Ctx, r: LabelReading, prefs: Prefs): ScoredEntry[] {
   // winery's wines come first, as for a producer read in full on the phone (reports/20261231-ai-misses).
   const said: [string, number][] = [r.producer, r.wine_name].filter((s): s is string => !!s?.trim()).map((s) => [s, 100]);
   const lifted = said.length ? withProducers(ctx, best, said, prefs, new Map()) : best;
-  return readFitsFirst(lifted, r);
+  return readFitsFirst(nameExplained(lifted, r), r);
+}
+
+/**
+ * Of near-tied wines, the one whose name explains every word of the name Claude read comes first, the rest a
+ * step behind: "Gran Mascota Cabernet Sauvignon" read, Gran Mascota and La Mascota both reached 100, and the
+ * cheaper wine was offered first ("Gran" is in one name only). A step of NAME_READ.step points keeps it
+ * recommended, not certain.
+ */
+export const NAME_READ = { near: 5, step: 6 };
+function nameExplained(hits: ScoredEntry[], r: LabelReading): ScoredEntry[] {
+  if (hits.length < 2 || !r.wine_name?.trim()) return hits;
+  const top = hits[0].score;
+  const near = hits.filter((e) => e.score > top - NAME_READ.near);
+  if (near.length < 2) return hits;
+  const read = tokens(r.wine_name).filter((t) => t.length >= 3 && !/^\d+$/.test(t));
+  if (!read.length) return hits;
+  const explains = (e: ScoredEntry) => { const own = new Set(tokens(`${e.winery} ${e.name}`)); return read.every((t) => own.has(t)); };
+  const full = near.filter(explains);
+  if (full.length !== 1) return hits;
+  const best = full[0];
+  return [{ ...best, score: top }, ...hits.filter((e) => e !== best).map((e) => ({ ...e, score: Math.min(e.score, top - NAME_READ.step) }))]
+    .sort((a, b) => b.score - a.score);
 }
 
 /**

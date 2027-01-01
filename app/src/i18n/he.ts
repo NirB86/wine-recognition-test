@@ -2075,5 +2075,7 @@ const d: Record<string, string> = {
   "These dishes pull in different directions": "המנות האלה מושכות לכיוונים שונים",
   "No one wine is great with all of them. The sommelier's advice: a bottle for each, or the best bridge below.": "אין יין אחד שמתאים מצוין לכולן. העצה של הסומלייה: בקבוק לכל מנה, או הגשר הכי טוב שלמטה.",
   "Continue": "המשך",
+  "Alcohol, % (optional)": "אחוז אלכוהול (לא חובה)",
+  "e.g. 13.5": "למשל 13.5",
 };
 export default d;

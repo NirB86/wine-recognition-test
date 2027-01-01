@@ -2075,5 +2075,7 @@ const d: Record<string, string> = {
   "These dishes pull in different directions": "Ces plats tirent dans des directions différentes",
   "No one wine is great with all of them. The sommelier's advice: a bottle for each, or the best bridge below.": "Aucun vin n'est parfait avec tous. Le conseil du sommelier : une bouteille pour chacun, ou le meilleur compromis ci-dessous.",
   "Continue": "Continuer",
+  "Alcohol, % (optional)": "Alcool, % (facultatif)",
+  "e.g. 13.5": "p. ex. 13,5",
 };
 export default d;

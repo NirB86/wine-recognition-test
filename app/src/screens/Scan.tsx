@@ -30,6 +30,7 @@ import { tellApart, type Hint } from "../lib/tellApart";
 import { markUnsaved } from "../lib/unsaved";
 import { norm } from "../lib/normalize";
 import type { Draft } from "../lib/draftWine";
+import { abvOf } from "../lib/abvRead";
 import { teachBarcode } from "../lib/barcode";
 import { ShelfLine } from "../components/ShelfLine";
 import { queueConfirm } from "../lib/community";
@@ -363,6 +364,13 @@ export function Scan() {
       if (read.grapes.length) p.set("grapes", read.grapes.join(", "));
       if (vintage !== null) p.set("v", String(vintage));
       else if (read.vintage) p.set("v", String(read.vintage));
+    }
+    // The alcohol printed on the label ("12% vol"): the wine page shows it instead of "—".
+    {
+      const words = reading?.onDevice ? (reading.readerWords ?? []).map(([t]) => t).join(" ") || reading.wine_name : "";
+      const text = [words, ...(read ? [read.producer, read.wine_name, ...(read.visible_text ?? [])] : [])].join(" ");
+      const abv = abvOf(text);
+      if (abv !== null) p.set("abv", String(abv));
     }
     if (photoId) p.set("photo", photoId);
     return `/add?${p}`;

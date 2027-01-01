@@ -32,6 +32,10 @@ export function PrivateWine() {
   const [grapes, setGrapes] = useState(p.get("grapes") ?? "");
   const [photoId, setPhotoId] = useState(p.get("photo") ?? "");
   const v = p.get("v");
+  // The alcohol: read from the label by the scan (lib/abvRead.ts), or typed; optional.
+  const [abv, setAbv] = useState(p.get("abv") ?? "");
+  const abvNum = Number(abv.replace(",", "."));
+  const abvOk = abv.trim() !== "" && abvNum >= 4.5 && abvNum <= 23;
   const [vintage, setVintage] = useState<number | null>(v !== null && v !== "" ? +v : null);
   const [busy, setBusy] = useState(false);
   const [matches, setMatches] = useState<ScoredEntry[]>([]);
@@ -75,6 +79,7 @@ export function PrivateWine() {
       setRegion(w.region);
       setGrapes(w.grapes.join(", "));
       setPhotoId(w.labelPhotoId ?? "");
+      setAbv(w.abv ? String(w.abv) : "");
     });
   }, [editKey]);
 
@@ -105,6 +110,7 @@ export function PrivateWine() {
       await db.wines.update(editing.key, {
         name: name.trim(), winery: winery.trim(), country: country.trim(), region: region.trim(), type,
         grapes: grapes.split(",").map((g) => g.trim()).filter(Boolean), labelPhotoId: photoId || undefined,
+        abv: abvOk ? abvNum : null,
         summary: undefined, // the auto summary described the old details: write a new one
       });
       await db.kv.delete(`summary:${editing.key}`);
@@ -116,6 +122,7 @@ export function PrivateWine() {
     const w: StoredWine = {
       key: `p:${uid()}`, source: "private", name: name.trim(), winery: winery.trim(), country: country.trim() || place?.country || "", region: region.trim() || place?.region || "",
       type, grapes: grapes.split(",").map((g) => g.trim()).filter(Boolean), labelPhotoId: photoId || undefined, createdAt: now(),
+      ...(abvOk ? { abv: abvNum } : {}),
       ...(share ? {} : { unshared: true }),
     };
     await db.wines.put(w);
@@ -240,6 +247,11 @@ export function PrivateWine() {
                 const f = e.target.files?.[0];
                 if (f) setPhotoId(await savePhoto(f));
               }} />
+            <label className="stack gap-6">
+              <span className="small">{tr("Alcohol, % (optional)")}</span>
+              <input inputMode="decimal" value={abv} onChange={(e) => setAbv(e.target.value.replace(/[^\d.,]/g, "").slice(0, 5))}
+                placeholder={tr("e.g. 13.5")} style={{ maxWidth: 120 }} aria-label={tr("Alcohol, % (optional)")} />
+            </label>
             {!editKey && <VintagePicker value={vintage} onChange={setVintage} years={[]} label={tr("Vintage (optional now, needed for a tasting)")} />}
           </section>
         )}
