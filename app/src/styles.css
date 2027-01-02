@@ -942,6 +942,10 @@ h1.display { font-size: 28px !important; line-height: 1.15 !important; }
 @keyframes mo-z { 0% { opacity: 0; transform: translateY(6px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
 .mo-sulk { animation: mo-sulk .6s ease-in-out 2; }
 @keyframes mo-sulk { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-6deg) translateY(2px); } }
+.mo-tilt { transform-origin: 60px 160px; animation: mo-tilt 2.6s ease-in-out infinite; }
+@keyframes mo-tilt { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-5deg); } }
+.mo-q { animation: mo-q 2.6s ease-in-out infinite; }
+@keyframes mo-q { 0%, 100% { opacity: .5; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-4px); } }
 .mo-lens { animation: mo-lens 2s ease-in-out infinite; transform-origin: 50% 50%; }
 @keyframes mo-lens { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(30px, 26px); } }
 .mo-tip { animation: mo-tip .8s ease-out 1 both; transform-origin: 40px 90px; transform-box: view-box; }
@@ -960,7 +964,7 @@ h1.display { font-size: 28px !important; line-height: 1.15 !important; }
 .mo-echo { color: var(--muted); }
 .scan-moment { color: var(--text); }
 @media (prefers-reduced-motion: reduce) {
-  .mo-wave, .mo-hop, .mo-z, .mo-sulk, .mo-lens, .mo-clink-l, .mo-clink-r { animation: none; }
+  .mo-wave, .mo-hop, .mo-z, .mo-sulk, .mo-tilt, .mo-q, .mo-lens, .mo-clink-l, .mo-clink-r { animation: none; }
   .mo-z { opacity: 1; }
   .mo-tip, .mo-puddle { animation: none; }
 }

@@ -318,7 +318,7 @@ export function Sommelier() {
           </div>
           <span className="blendi-art" aria-hidden="true">
             <Moment kind="wave" size={64} />
-            <svg width="44" height="96" viewBox="0 0 44 96"><path d="M4 4h36c0 22-8 34-18 34S4 26 4 4z" fill="none" stroke="#fff" strokeWidth="3" /><path d="M6 16h32c-1 12-7 20-16 20S7 28 6 16z" fill="#7B1E2E" /><path d="M22 38v52M10 92h24" stroke="#fff" strokeWidth="3" strokeLinecap="round" /></svg>
+            <svg width="44" height="96" viewBox="0 0 44 96" aria-hidden="true"><path d="M5.2 22.5C4.6 26 4.8 28.5 5.6 31 7.8 39 14 43.5 22 43.5S36.2 39 38.4 31C39.2 28.5 39.4 26 38.8 22.5Z" fill="#7B1E2E"/><ellipse cx="22" cy="22.5" rx="16.8" ry="2.6" fill="#9B2C40"/><path d="M11 4C7 12 3.6 20 4.4 29 5.4 38.5 13 44 22 44S38.6 38.5 39.6 29C40.4 20 37 12 33 4" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round"/><ellipse cx="22" cy="4" rx="11" ry="1.8" fill="none" stroke="#fff" strokeWidth="1.8"/><path d="M9.5 12C7.6 17 7 22 7.6 26" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" opacity=".55"/><path d="M22 44V87" stroke="#fff" strokeWidth="2.4" strokeLinecap="round"/><path d="M20.4 84.5Q21 88.2 13 89.6H31Q23 88.2 23.6 84.5Z" fill="#fff"/><ellipse cx="22" cy="90.5" rx="14" ry="3" fill="#fff"/></svg>
           </span>
         </div>
       </header>

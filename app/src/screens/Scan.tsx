@@ -306,7 +306,7 @@ export function Scan() {
     try {
       const r = await readAnyway(await shrinkImage(f), setNoClaude);
       if (r.vintage) setVintage(r.vintage);
-      else setError(new Error(tr("No vintage found on that photo either. Pick it below.")));
+      else setError(new AiError(tr("No vintage found on that photo either. Pick it below."), "server", true));
     } catch (e) {
       setError(e as Error);
     } finally {
@@ -443,7 +443,7 @@ export function Scan() {
     <div className="screen">
       <div className="pad top screen-head">
         <Link to="/" className="icon-btn" aria-label={tr("Close")} style={{ background: "var(--surface)" }}><CloseIcon /></Link>
-        <h1 className="display" style={{ fontSize: 30 }}>{!reading ? tr("Reading the label") : bottles ? tr("{n} bottles in this photo. Which one?", { n: bottles }) : blocked ? tr("Not a wine?") : unsure ? tr("Not sure. Is it one of these?") : oneWinery ? tr("Which {winery} wine?", { winery: oneWinery }) : sure ? tr("Recognized") : tied ? tr("Not sure. Is it one of these?") : tr("Is this it?")}</h1>
+        <h1 className="display" style={{ fontSize: 30 }}>{!reading ? (error ? tr("Couldn't read the label") : tr("Reading the label")) : bottles ? tr("{n} bottles in this photo. Which one?", { n: bottles }) : blocked ? tr("Not a wine?") : unsure ? tr("Not sure. Is it one of these?") : oneWinery ? tr("Which {winery} wine?", { winery: oneWinery }) : sure ? tr("Recognized") : tied ? tr("Not sure. Is it one of these?") : tr("Is this it?")}</h1>
       </div>
 
       <div className="pad stack gap-16" style={{ paddingTop: 16, paddingBottom: 32 }}>
@@ -513,7 +513,10 @@ export function Scan() {
 
         {error && (
           <div className="notice error stack gap-8">
-            <span className="moment-row" style={{ color: "var(--text)" }}><Moment kind="spill" size={40} /><b>{tr("Oops, I spilled that one.")}</b></span>
+            {/* The photo couldn't be made out: Corkino puzzles over it. Anything else (no connection, the reader down): corked. */}
+            {(error as { photo?: boolean }).photo
+              ? <span className="moment-row" style={{ color: "var(--text)" }}><Moment kind="puzzled" size={64} /><b>{tr("Hmm, I can't make this one out.")}</b></span>
+              : <span className="moment-row" style={{ color: "var(--text)" }}><Moment kind="corked" size={64} /><b>{tr("Corked! That didn't work.")}</b></span>}
             <span>{error.message}</span>
             {error instanceof AiError && (error.kind === "setup" || error.kind === "auth") && <Link to="/settings">{tr("Open Settings")}</Link>}
             <Link to="/wines?search=1" onClick={leaveToSearch}>{tr("Type the name instead")}</Link>
@@ -522,9 +525,9 @@ export function Scan() {
 
         {hits && blocked && (
           <div className="notice stack gap-10">
-            <span className="moment-row"><Moment kind="spill" size={40} /><span style={{ fontWeight: 600 }}>{notWine.unreadable
+            <span className="moment-row"><Moment kind="puzzled" size={64} /><span style={{ fontWeight: 600 }}>{notWine.unreadable
               ? tr("I couldn't read this label.")
-              : <>{tr("Oops, I spilled that one.")} {tr("This doesn't look like a wine label.")}</>}</span></span>
+              : tr("This doesn't look like a wine label.")}</span></span>
             <span className="small">{notWine.unreadable
               ? tr("Take it again: fill the frame with the front label, hold still, and avoid glare.")
               : notWine.instead
@@ -607,7 +610,7 @@ export function Scan() {
             {oneWinery && !colours && <div className="notice small">{tr("We read “{winery}”, but not which of its wines. Check the wine's name or grape on the label (often under the winery's name), or photograph the whole front label.", { winery: oneWinery })}</div>}
             {(unsure || aiName) && shown.length > 0 && (readProducer || showGuesses) && <span className="caps">{tr("Guesses")}</span>}
             {strong.length > 0 && <span className="caps">{strong.length === 1 ? tr("Match") : tr("Matches")}</span>}
-            {strong.length === 0 && !reading?.onDevice && !unsure && !aiName && <div className="notice">{tr("No sure match in the wine list. It may be missing from it, or the photo was hard to read.")}</div>}
+            {strong.length === 0 && !reading?.onDevice && !unsure && !aiName && <div className="notice moment-row"><Moment kind="puzzled" size={40} /><span>{tr("No sure match in the wine list. It may be missing from it, or the photo was hard to read.")}</span></div>}
             {food && bottles > 0 && (mealBottle
               ? <div className="notice small" role="status">{tr("For {food}, the best in this photo:", { food: mealWords })} <b dir="auto">{mealBottle.winery} {mealBottle.name}</b></div>
               : <div className="notice small" role="status">{tr("Nothing in this photo is a great match for {food}. Ask the shop for a wine to go with it.", { food: mealWords })}</div>)}

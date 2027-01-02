@@ -1,6 +1,7 @@
 // A restaurant's wine list, photographed: which wines on it you've tasted (with your stars), and how
 // well the others fit your taste. Read on the phone (lib/ocr.ts readListLines), each row looked up in
 // the wine list (lib/wineList.ts). Nothing is saved; tap a wine to open its page.
+import { Moment } from "../components/Moments";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BackIcon, CameraIcon } from "../components/Icons";
@@ -163,7 +164,7 @@ export function WineList() {
             <div className="spinner" /><span className="small">{tr("Reading the list… (up to a minute the first time)")}</span>
           </div>
         )}
-        {state === "error" && <p className="small" role="alert" style={{ color: "var(--danger)" }}>{tr("Couldn't read this photo. Try a closer, flatter photo of one page.")}</p>}
+        {state === "error" && <p className="small moment-row" role="alert"><Moment kind="puzzled" size={56} /><span>{tr("Couldn't read this photo. Try a closer, flatter photo of one page.")}</span></p>}
 
         {state === "done" && found.length === 0 && (
           <div className="help-card stack gap-8" role="status">

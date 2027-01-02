@@ -264,7 +264,7 @@ export async function readLabelOnDevice(photo: Blob, onProgress: Progress = () =
     if (!shown) {
       // No English words at all: perhaps a label in Hebrew only.
       const he = await readHebrewOnDevice(photo, onProgress, label).catch(() => [] as Words);
-      if (!he.length) throw new Error(tr("Couldn't read any words on this photo. Type the name instead."));
+      if (!he.length) throw Object.assign(new Error(tr("Couldn't read any words on this photo. Type the name instead.")), { photo: true }); // the photo, not a fault
       const heText = he.map(([t]) => t).join(" ");
       return {
         producer: "", wine_name: heText, vintage: yearIn(text), country: "", region: "",

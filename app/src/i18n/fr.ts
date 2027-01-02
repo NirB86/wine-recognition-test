@@ -2102,5 +2102,8 @@ const d: Record<string, string> = {
   "Ask the waiter what they'd pour with it, or order by the glass.": "Demandez au serveur ce qu'il servirait avec, ou prenez un verre.",
   "For {food}, the best in this photo:": "Pour {food}, le meilleur de cette photo :",
   "Nothing in this photo is a great match for {food}. Ask the shop for a wine to go with it.": "Rien sur cette photo ne va vraiment avec {food}. Demandez au caviste un vin pour l'accompagner.",
+  "Corked! That didn't work.": "Bouchonné ! Ça n'a pas marché.",
+  "Hmm, I can't make this one out.": "Hum, je n'arrive pas à lire celle-ci.",
+  "Couldn't read the label": "Impossible de lire l'étiquette",
 };
 export default d;

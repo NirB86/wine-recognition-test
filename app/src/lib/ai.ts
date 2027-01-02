@@ -18,7 +18,8 @@ export const claudeOn = import.meta.env.VITE_CLAUDE === "on";
 export const summaryOn = import.meta.env.VITE_CLAUDE_SUMMARY === "on";
 
 export class AiError extends Error {
-  constructor(message: string, readonly kind: "setup" | "auth" | "network" | "server" | "off") {
+  /** photo: the photo reached Claude but couldn't be read (not a fault of the app or the connection). */
+  constructor(message: string, readonly kind: "setup" | "auth" | "network" | "server" | "off", readonly photo = false) {
     super(message);
   }
 }
@@ -110,8 +111,8 @@ function sampleError(e: unknown): AiError {
   if (code === "not_granted" || code === "sampling_disabled" || code === "capability_disabled" || code === "not_declared")
     return new AiError(tr("Claude isn't allowed to read photos here. Type the name instead."), "setup");
   if (code === "rate_limited") return new AiError(tr("Claude is busy or your usage limit is reached. Try again later, or type the name."), "server");
-  if (code === "image_rejected" || code === "images_unavailable") return new AiError(tr("This photo couldn't be sent to Claude. Try another, or type the name."), "server");
-  if (code === "refused") return new AiError(tr("Claude couldn't read this photo. Type the name instead."), "server");
+  if (code === "image_rejected" || code === "images_unavailable") return new AiError(tr("This photo couldn't be sent to Claude. Try another, or type the name."), "server", true);
+  if (code === "refused") return new AiError(tr("Claude couldn't read this photo. Type the name instead."), "server", true);
   return new AiError(tr("Couldn't reach Claude. Try again, or type the name."), "network");
 }
 

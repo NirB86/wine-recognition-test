@@ -2,6 +2,7 @@
 // tap. Read on the phone (lib/ocr.ts readListLines, Hebrew too), each line cleaned (lib/receipt.ts) and
 // looked up in the wine list. Lines that aren't wine (bread, milk) are dropped and never kept; wine lines
 // that match nothing can be added as your own wine, and go with the shared scan log when sharing is on.
+import { Moment } from "../components/Moments";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { BackIcon, CameraIcon } from "../components/Icons";
@@ -153,7 +154,7 @@ export function Receipt() {
                 <div className="spinner" /><span className="small">{tr("Reading the receipt… (up to a minute the first time)")}</span>
               </div>
             )}
-            {state === "error" && <p className="small" role="alert" style={{ color: "var(--danger)" }}>{tr("Couldn't read this photo. Try a closer, flatter photo of the receipt.")}</p>}
+            {state === "error" && <p className="small moment-row" role="alert"><Moment kind="puzzled" size={56} /><span>{tr("Couldn't read this photo. Try a closer, flatter photo of the receipt.")}</span></p>}
 
             {state === "done" && lines.length === 0 && (
               <div className="help-card stack gap-8" role="status">
