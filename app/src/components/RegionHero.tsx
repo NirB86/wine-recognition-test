@@ -153,6 +153,7 @@ function Landscape({ t }: { t: RegionTheme }) {
 
 export function RegionHero({ region, country, theme, size = "hero", height, radius = 0, className }: Props) {
   const t = theme ?? regionTheme(region, country);
+  const known = !!(region || country) || (!!theme && region === undefined && country === undefined);
   const tile = size === "tile";
   const h = height ?? (tile ? 160 : 240);
   const longName = t.local.length > 14;
@@ -170,6 +171,9 @@ export function RegionHero({ region, country, theme, size = "hero", height, radi
         <Landscape t={t} />
       </svg>
       <div style={{ position: "relative", padding: tile ? 14 : "24px 76px 24px 24px", display: "flex", flexDirection: "column", gap: tile ? 6 : 10 }}>
+        {/* Where it's from isn't known (the label doesn't say): no flag, no "Private", no "Unknown region" in
+            large letters on the wine's page, only the picture. A tile keeps its label, to stay readable in a grid. */}
+        {(tile || known) && <>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <Flag t={t} w={tile ? 16 : 22} h={tile ? 11 : 15} />
           <span style={{ fontSize: tile ? 9 : 11, fontWeight: 600, letterSpacing: "0.2em", textTransform: "uppercase" }}>{t.country}</span>
@@ -180,6 +184,7 @@ export function RegionHero({ region, country, theme, size = "hero", height, radi
         }}>
           {t.local}
         </span>
+        </>}
         {!tile && t.sub && t.sub !== t.local && <span style={{ fontSize: 14, opacity: 0.8 }}>{t.sub}</span>}
       </div>
     </div>
