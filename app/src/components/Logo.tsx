@@ -26,7 +26,9 @@ const MOUTH: Record<Mood, string> = {
 const MOULD = `<g fill="#6F8C4F"><circle cx="36" cy="48" r="6" opacity=".75"/><circle cx="44" cy="54" r="3.5" opacity=".6"/><circle cx="84" cy="100" r="7" opacity=".7"/><circle cx="90" cy="110" r="3.5" opacity=".55"/><circle cx="34" cy="134" r="5" opacity=".65"/><circle cx="74" cy="24" r="3" opacity=".6"/></g>`;
 export const corkSvg = (mood: Mood = "wink") => {
   const sick = mood === "corked";
-  return `<rect x="22" y="10" width="76" height="150" rx="18" fill="${sick ? "#C4AE8E" : CORK}"/><path d="M34 32h18M68 32h18M34 146h22M70 146h16" stroke="${sick ? "#A08867" : "#B98552"}" stroke-width="5" stroke-linecap="round"/>${sick ? MOULD : ""}${EYES[mood]}${MOUTH[mood]}<g${sick ? ' transform="rotate(18 60 116)"' : ""}><path d="M60 116l-20-12v24zM60 116l20-12v24z" fill="${RED}"/><circle cx="60" cy="116" r="6" fill="${RED}"/></g>`;
+  // On the shape itself, not a <g>: the moments' styles move every <g> (.moment g, for their animations).
+  const tilt = sick ? ' transform="rotate(14 60 116)"' : "";
+  return `<rect x="22" y="10" width="76" height="150" rx="18" fill="${sick ? "#C4AE8E" : CORK}"/><path d="M34 32h18M68 32h18M34 146h22M70 146h16" stroke="${sick ? "#A08867" : "#B98552"}" stroke-width="5" stroke-linecap="round"/>${sick ? MOULD : ""}${EYES[mood]}${MOUTH[mood]}<path d="M60 116l-20-12v24zM60 116l20-12v24z" fill="${RED}"${tilt}/><circle cx="60" cy="116" r="6" fill="${RED}"/>`;
 };
 
 /** Corkino the cork. Decorative unless given a title. */
