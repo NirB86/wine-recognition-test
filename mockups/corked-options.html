@@ -1,0 +1,23 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#FBF7F2;font-family:Manrope,system-ui,sans-serif;color:#17221E}
+.wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:28px;width:880px}
+.c{background:#fff;border:1px solid #E7DED3;border-radius:18px;padding:18px 12px;text-align:center}
+.c b{display:block;font-size:16px;margin-top:10px}.c span{font-size:13px;color:#5B6660;display:block;margin-top:4px;line-height:1.35}
+h1{font-size:22px;margin:24px 28px 0}
+</style></head><body><h1>Corkino when something goes wrong</h1><div class="wrap" id="w"></div>
+<script>
+const INK="#17221E",RED="#7B1E2E";
+const base=(cork,line)=>`<rect x="22" y="10" width="76" height="150" rx="18" fill="${cork}"/><path d="M34 32h18M68 32h18M34 146h22M70 146h16" stroke="${line}" stroke-width="5" stroke-linecap="round"/>`;
+const bow=(c=RED,tilt=0)=>`<g transform="rotate(${tilt} 60 116)"><path d="M60 116l-20-12v24zM60 116l20-12v24z" fill="${c}"/><circle cx="60" cy="116" r="6" fill="${c}"/></g>`;
+const now=base("#D4A574","#B98552")+`<path d="M40 70h12" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><circle cx="76" cy="70" r="6" fill="${INK}"/><path d="M48 84c7 7 17 7 24 0" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`+bow();
+// A: queasy, pale green, swirly eyes, wobbly mouth, a sweat drop
+const sw=(x)=>`<path d="M${x} 70m-6 0a6 6 0 1 1 6 6a3.5 3.5 0 1 1 -3.5 -3.5" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="round"/>`;
+const a=base("#C9C79A","#A5A476")+sw(46)+sw(76)+`<path d="M46 90q4.5-5 9 0t9 0t9 0" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/><path d="M92 50q5 8 0 11q-5-3 0-11z" fill="#8FC3D6"/>`+bow("#8A4452");
+// B: mouldy, greyed cork with green mould spots, sad eyes, drooping bow tie
+const m=`<circle cx="36" cy="48" r="6" fill="#7E9A5C" opacity=".75"/><circle cx="44" cy="54" r="3.5" fill="#7E9A5C" opacity=".6"/><circle cx="84" cy="100" r="7" fill="#6F8C4F" opacity=".7"/><circle cx="90" cy="110" r="3.5" fill="#6F8C4F" opacity=".55"/><circle cx="34" cy="134" r="5" fill="#7E9A5C" opacity=".65"/><circle cx="74" cy="24" r="3" fill="#7E9A5C" opacity=".6"/>`;
+const b=base("#C4AE8E","#A08867")+m+`<circle cx="46" cy="73" r="6" fill="${INK}"/><circle cx="76" cy="73" r="6" fill="${INK}"/><path d="M38 64l12-5M84 64l-12-5" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><path d="M48 92c7-7 17-7 24 0" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`+bow(RED,18);
+// C: feverish, thermometer, tired half-closed eyes, green cheeks
+const c=base("#CDBB8F","#AB9668")+`<path d="M39 70h14M69 70h14" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/><path d="M40 66q6-4 12 0M70 66q6-4 12 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><circle cx="38" cy="84" r="6" fill="#9DBB7A" opacity=".55"/><circle cx="82" cy="84" r="6" fill="#9DBB7A" opacity=".55"/><path d="M56 88h8" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/><rect x="62" y="84.5" width="30" height="7" rx="3.5" fill="#fff" stroke="${INK}" stroke-width="2"/><circle cx="92" cy="88" r="5" fill="#C9424F"/><path d="M66 88h18" stroke="#C9424F" stroke-width="2.5"/>`+bow("#8A4452");
+const cards=[[now,"Today","The usual winking Corkino"],[a,"A · Queasy","Pale green, dizzy eyes, wobbly mouth, a drop of sweat"],[b,"B · Corked","Dull cork with mould spots (what really corks a wine), sad face, drooping bow tie"],[c,"C · Feverish","Tired eyes, green cheeks, a thermometer"]];
+document.getElementById("w").innerHTML=cards.map(([s,t,d])=>`<div class="c"><svg width="120" height="170" viewBox="0 0 120 170">${s}</svg><b>${t}</b><span>${d}</span></div>`).join("");
+</script></body></html>
