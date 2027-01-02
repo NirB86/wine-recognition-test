@@ -72,6 +72,8 @@ async function readAnyway(photo: Blob, onFallback: (why: AiError) => void, onPro
       return await readLabel(photo);
     } catch (e2) {
       if (e2 instanceof AiError) onFallback(e2);
+      // The AI reader couldn't be reached: say it's the connection, not the photo (else they'd keep retaking it).
+      if (e2 instanceof AiError && e2.kind === "network") throw e2;
       throw e;
     }
   }
