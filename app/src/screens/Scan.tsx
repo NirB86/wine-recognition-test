@@ -1,7 +1,7 @@
 // Label photo -> the phone's own text reader (free) -> fuzzy match in the wine list -> when the phone isn't
 // sure, the AI reader (Claude, when set up: lib/ai.ts) reads it too -> the user confirms wine and vintage.
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { CameraIcon, CheckIcon, CloseIcon, PlusIcon, SearchIcon } from "../components/Icons";
 import { Photo, Spinner, colourDot } from "../components/bits";
 import { Moment } from "../components/Moments";
@@ -31,6 +31,8 @@ import { markUnsaved } from "../lib/unsaved";
 import { norm } from "../lib/normalize";
 import type { Draft } from "../lib/draftWine";
 import { abvOf } from "../lib/abvRead";
+import { lastAnswers } from "../lib/sommMemory";
+import { foodWords, mealFit } from "../lib/sommelier";
 import { teachBarcode } from "../lib/barcode";
 import { ShelfLine } from "../components/ShelfLine";
 import { queueConfirm } from "../lib/community";
@@ -105,6 +107,13 @@ export function VintagePicker({ value, onChange, years, label = tk("Vintage") }:
 export function Scan() {
   const { photoId } = useParams();
   const nav = useNavigate();
+  // Sent from the sommelier's picks ("Photograph the shelf"): the meal told there, to say which bottle goes with it.
+  const [params] = useSearchParams();
+  const [food] = useState(() => {
+    const a = params.get("meal") ? lastAnswers() : null;
+    return a && a.food !== "none" ? a.food : "";
+  });
+  const mealWords = food ? foodWords(food, tr) : "";
   const statuses = useStatuses();
   const [reading, setReading] = useState<LabelReading | null>(null);
   const [readText, setReadText] = useState(""); // the label's words, normalised (is a colour named?)
@@ -380,7 +389,11 @@ export function Scan() {
   // Words read on the phone score low even when right, so show their top 5 whatever the score.
   const weak = hits?.filter((h) => h.score < MATCH && (reading?.onDevice || h.score >= 50)) ?? [];
 
+  const pairOf = (h: { type: string; grapes?: string[]; name?: string; region?: string }) => (food ? mealFit(h, food) : null);
+  // A shelf photo for a meal: the bottles that go best with it first.
   const shown = hits ? [...strong, ...weak] : [];
+  if (food && bottles) shown.sort((a, b) => (pairOf(b)?.score ?? 0) - (pairOf(a)?.score ?? 0));
+  const mealBottle = food && bottles && shown[0] && ["great", "good"].includes(pairOf(shown[0])?.level ?? "") ? shown[0] : undefined;
   const hints = tellApart(shown);
   // Nothing scored well: say so, lead with what was clearly read (the producer), and call the list guesses.
   // A firm "not a wine" (a word like "water", or nothing read) hides the guesses; a doubt from the picture only adds a note.
@@ -595,6 +608,9 @@ export function Scan() {
             {(unsure || aiName) && shown.length > 0 && (readProducer || showGuesses) && <span className="caps">{tr("Guesses")}</span>}
             {strong.length > 0 && <span className="caps">{strong.length === 1 ? tr("Match") : tr("Matches")}</span>}
             {strong.length === 0 && !reading?.onDevice && !unsure && !aiName && <div className="notice">{tr("No sure match in the wine list. It may be missing from it, or the photo was hard to read.")}</div>}
+            {food && bottles > 0 && (mealBottle
+              ? <div className="notice small" role="status">{tr("For {food}, the best in this photo:", { food: mealWords })} <b dir="auto">{mealBottle.winery} {mealBottle.name}</b></div>
+              : <div className="notice small" role="status">{tr("Nothing in this photo is a great match for {food}. Ask the shop for a wine to go with it.", { food: mealWords })}</div>)}
             {!sure && shown.length > 1 && hints.some(Boolean) && <span className="small muted">{tr("Not sure which? Under each wine: what to look for on the bottle.")}</span>}
             {((!unsure && !aiName) || readProducer || showGuesses) && <div className="list">
               {shown.map((h, i) => (
@@ -605,6 +621,13 @@ export function Scan() {
                     <span style={{ fontWeight: recommended?.key === h.key || sure?.key === h.key ? 800 : 500 }}>{h.winery} {h.name}</span>
                     <span className="tiny muted">{[[regionName(h.region), countryName(h.country)].filter(Boolean).join(", "), h.type && tr(h.type), grapeNames(h.grapes, 3)].filter(Boolean).join(" · ")}</span>
                     {hints[i] && <span className="tiny gold">{hintText(hints[i]!)}</span>}
+                    {food && (() => {
+                      const p = pairOf(h);
+                      if (!p) return null;
+                      return p.level === "great" ? <span className="tiny" style={{ color: "var(--green)", fontWeight: 600 }}>{tr("Great with {food}", { food: mealWords })}</span>
+                        : p.level === "good" ? <span className="tiny" style={{ color: "var(--green)" }}>{tr("Goes well with {food}", { food: mealWords })}</span>
+                        : <span className="tiny muted">{tr("Not the best with {food}", { food: mealWords })}</span>;
+                    })()}
                     <ShelfLine wineKey={h.key} compact />
                   </div>
                   {sure?.key === h.key ? <span className="badge sure row gap-4"><CheckIcon s={12} />{tr("Recognized")}</span>

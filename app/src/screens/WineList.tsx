@@ -2,7 +2,7 @@
 // well the others fit your taste. Read on the phone (lib/ocr.ts readListLines), each row looked up in
 // the wine list (lib/wineList.ts). Nothing is saved; tap a wine to open its page.
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BackIcon, CameraIcon } from "../components/Icons";
 import { becauseText, fitColour, useRated } from "../components/Fit";
 import { fitOf, type Fit } from "../lib/match";
@@ -14,6 +14,9 @@ import { countryName, currentLang, num, plural, regionName, tr } from "../lib/i1
 import { vintageLabel } from "../lib/types";
 import { logListScan } from "../lib/scanLog";
 import { colourDot } from "../components/bits";
+import { lastAnswers } from "../lib/sommMemory";
+import { foodWords, mealFit } from "../lib/sommelier";
+import type { Pairing } from "../lib/pairing";
 
 const LIST_MATCH = 75; // a row names this wine: the same bar as a sure search
 interface Found { w: ScoredEntry; year: number | null; price: string }
@@ -49,6 +52,10 @@ export function WineList() {
   const [found, setFound] = useState<Found[]>([]);
   const [unmatched, setUnmatched] = useState<string[]>([]);
   const [showUnmatched, setShowUnmatched] = useState(false);
+  // Sent from the sommelier's picks ("Not available here?"): the meal told there, to pick from this list for it.
+  const [params] = useSearchParams();
+  const [meal] = useState(() => (params.get("meal") ? lastAnswers() : null));
+  const food = meal && meal.food !== "none" ? meal.food : "";
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo); }, [photo]);
 
   async function read(f?: File) {
@@ -76,13 +83,21 @@ export function WineList() {
     }
   }
 
-  // Tasted first (your stars, best first); then the rest by how well they fit you.
+  // Tasted first (your stars, best first); then the rest by how well they fit you. With a meal: by how well
+  // they go with it first, your taste breaking ties.
   const fits = new Map<string, Fit | null>(found.map((f) => [f.w.key, rated ? fitOf(f.w, rated) : null]));
-  const tasted = found.filter((f) => statuses.get(f.w.key)?.tasted).sort((a, b) => (statuses.get(b.w.key)?.avg ?? 0) - (statuses.get(a.w.key)?.avg ?? 0));
-  const others = found.filter((f) => !statuses.get(f.w.key)?.tasted).sort((a, b) => (fits.get(b.w.key)?.pct ?? -1) - (fits.get(a.w.key)?.pct ?? -1));
+  const pairs = new Map<string, Pairing | null>(found.map((f) => [f.w.key, food ? mealFit(f.w, food) : null]));
+  const byMeal = (a: Found, b: Found) => (pairs.get(b.w.key)?.score ?? 0) - (pairs.get(a.w.key)?.score ?? 0);
+  const tasted = found.filter((f) => statuses.get(f.w.key)?.tasted).sort((a, b) => (food ? byMeal(a, b) : 0) || (statuses.get(b.w.key)?.avg ?? 0) - (statuses.get(a.w.key)?.avg ?? 0));
+  const others = found.filter((f) => !statuses.get(f.w.key)?.tasted).sort((a, b) => (food ? byMeal(a, b) : 0) || (fits.get(b.w.key)?.pct ?? -1) - (fits.get(a.w.key)?.pct ?? -1));
+  // For the meal: the best on the whole list, only when it really goes with it; else an honest "nothing fits".
+  const forMeal = food ? [...found].sort((a, b) => byMeal(a, b) || (fits.get(b.w.key)?.pct ?? -1) - (fits.get(a.w.key)?.pct ?? -1)) : [];
+  const mealBest = forMeal[0] && ["great", "good"].includes(pairs.get(forMeal[0].w.key)?.level ?? "") ? forMeal[0] : undefined;
+  const closest = !mealBest && forMeal[0] && pairs.get(forMeal[0].w.key)?.level === "ok" ? forMeal[0] : undefined;
+  const mealWords = food ? foodWords(food, tr) : "";
   // The best fit, only when one clearly leads (no card for a tie)
   const [p1, p2] = others.map((f) => fits.get(f.w.key)?.pct ?? 0);
-  const pick = p1 >= 70 && p1 - (p2 ?? 0) >= 4 ? others[0] : undefined;
+  const pick = !food && p1 >= 70 && p1 - (p2 ?? 0) >= 4 ? others[0] : undefined;
   const enoughRated = (rated?.length ?? 0) >= 3;
 
   const row = (f: Found) => {
@@ -95,6 +110,8 @@ export function WineList() {
           <b><bdi>{f.w.winery}</bdi></b>
           <span><bdi>{f.w.name}{f.year ? ` ${vintageLabel(f.year)}` : ""}</bdi></span>
           <span className="tiny muted">{[[regionName(f.w.region), countryName(f.w.country)].filter(Boolean).join(", "), f.w.type && tr(f.w.type), f.price].filter(Boolean).join(" · ")}</span>
+          {food && pairs.get(f.w.key)?.level === "great" && <span className="tiny" style={{ color: "var(--green)", fontWeight: 600 }}>{tr("Great with {food}", { food: mealWords })}</span>}
+          {food && pairs.get(f.w.key)?.level === "good" && <span className="tiny" style={{ color: "var(--green)" }}>{tr("Goes well with {food}", { food: mealWords })}</span>}
           {!s?.tasted && fit?.because[0] && <span className="tiny muted"><bdi>{becauseText(fit.because[0])}</bdi></span>}
         </div>
         <div className="stack" style={{ alignItems: "flex-end", gap: 2, flexShrink: 0 }}>
@@ -117,6 +134,7 @@ export function WineList() {
         </div>
       </div>
       <div className="pad stack" style={{ gap: state ? 14 : 24, paddingTop: 16, paddingBottom: 32 }}>
+        {mealWords && <div className="notice small" role="status">{tr("Picking for your meal: {food}", { food: mealWords })}</div>}
         {state === "" && (
           <>
             <p style={{ margin: "4px 0 0", fontSize: 16, lineHeight: 1.5 }}>{tr("A long wine list, and no idea what to order? Take one photo and let Corkino read it for you.")}</p>
@@ -158,6 +176,21 @@ export function WineList() {
         {state === "done" && found.length > 0 && (
           <>
             <p className="small" role="status" style={{ margin: 0 }}>{tr("Found {n} on the list.", { n: plural(found.length, "1 wine", "{n} wines") })}</p>
+            {mealBest && (
+              <div className="expect-card">
+                <span className="caps">{tr("Best with your meal")}</span>
+                <span dir="auto"><b>{mealBest.w.winery} {mealBest.w.name}</b>{mealBest.price ? ` · ${mealBest.price}` : ""}</span>
+                <span className="small" style={{ color: "var(--green)", fontWeight: 600 }}>{pairs.get(mealBest.w.key)?.level === "great" ? tr("Great with {food}", { food: mealWords }) : tr("Goes well with {food}", { food: mealWords })}</span>
+              </div>
+            )}
+            {food && !mealBest && (
+                <div className="notice stack gap-6" role="status">
+                  <b>{tr("Nothing on this list is a great match for {food}", { food: mealWords })}</b>
+                  {closest
+                    ? <span className="small" dir="auto">{tr("The closest:")} <b>{closest.w.winery} {closest.w.name}</b>{closest.price ? ` · ${closest.price}` : ""}</span>
+                    : <span className="small">{tr("Ask the waiter what they'd pour with it, or order by the glass.")}</span>}
+                </div>
+            )}
             {pick && (
               <div className="expect-card">
                 <span className="caps">{tr("Best fit for you")}</span>

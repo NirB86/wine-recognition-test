@@ -251,7 +251,7 @@ export function Capture() {
     if (!blob) return;
     const id = await savePhoto(blob);
     if (label) handoff.put(id, label);
-    nav(`/scan/${id}`, { replace: true });
+    nav(`/scan/${id}${params.get("meal") ? "?meal=1" : ""}`, { replace: true }); // the sommelier's meal, for a shelf photo
   }
 
   return (

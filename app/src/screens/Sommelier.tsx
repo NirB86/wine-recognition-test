@@ -28,7 +28,7 @@ import { HowWasIt } from "../components/HowWasIt";
 import { areaById, areaOf, areasIn, globalHome, homesOf, type Area } from "../lib/areas";
 import { locate, LocateError } from "../lib/locate";
 import { clearNo, gotIt, keepLast, lastAnswers, noList, notTravelling, sayNo, travelAsk, undoNo } from "../lib/sommMemory";
-import { FOODS, KINDS, OCCASIONS, TASTES, cellarScore, classicWhy, dishOf, fromHome, triedKinds, recommend, seasonOf, splitMeal, youWhy, type Answers, type Kind, type Occasion, type Taste } from "../lib/sommelier";
+import { FOODS, askFor, KINDS, OCCASIONS, TASTES, cellarScore, classicWhy, dishOf, fromHome, triedKinds, recommend, seasonOf, splitMeal, youWhy, type Answers, type Kind, type Occasion, type Taste } from "../lib/sommelier";
 import { DISHES, type DishKind } from "../lib/pairing";
 
 /** The country the phone's time zone points to, when it's one we know (a guess offered as one tap). */
@@ -600,6 +600,22 @@ export function Sommelier() {
                 </article>
               );
             })}
+            {!asked && cards.length > 0 && (() => {
+              // The wines named may not be on this restaurant's list or this shop's shelf: what to ask for, and
+              // the list or the shelf read for the same meal (the answers carry over: lastAnswers)
+              const ask = askFor(cards.map((c) => c.kind));
+              const names = ask ? ask.names.map((n) => grapeName(tr(n))) : [];
+              const list = names.length > 1 ? `${names.slice(0, -1).join(", ")}${tr(" or ")}${names[names.length - 1]}` : names[0] ?? "";
+              return (
+                <section className="somm-elsewhere stack gap-10" aria-labelledby="h-elsewhere">
+                  <b id="h-elsewhere">{tr("Not available here?")}</b>
+                  {ask && <p className="small" style={{ margin: 0 }}>{tr("Ask the waiter or the shop for {style}, like {names}.", { style: tr(ask.style), names: list })}</p>}
+                  <Link to="/list?meal=1" className="btn">{tr("Scan the wine list")}</Link>
+                  <Link to="/capture?meal=1" className="btn">{tr("Photograph the shelf")}</Link>
+                  <span className="tiny muted">{tr("We'll pick from what's there, for the same meal.")}</span>
+                </section>
+              );
+            })()}
             {myArea && cards.some((c) => c.tier === 0)
               ? <p className="tiny muted">{tr("Wines from around {area} first: the easiest to find, and local pride.", { area: tr(myArea.name) })}</p>
               : country && wineCountries && !wineCountries.has(country)

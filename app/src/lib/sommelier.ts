@@ -6,7 +6,7 @@
 //    you haven't tried yet, with the reason in their words.
 //  - "The classic": the textbook pairing, whatever your taste.
 // No internet or AI: the rules are here and in lib/pairing.ts.
-import { DISHES, dishKinds, pairScore, type DishKind } from "./pairing";
+import { DISHES, dishKinds, pairScore, type DishKind, type Pairing } from "./pairing";
 import { fitOf, type Rated } from "./match";
 import { tk } from "./i18n";
 
@@ -399,4 +399,33 @@ export function cellarScore(w: { type: string; grapes?: string[]; name?: string;
   const extra = k ? MOMENT[a.occasion](k) + seasonBonus(k, a.season) : 0;
   if (a.food === "none" && extra < 0.8) return 0; // no food: it must suit the moment itself
   return food + extra;
+}
+
+/** The food answer in words: a button, a mixed meal ("Fish + Cheese"), or a dish id. Untranslated parts: pass each through tr. */
+export function foodWords(f: string, tr: (s: string) => string): string {
+  if (f.startsWith("mix:")) return f.slice(4).split(",").map((x) => foodWords(x, tr)).join(" + ");
+  const b = FOODS.find((o) => o.v === f);
+  if (b) return tr(b.label);
+  const d = DISHES.find((x) => x.id === f);
+  return d ? tr(d.name) : f;
+}
+
+/** A wine on a restaurant's list or a shop's shelf, for the meal told to the sommelier; null with no food to match. */
+export function mealFit(w: { type: string; grapes?: string[]; name?: string; region?: string }, food: string): Pairing | null {
+  const kinds = dishOf(food);
+  return kinds.length && w.type ? pairScore({ type: w.type, grapes: w.grapes ?? [], name: w.name, region: w.region }, kinds) : null;
+}
+
+/**
+ * What to ask the waiter or the shop for when the wines named aren't there: a style anyone can answer, and
+ * up to three kinds of it, from the sommelier's own picks (kinds of the first pick's colour).
+ */
+export function askFor(ids: string[]): { style: string; names: string[] } | null {
+  const kinds = [...new Set(ids)].map((id) => byId.get(id)).filter((k): k is Kind => !!k);
+  if (!kinds.length) return null;
+  const k = kinds[0];
+  const style = k.type === "Red" ? (k.body >= 3 ? tk("a full-bodied red") : k.body <= 1 ? tk("a light, fresh red") : tk("a medium-bodied red"))
+    : k.type === "White" ? (k.sweet >= 1 || k.fruit >= 3 && k.acid <= 1 ? tk("an aromatic white") : k.acid >= 3 ? tk("a crisp, dry white") : k.body >= 2 ? tk("a rounder, fuller white") : tk("a dry, light white"))
+    : k.type === "Rosé" ? tk("a dry rosé") : k.type === "Sparkling" ? tk("a sparkling wine") : tk("a sweet dessert wine");
+  return { style, names: kinds.filter((x) => x.type === k.type).slice(0, 3).map((x) => x.name) };
 }

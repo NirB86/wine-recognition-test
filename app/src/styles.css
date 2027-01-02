@@ -1044,3 +1044,6 @@ body:has(:is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not(
 .kosher-badge { display: inline-block; font-size: 14px; font-weight: 600; line-height: 1; padding: 5px 10px; border-radius: 999px;
   color: var(--gold); background: var(--rose); border: 1px solid var(--gold); white-space: nowrap; }
 .stack > .kosher-badge { align-self: flex-start; }
+/* The wines named aren't there: what to ask for, the list or the shelf read for the same meal */
+.somm-elsewhere { border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
+.somm-elsewhere .btn { width: 100%; }
